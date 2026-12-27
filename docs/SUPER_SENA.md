@@ -163,7 +163,7 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 
 ### 9.1 Fechamento automático a cada 24 horas, às 18h
 
-- O sistema executa automaticamente o fechamento do caixa de cada cambista **a cada 24 horas, às 18h**, considerando o ciclo de 24 horas encerrado naquele horário e usando o fuso operacional UTC−03:00 (`Etc/GMT+3`).
+- O sistema executa automaticamente o fechamento do caixa de cada cambista **a cada 24 horas, às 18h**, considerando o ciclo de 24 horas encerrado naquele horário e usando o horário de Brasília (`America/Sao_Paulo`, atualmente UTC−03:00).
 - O processo é individual por cambista/login. Não agrupar vendas ou cobranças de cambistas diferentes.
 - Aproveitar a infraestrutura existente de `CashierSettlement`, incluindo apuração, prévia/revalidação quando aplicável, snapshot imutável, controles de concorrência e proteção contra execução duplicada.
 - Apurar e congelar, por cambista/login e período, no mínimo: total bruto de vendas em dinheiro (`CASH`), total de vendas Pix, arrecadação bruta elegível, comissão de 20% e demais totais necessários à conciliação.
