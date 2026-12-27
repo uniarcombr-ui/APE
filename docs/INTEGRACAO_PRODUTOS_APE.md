@@ -49,11 +49,11 @@ A interface é comum, mas cada movimento mantém produto de origem. Não compart
 
 ## 5. Fechamento diário e apuração automáticos
 
-- O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às 24h (meia-noite), no fuso operacional America/Sao_Paulo.
-- Esta decisão substitui referências documentais anteriores a fechamento às 18h.
+- O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às **18h**, no horário de Brasília (`America/Sao_Paulo`).
+- O fechamento não é por maquininha, loja, grupo ou rodada; cada cambista possui seu próprio ciclo de apuração.
 - O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
 - O demonstrativo completo fica disponível ao cambista.
-- A comissão é registrada na carteira digital no fechamento e fica visível, mas bloqueada para saque enquanto a cobrança de repasse estiver pendente.
+- A comissão é lançada na carteira digital no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível ao cambista, mas bloqueado para saque enquanto a cobrança de repasse correspondente estiver pendente. A quitação libera o saldo já lançado; não gera novo crédito.
 - O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
 - Fechamento, cobrança, cálculo e lançamento de comissão são automáticos. O Administrador Geral não precisa realizar apuração ou cálculo manual.
 
@@ -109,9 +109,9 @@ Antes de implementar:
 - Um único login de cambista funciona nos dois produtos e em várias maquininhas.
 - Todas as sessões refletem o mesmo estado da conta.
 - O Administrador Geral cria cambistas e acompanha o financeiro.
-- Fechamento, apuração, cobrança e cálculo de comissão ocorrem automaticamente às 24h.
+- Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por cambista/login.
 - Comissão fica visível e bloqueada para saque até a quitação.
-- Pagamento Pix confirmado pelo servidor libera automaticamente saque e operação.
+- Pagamento Pix confirmado pelo servidor quita a cobrança, libera para saque a comissão já lançada no fechamento e desbloqueia automaticamente o produto correspondente.
 - Pagamento presencial exige somente confirmação manual do Administrador Geral; o restante é automático.
 - As pendências e bloqueios são independentes por produto.
 - Super Sena mantém o jogo online do jogador.
