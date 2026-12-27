@@ -95,6 +95,7 @@ Todos os valores monetários devem ser representados e calculados em centavos in
 - Fuso operacional: UTC−03:00 (`Etc/GMT+3`).
 - O sistema seleciona automaticamente a rodada válida para o bilhete. Jogador e cambista não escolhem códigos nem horários de rodadas.
 - O fechamento da rodada, a realização do sorteio e a apuração são etapas distintas.
+- **A programação e a execução dos sorteios são independentes do fechamento financeiro do caixa dos cambistas.** Os sorteios continuam ocorrendo a cada 15 minutos, inclusive durante ou após o fechamento diário das 18h, sem serem pausados, adiantados, atrasados, cancelados ou condicionados à quitação de cobranças, ao crédito/liberação de comissão ou ao bloqueio financeiro de um cambista. O fechamento de caixa não fecha rodadas nem altera a programação do sorteio.
 - O sorteio deve ser uniforme no intervalo de `000000` a `999999`, preservando zeros à esquerda.
 - Rodadas fechadas ou sorteadas não podem receber participações retroativas.
 - Cada bilhete é vinculado a uma única rodada; não pode ser replicado para rodadas seguintes.
@@ -136,70 +137,86 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 - A consulta pública do QR Code lê os dados oficiais do servidor e considera somente bilhetes confirmados.
 - O recibo imprimível de venda realizada por cambista só fica disponível após a confirmação do pagamento e a conclusão da alocação.
 
+### 7.4 Título de Capitalização impresso
+
+- A impressão do Super Sena seguirá o mesmo padrão visual institucional do Pix Prêmio: fundo preto, moldura fina arredondada, QR Code central, instruções de consulta e identificação da mantenedora no rodapé.
+- O cabeçalho deve identificar o produto como **SUPER SENA**, seguido de **TÍTULO DE CAPITALIZAÇÃO**. Não usar “APE” como nome principal do produto.
+- No Super Sena, imprimir somente o campo **Nº DA SORTE**, correspondente ao número individual de seis algarismos do bilhete.
+- **Não imprimir Nº DO GRUPO** no título do Super Sena, pois o produto não utiliza grupo.
+- O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável.
+- O QR Code é o código interno do título para consulta/autenticação do bilhete; não confundir com QR Code de cobrança Pix.
+- O modelo de Pix Prêmio serve como referência visual; adaptar os campos e a identificação do produto às regras específicas do Super Sena.
+
 ## 8. Comissão dos cambistas
 
-- A comissão do cambista é fixa em **20% da arrecadação bruta de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro e Pix.
-- Para cada bilhete de R$ 5,00 vendido pelo cambista, a comissão correspondente é de **R$ 1,00**.
+- A comissão do cambista é fixa em **20% da arrecadação bruta elegível de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro (CASH) e Pix.
+- Para cada bilhete de R$ 5,00 vendido pelo cambista, a comissão correspondente é de R$ 1,00.
 - Não existem condições variáveis de comissão por fornecimento de material. Remover a regra antiga de 10%/20% e os campos de configuração exclusivos dessa regra (incluindo `suppliesMaterial` e taxa configurável, quando aplicáveis), preservando os dados históricos.
 - A comissão é calculada em centavos inteiros e registrada de forma transacional e idempotente.
 - A comissão é apurada separadamente do valor devido pelas vendas em dinheiro. **Não descontar nem compensar comissão na cobrança de repasse.**
-- A comissão não fica disponível para saque antes da quitação integral da cobrança do fechamento correspondente.
-- Após a quitação, creditar uma única vez a comissão devida na carteira digital própria do cambista, liberando o valor para saque via Pix.
-- Não aplicar ao Super Sena os percentuais de distribuição ou regras financeiras do Pix Premium.
+- No fechamento automático diário das 18h, o sistema lança a comissão calculada na **carteira digital única do cambista**, compartilhada com os demais produtos APE. O lançamento fica imediatamente visível, identificado como originário do Super Sena, mas permanece **bloqueado para saque** enquanto a cobrança de repasse do Super Sena correspondente estiver pendente.
+- Após a quitação integral da cobrança, o sistema libera para saque o saldo de comissão já lançado no fechamento. A quitação não gera novo crédito nem duplica a comissão.
+- Não aplicar ao Super Sena os percentuais de distribuição ou regras financeiras do Pix Prêmio.
 
 ## 9. Fechamento, repasse do cambista e carteira digital
 
-O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
+O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
 
-### 9.1 Fechamento automático diário às 18h
+### 9.1 Fechamento automático individual a cada 24 horas, às 18h
 
-- O sistema executa automaticamente o fechamento do caixa de cada cambista **todos os dias às 18h**, considerando o período de 24 horas correspondente ao ciclo diário encerrado naquele horário e usando o fuso operacional UTC−03:00 (`Etc/GMT+3`).
-- O processo é individual por cambista/login. Não agrupar vendas ou cobranças de cambistas diferentes.
+- O sistema executa automaticamente o fechamento do caixa de cada cambista **a cada 24 horas, às 18h**, no horário de Brasília (`America/Sao_Paulo`).
+- O processo é individual por cambista/login. Não agrupar vendas ou cobranças de cambistas diferentes, nem fechar por maquininha ou rodada.
+- O fechamento financeiro das 18h é um processo contábil/de repasse independente: não fecha rodadas, não executa sorteios e não modifica a agenda contínua de 96 sorteios diários. A programação dos sorteios não aguarda o fechamento nem a quitação do caixa.
 - Aproveitar a infraestrutura existente de `CashierSettlement`, incluindo apuração, prévia/revalidação quando aplicável, snapshot imutável, controles de concorrência e proteção contra execução duplicada.
 - Apurar e congelar, por cambista/login e período, no mínimo: total bruto de vendas em dinheiro (`CASH`), total de vendas Pix, arrecadação bruta elegível, comissão de 20% e demais totais necessários à conciliação.
 - Gerar automaticamente uma **cobrança Pix individual** para o cambista, pelo valor bruto integral das vendas `CASH` do período. O valor da cobrança não pode ser reduzido pela comissão.
 - A cobrança deve possuir QR Code, valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
-- A comissão de 20% é calculada separadamente sobre a arrecadação bruta elegível das vendas confirmadas do cambista (CASH e Pix). Ela não é abatida da cobrança.
+- No próprio fechamento, lançar automaticamente na carteira a comissão de 20% calculada sobre a arrecadação bruta elegível confirmada (`CASH` + Pix). O lançamento é visível, mas bloqueado para saque até a quitação integral da cobrança correspondente.
 - Após gerar a cobrança, bloquear automaticamente novas emissões do Super Sena para aquele login até a quitação integral.
-- A execução automática deve ser resiliente a indisponibilidade, reinicialização e reprocessamento: não pode perder o fechamento das 18h nem criar fechamento ou cobrança duplicados. Registrar falhas e permitir recuperação auditável pelo Administrador Geral.
+- Fechamento, apuração, cobrança e lançamento da comissão são automáticos. O Administrador Geral não fecha caixa, calcula comissão nem realiza crédito rotineiro.
+- A execução automática deve ser resiliente a indisponibilidade, reinicialização e reprocessamento: não pode perder o fechamento das 18h nem criar fechamento, cobrança ou crédito duplicado. Registrar falhas e permitir recuperação auditável.
 
 ### 9.2 Quitação automática por Pix
 
-- O provedor de recebimento Pix permanece sendo o **Mercado Pago**, por enquanto.
-- O sistema deve reconhecer automaticamente a confirmação efetiva da cobrança pelo Mercado Pago, por webhook validado e/ou consulta confiável de status e reconciliação.
-- Após a confirmação, sem intervenção manual, marcar a cobrança e o fechamento como quitados, registrar a quitação, creditar uma única vez a comissão de 20% na carteira digital do cambista, liberar o saldo para saque via Pix e desbloquear o Super Sena para aquele login.
-- A atualização do fechamento, o crédito da comissão e o desbloqueio devem ocorrer de forma consistente, transacional e idempotente.
-- Webhooks repetidos, atrasados ou reprocessados, assim como consultas concorrentes, não podem duplicar a quitação, o crédito da comissão ou a liberação.
+- O provedor de recebimento Pix permanece sendo o **Mercado Pago**, sem migração ou substituição nesta fase.
+- O sistema reconhece a confirmação efetiva da cobrança pelo Mercado Pago, por webhook validado e/ou consulta confiável de status e reconciliação.
+- Após a confirmação integral, o servidor marca cobrança e fechamento como quitados, registra a quitação, libera para saque a comissão que já foi lançada no fechamento e desbloqueia o Super Sena para aquele login.
+- A quitação não cria um segundo crédito de comissão. O crédito ocorre uma única vez no fechamento.
+- A atualização do fechamento, a liberação da comissão e o desbloqueio devem ocorrer de forma consistente, transacional e idempotente.
+- Webhooks repetidos, atrasados ou reprocessados, assim como consultas concorrentes, não podem duplicar quitação, crédito ou liberação.
 - Se o provedor confirmar o pagamento e ocorrer falha interna, o sistema deve reconciliar e concluir automaticamente o processamento sem exigir intervenção manual, mantendo trilha de auditoria.
 
-### 9.3 Recebimento presencial em espécie e processamento manual
+### 9.3 Recebimento presencial e confirmação administrativa
 
-- Quando o cambista pagar presencialmente em dinheiro diretamente à administração, o **Administrador Geral** deve acionar um botão/ação de confirmação de recebimento no painel administrativo.
-- A ação deve identificar o cambista e a cobrança/fechamento correspondente, exigir confirmação do valor integral recebido e registrar o administrador responsável, data, hora, valor, cambista, fechamento e observação/referência.
-- Após o administrador confirmar o recebimento integral, o sistema executa automaticamente todo o restante do processo: marcar cobrança e fechamento como quitados, creditar uma única vez a comissão de 20% na carteira digital, liberar o saldo para saque via Pix e desbloquear o Super Sena para aquele login.
-- O botão administrativo é necessário somente para confirmar o recebimento presencial em espécie. A apuração, o crédito da comissão e o desbloqueio subsequentes são automáticos.
-- A baixa deve ser integral, atômica, auditável e idempotente. Não permitir baixa parcial nem crédito duplicado.
+- Quando o cambista fizer o acerto presencialmente, fora da confirmação automática do provedor, o **Administrador Geral** confirma o recebimento integral por ação no painel administrativo.
+- A ação identifica cambista, produto, fechamento e cobrança; registra valor integral recebido, administrador responsável, data/hora e referência/observação opcional.
+- Após a confirmação manual, o servidor executa automaticamente a quitação, libera para saque a comissão já lançada no fechamento e desbloqueia o Super Sena para aquele login.
+- A ação administrativa serve somente para confirmar o recebimento presencial. Não há etapa manual adicional para apurar, calcular, creditar comissão ou desbloquear.
+- A confirmação exige permissão administrativa e não pode ser feita pelo próprio cambista. Não permitir baixa parcial; divergências permanecem pendentes.
+- A confirmação manual e a confirmação do provedor convergem para a mesma rotina central de quitação, transacional e idempotente.
 
 ### 9.4 Bloqueio independente por produto e por login
 
 - A pendência do fechamento bloqueia somente o produto **Super Sena** para o login do cambista.
 - O bloqueio acompanha a identidade/login, não uma maquininha específica: todas as maquininhas e sessões vinculadas ao mesmo login devem bloquear novas emissões do Super Sena.
-- O Pix Premium continua disponível se estiver regular. Uma pendência financeira do Pix Premium, por sua vez, deve bloquear somente o Pix Premium.
-- Os dois produtos mantêm controles financeiros, cobranças, carteiras e estados de bloqueio independentes.
+- O Pix Prêmio continua disponível se estiver regular. Uma pendência financeira do Pix Prêmio bloqueia somente o Pix Prêmio.
+- Os produtos mantêm fechamentos, apurações, cobranças, obrigações e estados de bloqueio independentes. A carteira digital e o fluxo de saque são únicos por cambista e compartilhados entre todos os produtos APE.
 - O bloqueio deve ser validado obrigatoriamente no backend em toda rota/caso de uso que emita bilhete. Ocultar ou desabilitar botão na interface não é suficiente.
 
 ### 9.5 Carteira digital e histórico
 
-- A carteira digital do cambista recebe créditos de comissão de 20% somente após a quitação integral do fechamento correspondente.
-- O saldo de comissão creditado fica disponível para solicitação de saque via Pix, sujeito a controles de disponibilidade, autenticação, idempotência e auditoria.
+- A comissão de 20% do Super Sena é lançada no fechamento na **carteira digital única do cambista**, junto com os créditos provenientes dos demais produtos APE.
+- A carteira apresenta um saldo consolidado, com a separação necessária entre valores disponíveis e valores bloqueados. Cada lançamento mantém sua origem (produto, fechamento e cobrança) para auditoria e conciliação; essa identificação não cria carteiras nem saldos de saque separados por produto.
+- A quitação integral da cobrança do Super Sena libera somente os créditos deste produto que estavam bloqueados por essa cobrança. A quitação de um produto não libera créditos bloqueados de outro produto, nem uma pendência em um produto bloqueia créditos já liberados dos demais.
+- O cambista solicita **um único saque** pela carteira consolidada, usando o total disponível acumulado de todos os produtos. Não exigir saques separados por produto. O saque deve respeitar apenas o saldo total disponível, sem incluir valores ainda bloqueados.
 - Não lançar vendas `CASH` como débitos na carteira, não acumular obrigação como saldo negativo e não compensar comissão contra o valor bruto devido.
-- Preservar o histórico de vendas, fechamentos, cobranças, quitações, baixas manuais, créditos de comissão e saques.
+- Preservar o histórico de vendas, fechamentos, cobranças, quitações, baixas manuais, créditos de comissão, liberações e saques.
 
 ### 9.6 Integridade e não duplicidade
 
 - A cobrança pertence a um único cambista e a um único fechamento; nunca compartilhar cobranças entre cambistas.
-- Pagamento Pix e baixa manual devem convergir para uma única rotina transacional de quitação.
-- A quitação, o crédito da comissão e a remoção do bloqueio devem ser protegidos por chaves de idempotência e restrições de unicidade.
+- Pagamento Pix e confirmação manual devem convergir para uma única rotina transacional de quitação.
+- O fechamento lança a comissão uma única vez na carteira única, com identificação do produto de origem; a quitação apenas libera o valor bloqueado correspondente àquela cobrança e remove o bloqueio daquele produto.
 - A cobrança corresponde ao total bruto CASH do fechamento, e a comissão corresponde a 20% da arrecadação bruta elegível CASH + Pix. São valores distintos e não compensáveis.
 - Preservar registros históricos de acertos antigos, mas não reutilizar o modelo revogado de débito em carteira para novas vendas ou fechamentos.
 
@@ -235,19 +252,40 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 
 ### Regras já definidas — não são pendências
 
-- Provedor de recebimento Pix: Mercado Pago, por enquanto.
+- Provedor de recebimento Pix: Mercado Pago, preservado sem migração nesta fase.
 - Sorteios a cada 15 minutos, durante 24 horas: 96 sorteios por dia.
 - Números repetidos em bilhetes diferentes da mesma rodada são permitidos.
-- Fechamento automático e individual do caixa de cada cambista todos os dias às 18h, referente ao ciclo de 24 horas.
-- A cobrança Pix de repasse corresponde ao valor bruto integral das vendas em dinheiro, sem desconto da comissão.
-- Pagamento da cobrança por Pix: reconhecimento automático e, após confirmação, quitação, crédito da comissão na carteira e desbloqueio do Super Sena.
-- Pagamento presencial em espécie: o Administrador Geral confirma o recebimento por botão; depois disso, o sistema executa automaticamente a quitação, o crédito da comissão e o desbloqueio.
-- Comissão fixa de 20% sobre a arrecadação bruta elegível em dinheiro e Pix, creditada somente após a quitação do fechamento.
-- Bloqueio do Super Sena por login/cambista, abrangendo todas as maquininhas, sem bloquear o Pix Premium.
+- Fechamento automático e individual do caixa de cada cambista a cada 24 horas, às 18h, horário `America/Sao_Paulo`.
+- Comissão fixa de 20% sobre a arrecadação bruta elegível (`CASH` + Pix), lançada na carteira única no fechamento e bloqueada para saque até a quitação integral da cobrança correspondente.
+- Carteira digital única por cambista, acumulando comissões dos produtos APE; saque consolidado em uma única solicitação, somente sobre o saldo disponível.
+- A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro, sem desconto da comissão.
+- Pagamento da cobrança por Pix: confirmação efetiva pelo servidor, quitação, liberação da comissão já creditada e desbloqueio automático do Super Sena.
+- Pagamento presencial: confirmação integral pelo Administrador Geral; o servidor executa automaticamente quitação, liberação da comissão já creditada e desbloqueio.
+- Bloqueio do Super Sena por login/cambista, abrangendo todas as maquininhas, sem bloquear o Pix Prêmio.
 
-## 13. Manutenção da especificação
+## 13. Identidade institucional e portfólio
+
+- A mantenedora da plataforma é **APE — Assessoria de Promoção e Eventos**.
+- Os produtos atuais da plataforma são **Pix Prêmio** e **Super Sena**.
+- APE é a identidade institucional da plataforma e deve aparecer no rodapé dos títulos/recibos; o cabeçalho deve identificar o produto específico.
+
+## 14. Manutenção da especificação
 
 - Esta é a especificação de trabalho para o Super Sena na nova plataforma.
 - Alterações futuras de regras comerciais ou financeiras devem ser aprovadas e refletidas neste documento e nos testes correspondentes.
 - O manual técnico deve refletir a implementação real, incluindo modelos de dados, estados, APIs, agendador, pagamentos, carteira, comissões, auditoria e procedimentos de recuperação.
 - A cópia em `docs/originais/SUPER_SENA.md` deve permanecer preservada como referência da especificação recebida do repositório original.
+
+## Interface administrativa compacta do cambista
+
+A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Prêmio e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
+
+No bloco do Super Sena, exibir somente:
+- total das vendas do fechamento;
+- comissão do cambista, identificada como bloqueada enquanto o repasse estiver pendente;
+- valor integral a repassar à plataforma;
+- situação do fechamento/cobrança e botão para gerar/exibir o QR Code Pix de pagamento.
+
+A comissão exibida durante a pendência é informativa e não reduz o valor integral a repassar. Após a confirmação efetiva da quitação pelo servidor, o crédito de comissão já lançado no fechamento é liberado na carteira única e fica imediatamente disponível para saque, sem gerar novo crédito.
+
+Não misturar esses valores com os do Pix Prêmio. O bloqueio e a cobrança permanecem próprios do Super Sena.
