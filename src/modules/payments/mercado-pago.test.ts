@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { classifyPixOrderStatus, createPixOrder, parseVerifiedPixOrder, syntheticPayerEmail, verifyMercadoPagoWebhookSignature } from "./mercado-pago";
+import { classifyPixOrderStatus, createCashierRemittancePixOrder, createPixOrder, parseVerifiedPixOrder, syntheticPayerEmail, verifyMercadoPagoWebhookSignature } from "./mercado-pago";
 
 describe("Mercado Pago webhook signature", () => {
   const secret = "test-webhook-secret";
@@ -174,5 +174,60 @@ describe("Mercado Pago Pix order creation", () => {
       status: "created",
       qrCode: null,
     });
+  });
+});
+
+describe("Mercado Pago cashier remittance order creation", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("uses a settlement-specific external reference and stable idempotency key", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "test-access-token");
+    vi.stubEnv("MERCADOPAGO_PAYER_EMAIL_DOMAIN", "superquina.com");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: "remittance-order-123",
+        status: "created",
+        total_amount: "125.00",
+        currency: "BRL",
+        external_reference: "superquina_cashier_remittance_settlement-123",
+        transactions: { payments: [{ amount: "125.00", payment_method: { id: "pix", type: "bank_transfer" } }] },
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const checkout = await createCashierRemittancePixOrder({
+      settlementId: "settlement-123",
+      cashierId: "cashier-123",
+      idempotencyKey: "cashier-remittance-settlement-123",
+      amountCents: 12500,
+    });
+
+    expect(checkout).toMatchObject({ orderId: "remittance-order-123", status: "created" });
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.mercadopago.com/v1/orders");
+    expect((options.headers as Record<string, string>)["X-Idempotency-Key"]).toBe("cashier-remittance-settlement-123");
+    const body = JSON.parse(String(options.body));
+    expect(body).toMatchObject({
+      total_amount: "125.00",
+      external_reference: "superquina_cashier_remittance_settlement-123",
+      transactions: { payments: [{ amount: "125.00", payment_method: { id: "pix", type: "bank_transfer" } }] },
+    });
+    expect(body.payer.email).toMatch(/^jogador-[a-f0-9]{20}@superquina\.com$/);
+  });
+
+  it("rejects zero-value or malformed remittance requests before contacting Mercado Pago", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "test-access-token");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createCashierRemittancePixOrder({
+      settlementId: "settlement-123", cashierId: "cashier-123",
+      idempotencyKey: "stable-key", amountCents: 0,
+    })).rejects.toThrow("Invalid cashier remittance order");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
