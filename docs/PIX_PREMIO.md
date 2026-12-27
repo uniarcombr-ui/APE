@@ -1,7 +1,7 @@
 # Especificação funcional — Pix Prêmio
 
 **Status:** documento de trabalho atualizado com as decisões comerciais e operacionais informadas em 27/12/2026.  
-**Produto:** Pix Prêmio — APE.  
+**Produto:** Pix Prêmio. **Mantenedora da plataforma:** APE — Assessoria de Promoção e Eventos.  
 **Documento original preservado:** `docs/originais/MEU_VALE_PIX.md`.  
 **Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
 **Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
@@ -76,7 +76,11 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 
 - A emissão definitiva acontece somente após a confirmação válida de uma das duas modalidades.
 - O documento emitido é um **Título de Capitalização**, não um cupom.
-- O layout de impressão deverá utilizar a imagem/modelo que será fornecido posteriormente pelo usuário. Até o recebimento dessa imagem, não inventar nem fechar o layout visual.
+- O título impresso seguirá o modelo visual fornecido em 27/12/2026: fundo preto, moldura fina arredondada, identificação do produto em destaque no topo como **PIX PRÊMIO** (não usar APE como nome principal do título), subtítulo **TÍTULO DE CAPITALIZAÇÃO**, linha com **Nº DO GRUPO** e **Nº DA SORTE**, QR Code do título em área central, instrução de consulta e identificação institucional no rodapé.
+- O campo **Nº DO GRUPO** identifica o grupo global ao qual o título pertence; o campo **Nº DA SORTE** identifica a numeração individual do título.
+- O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável pelo produto. APE não substitui o nome comercial do produto no cabeçalho.
+- O QR Code impresso é o QR Code do título, para consulta/autenticação e acesso ao fluxo correspondente; não confundir com QR Code de cobrança Pix.
+- A imagem enviada é referência de formato e hierarquia visual, não define dimensões finais, acabamento ou especificação técnica de impressão.
 - O QR Code do título deve permitir consulta/autenticação do título e acesso ao fluxo de prêmio, conforme autorização validada no servidor.
 - A emissão deve ser idempotente: reenvios da mesma operação não podem produzir títulos adicionais.
 
@@ -167,7 +171,14 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Não executar deploy, migrações em produção, transferências reais ou geração de APK sem autorização expressa.
 - Esta especificação descreve o comportamento esperado; não prova que esteja implementado. Antes de alterar código, auditar modelos, serviços, rotas, workers, integrações e testes existentes.
 
-## 9. Decisões pendentes — não presumir
+## 9. Identidade da plataforma e portfólio de produtos
+
+- A plataforma/mantenedora é **APE — Assessoria de Promoção e Eventos**.
+- Os produtos atualmente pertencentes à APE são **Pix Prêmio** e **Super Sena**.
+- APE é a identificação institucional da plataforma e deve aparecer no rodapé dos títulos/recibos; o cabeçalho de cada impressão identifica o produto correspondente.
+- Não apresentar APE como se fosse o nome do produto nem misturar as identidades comerciais de Pix Prêmio e Super Sena.
+
+## 10. Decisões pendentes — não presumir
 
 1. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e fluxo de transferência do prêmio ainda não estão definidos para esta especificação. Não assumir automaticamente Mercado Pago, Asaas ou outro provedor.
 2. **Número de ganhadores por grupo:** definir se cada grupo terá um único ganhador ou múltiplos ganhadores e, se múltiplos, a quantidade e a regra de divisão do fundo de 50%.
@@ -178,7 +189,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 7. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
 8. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
 
-## 10. Regras aprovadas — resumo operacional
+## 11. Regras aprovadas — resumo operacional
 
 - Preço fixo por título: R$ 5,00.
 - Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
@@ -193,7 +204,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Fechamento, cobrança, bloqueio, quitação e desbloqueio do cambista seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
 - Integração financeira ainda não definida.
 
-## 11. Manutenção desta especificação
+## 12. Manutenção desta especificação
 
 - Este arquivo é a especificação de trabalho do Pix Prêmio.
 - Novas decisões aprovadas devem ser incorporadas aqui, substituindo regras incompatíveis e registrando claramente o que permanece pendente.
