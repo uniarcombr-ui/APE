@@ -52,6 +52,7 @@ A interface é comum, mas cada movimento mantém produto de origem. Não compart
 - O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às **18h**, no horário de Brasília (`America/Sao_Paulo`).
 - O fechamento não é por maquininha, loja, grupo ou rodada; cada cambista possui seu próprio ciclo de apuração.
 - O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
+- O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar 200 títulos; no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
 - O demonstrativo completo fica disponível ao cambista.
 - A comissão é lançada na carteira digital no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível ao cambista, mas bloqueado para saque enquanto a cobrança de repasse correspondente estiver pendente. A quitação libera o saldo já lançado; não gera novo crédito.
 - O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
@@ -87,8 +88,9 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 
 ## 9. Fronteiras de domínio e dados
 
-- Pix Prêmio preserva sua fila global, grupo global, títulos, distribuição econômica e fluxo de premiação próprios.
-- Super Sena preserva bilhete único, numeração de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios.
+- Pix Prêmio preserva sua fila global, grupo global, títulos, distribuição econômica e fluxo de premiação próprios. O grupo é sorteado automaticamente ao completar 200 títulos confirmados, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
+- Super Sena preserva bilhete único, numeração de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios. Seus sorteios ocorrem a cada 15 minutos, totalizando 96 por dia, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
+- Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
 - Cada produto mantém seus próprios lançamentos financeiros e snapshots. Uma tela comum pode agregar visualizações, desde que identifique claramente o produto e não some saldos incompatíveis.
 - Não importar dados históricos nem alterar migrations sem auditoria, plano de compatibilidade e preservação dos registros.
