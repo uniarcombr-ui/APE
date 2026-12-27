@@ -173,14 +173,14 @@ export async function confirmPixPayment(
         if (paymentRow.purchase.cashierId) {
           const cashier = await tx.user.findFirst({
             where: { id: paymentRow.purchase.cashierId, role: "CASHIER" },
-            select: { commissionRateBasisPoints: true },
+            select: { id: true },
           });
           if (!cashier) throw new Error("Cashier commission owner is invalid");
           await tx.cashierCommission.create({
             data: {
               purchaseId: paymentRow.purchaseId, cashierId: paymentRow.purchase.cashierId,
-              rateBasisPoints: cashier.commissionRateBasisPoints,
-              amountCents: calculateCommissionCents(paymentRow.purchase.totalCents, cashier.commissionRateBasisPoints),
+              rateBasisPoints: 2000,
+              amountCents: calculateCommissionCents(paymentRow.purchase.totalCents, 2000),
             },
           });
         }
