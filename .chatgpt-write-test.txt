@@ -1,2 +1,0 @@
-Teste de escrita do conector ChatGPT Codex.
-Este arquivo é temporário e será removido após a verificação.
