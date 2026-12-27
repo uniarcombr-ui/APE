@@ -102,14 +102,15 @@ export async function POST(request: NextRequest) {
           username, passwordHash, role: "CASHIER", status: "ACTIVE", mustChangePassword: true,
           fullName: parsed.data.fullName, whatsapp,
           city: parsed.data.city || null, address: parsed.data.address || null, referencePoint: parsed.data.referencePoint || null,
-          suppliesMaterial: parsed.data.suppliesMaterial,
-          commissionRateBasisPoints: parsed.data.suppliesMaterial ? 1000 : 2000,
+          // Super Sena commission is fixed at 20%; legacy supply-based rates are not applied.
+          suppliesMaterial: false,
+          commissionRateBasisPoints: 2000,
         },
         select: { id: true, username: true, fullName: true, whatsapp: true, city: true, address: true, referencePoint: true, suppliesMaterial: true, commissionRateBasisPoints: true, status: true, createdAt: true },
       });
       await tx.auditEvent.create({ data: {
         actorId: auth.user.id, action: "CASHIER_CREATED", entityType: "User", entityId: created.id,
-        metadata: { username: created.username, fullName: created.fullName, whatsapp: created.whatsapp, city: created.city, address: created.address, referencePoint: created.referencePoint, suppliesMaterial: created.suppliesMaterial, commissionRateBasisPoints: created.commissionRateBasisPoints },
+        metadata: { username: created.username, fullName: created.fullName, whatsapp: created.whatsapp, city: created.city, address: created.address, referencePoint: created.referencePoint, suppliesMaterial: false, commissionRateBasisPoints: 2000 },
       } });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
