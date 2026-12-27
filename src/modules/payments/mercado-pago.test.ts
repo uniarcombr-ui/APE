@@ -93,6 +93,19 @@ describe("Mercado Pago order parsing", () => {
     expect(order.paymentAmountCents).toBe(1000);
   });
 
+  it("does not treat the requested payment amount as proof of the amount actually paid", () => {
+    const order = parseVerifiedPixOrder({
+      id: "order-without-paid-amount",
+      status: "processed",
+      status_detail: "accredited",
+      total_amount: "50.00",
+      currency: "BRL",
+      transactions: { payments: [{ amount: "50.00", status: "processed", payment_method: { id: "pix", type: "bank_transfer" } }] },
+    });
+    expect(order.amountCents).toBe(5000);
+    expect(order.paymentAmountCents).toBeNull();
+  });
+
   it("uses a deterministic synthetic payer email without asking for a real address", () => {
     const originalDomain = process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
