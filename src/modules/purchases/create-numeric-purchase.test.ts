@@ -8,7 +8,7 @@ describe("createNumericPurchase pending Pix intent", () => {
     const purchaseCreate = vi.fn().mockResolvedValue({
       id: "purchase-custom-rules", status: "PENDING_PAYMENT", paymentMethod: "PIX", totalCents: 100,
       receiptCode: null, confirmedAt: null, participations: [],
-      numericIntent: { roundCount: 1, numbers: ["000007"], allocation: { tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 } },
+      numericIntent: { roundCount: 1, numbers: ["000007"], allocation: { tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 } },
       payment: { id: "payment-custom", status: "PENDING" },
     });
     const tx = {
@@ -35,7 +35,7 @@ describe("createNumericPurchase pending Pix intent", () => {
     const purchaseCreate = vi.fn().mockResolvedValue({
       id: "purchase-12345678", status: "PENDING_PAYMENT", paymentMethod: "PIX", totalCents: 200,
       receiptCode: null, confirmedAt: null, participations: [],
-      numericIntent: { roundCount: 2, numbers: ["000007"], allocation: { tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 } },
+      numericIntent: { roundCount: 1, numbers: ["000007"], allocation: { tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 } },
       payment: { id: "payment-1", status: "PENDING" },
     });
     const tx = {
@@ -60,6 +60,9 @@ describe("createNumericPurchase pending Pix intent", () => {
     expect(purchaseCreate).toHaveBeenCalledOnce();
     const data = purchaseCreate.mock.calls[0]![0].data;
     expect(data).not.toHaveProperty("participations");
+    expect(data.totalCents).toBe(500);
+    expect(data.numericIntent.create.numbers).toHaveLength(1);
+    expect(data.numericIntent.create.numbers[0]).toMatch(/^\\d{6}$/);
     expect(data.numericIntent.create).toMatchObject({
       roundCount: 2, numbers: ["000007"], ruleVersion: "numeric-six-digit-five-prizes-v3",
       ruleSnapshot: { version: "numeric-six-digit-five-prizes-v3", multipliers: { tens: 20, hundreds: 200, milhar: 2000, quina: 20000, sena: 200000 } },
