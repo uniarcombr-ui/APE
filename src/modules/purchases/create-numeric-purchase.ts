@@ -3,7 +3,6 @@ import { Prisma, PaymentMethod, RoundStatus, type PrismaClient } from "../../gen
 import { calculateCommissionCents } from "../../domain/cashier-commission";
 import { allocateNumberStake } from "../../domain/allocate-number-stake";
 import { DEFAULT_NUMERIC_PRIZE_MULTIPLIERS, createNumericPrizeRuleSnapshot, NUMERIC_PRIZE_RULE_VERSION, parseNumericPrizeMultipliers } from "../../domain/numeric-prize-rules";
-import { normalizeNumber } from "../numbers/normalize-number";
 import { selectNextValidRounds } from "../payments/select-next-valid-rounds";
 import { PurchaseServiceError } from "./purchase-service-error";
 
