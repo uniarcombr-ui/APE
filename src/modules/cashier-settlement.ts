@@ -61,7 +61,7 @@ export async function calculateCashierSettlement(
     }),
     tx.purchase.aggregate({
       where: {
-        cashierId, paymentMethod: "CASH", createdAt: { lte: cutoff },
+        cashierId, paymentMethod: "CASH", createdAt: { gt: since, lte: cutoff },
         OR: [
           { status: "PENDING_PAYMENT" },
           { status: "CONFIRMED", confirmedAt: { gt: cutoff } },
