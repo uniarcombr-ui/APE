@@ -8,7 +8,7 @@ const MAX_PURCHASES_PER_RUN = 100;
 const ALLOCATION_CURSOR_KEY = "paid_purchase_allocation_cursor";
 
 /**
- * Completes CASH/WALLET purchases whose funds were already accepted.
+ * Completes CASH purchases whose funds were already received.
  * Work is bounded per scheduler execution and resumes from a persisted cursor,
  * so one repeatedly failing purchase cannot permanently starve later purchases.
  */
@@ -38,7 +38,7 @@ export async function allocatePaidPurchases(
     const batch = await prisma.purchase.findMany({
       where: {
         status: "PENDING_PAYMENT",
-        paymentMethod: { in: ["CASH", "WALLET"] },
+        paymentMethod: "CASH",
         payment: { is: null },
         numericIntent: { isNot: null },
         ...(cursorId ? { id: { gt: cursorId } } : {}),
@@ -73,7 +73,7 @@ export async function allocatePaidPurchases(
             },
           });
           if (!purchase || purchase.status !== "PENDING_PAYMENT" || !purchase.numericIntent) return "skipped" as const;
-          if (purchase.paymentMethod !== "CASH" && purchase.paymentMethod !== "WALLET") return "skipped" as const;
+          if (purchase.paymentMethod !== "CASH") return "skipped" as const;
           // A delayed cash allocation is the sale's confirmation boundary. Serialize it
           // with cashier settlement so it cannot fall behind an already-recorded cutoff.
           if (purchase.paymentMethod === "CASH" && purchase.cashierId) {
@@ -82,7 +82,7 @@ export async function allocatePaidPurchases(
           if (purchase.participations.length) throw new Error("Paid allocation intent unexpectedly has existing participations");
 
           const count = purchase.numericIntent.roundCount;
-          if (!Number.isInteger(count) || count < 1 || count > 10) {
+          if (count !== 1) {
             throw new Error("Paid numeric purchase repetition count is invalid");
           }
           const locked = await tx.$queryRaw<Array<{ id: string }>>`
@@ -108,7 +108,7 @@ export async function allocatePaidPurchases(
 
           const numbersValue: unknown = purchase.numericIntent.numbers;
           const allocationValue: unknown = purchase.numericIntent.allocation;
-          if (!Array.isArray(numbersValue) || numbersValue.length === 0 ||
+          if (!Array.isArray(numbersValue) || numbersValue.length !== 1 ||
               !allocationValue || typeof allocationValue !== "object" || Array.isArray(allocationValue)) {
             throw new Error("Paid numeric purchase intent failed integrity validation");
           }
@@ -125,7 +125,7 @@ export async function allocatePaidPurchases(
           const snapshot = purchase.numericIntent.ruleSnapshot as Prisma.InputJsonValue;
           if (numbers.some((value) => typeof value !== "string" || !/^\d{6}$/.test(value)) ||
               allocationValues.some((value) => !Number.isSafeInteger(value) || value < 0) ||
-              stakePerNumber < 100 || !Number.isSafeInteger(perRoundCents) ||
+              stakePerNumber !== 500 || !Number.isSafeInteger(perRoundCents) ||
               !Number.isSafeInteger(perRoundCents * count) || perRoundCents * count !== purchase.totalCents ||
               !purchase.numericIntent.ruleVersion || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
             throw new Error("Paid numeric purchase intent failed integrity validation");
