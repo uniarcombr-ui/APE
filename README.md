@@ -8,7 +8,7 @@ O produto utiliza banco de dados próprio. Não importar nem manter histórico, 
 
 ## Regras vigentes
 
-A especificação funcional está em [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) e as regras comerciais detalhadas em [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md). Em caso de divergência, validar a regra com o responsável pelo produto antes de alterar a implementação.
+A especificação funcional oficial para o APE está em [docs/SUPER_SENA.md](docs/SUPER_SENA.md). Os documentos recebidos do repositório original foram preservados em `docs/referencia-original/` como referência histórica; quando houver divergência, prevalece a especificação do APE.
 
 ## Configuração e operação
 
