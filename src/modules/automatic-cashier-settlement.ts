@@ -1,0 +1,150 @@
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { calculateCashierSettlement } from "@/modules/cashier-settlement";
+
+const BUSINESS_TIME_ZONE = "America/Sao_Paulo";
+const LOCKED_UNTIL_SETTLED = new Date("9999-12-31T23:59:59.999Z");
+const MAX_CATCH_UP_PER_CASHIER = 30;
+
+function businessParts(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+}
+
+function cutoffForBusinessDate(year: number, month: number, day: number) {
+  // Sao Paulo is UTC-03:00 for the documented operating schedule.
+  return new Date(Date.UTC(year, month - 1, day, 21, 0, 0, 0));
+}
+
+function nextDailyCutoff(after: Date, now: Date): Date | null {
+  const p = businessParts(after);
+  let candidate = cutoffForBusinessDate(Number(p.year), Number(p.month), Number(p.day));
+  if (candidate.getTime() <= after.getTime()) {
+    candidate = new Date(candidate.getTime() + 24 * 60 * 60 * 1000);
+  }
+  return candidate.getTime() <= now.getTime() ? candidate : null;
+}
+
+function businessDate(cutoff: Date) {
+  const p = businessParts(cutoff);
+  return new Date(Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)));
+}
+
+/**
+ * Executes missed 18:00 closings per cashier login. Each boundary has a stable
+ * idempotency key, and a cashier row lock serializes it against sales allocation.
+ */
+export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, now = new Date()) {
+  const cashiers = await prisma.user.findMany({
+    where: { role: "CASHIER", status: "ACTIVE" },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  });
+  const result = { cashiersChecked: cashiers.length, settlementsCreated: 0, commissionsCredited: 0, failures: 0 };
+  for (const cashier of cashiers) {
+    for (let attempt = 0; attempt < MAX_CATCH_UP_PER_CASHIER; attempt += 1) {
+      try {
+        const outcome = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${cashier.id} AND "role" = 'CASHIER' FOR UPDATE`;
+          const last = await tx.cashierSettlement.findFirst({
+            where: { cashierId: cashier.id },
+            orderBy: [{ settledAt: "desc" }, { id: "desc" }],
+            select: { settledAt: true },
+          });
+          const previous = last?.settledAt ?? new Date(now.getTime() - 24 * 60 * 60 * 1000);
+          const cutoff = nextDailyCutoff(previous, now);
+          if (!cutoff) return null;
+          const key = `super-sena:cashier-close:${cashier.id}:${cutoff.toISOString()}`;
+          const already = await tx.cashierSettlement.findUnique({ where: { idempotencyKey: key }, select: { id: true } });
+          if (already) return null;
+
+          const calculation = await calculateCashierSettlement(tx, cashier.id, previous, cutoff);
+          const saved = await tx.cashierSettlement.create({
+            data: {
+              cashierId: cashier.id,
+              periodStartAt: previous,
+              businessDate: businessDate(cutoff),
+              idempotencyKey: key,
+              settledAt: cutoff,
+              cashSalesCents: calculation.cashSalesCents,
+              pixSalesCents: calculation.pixSalesCents,
+              totalSalesCents: calculation.totalSalesCents,
+              salesCount: calculation.salesCount,
+              gamesCount: calculation.gamesCount,
+              commissionCents: calculation.commissionCents,
+              cashPrizePayoutCount: calculation.cashPrizePayoutCount,
+              cashPrizePayoutCents: calculation.cashPrizePayoutCents,
+              pendingCashSalesCount: calculation.pendingCashSalesCount,
+              pendingCashSalesCents: calculation.pendingCashSalesCents,
+            },
+          });
+
+          if (calculation.commissionCents > 0) {
+            await tx.ledgerEntry.create({
+              data: {
+                userId: cashier.id,
+                settlementId: saved.id,
+                productCode: "SUPER_SENA",
+                availableAt: calculation.cashSalesCents > 0 ? LOCKED_UNTIL_SETTLED : null,
+                type: "CASHIER_COMMISSION_CREDIT",
+                amountCents: calculation.commissionCents,
+                idempotencyKey: `super-sena:commission-credit:${saved.id}`,
+                description: "Comissão Super Sena — fechamento diário",
+              },
+            });
+          }
+
+          if (calculation.cashSalesCents > 0) {
+            await tx.cashierRemittanceCharge.create({
+              data: {
+                settlementId: saved.id,
+                cashierId: cashier.id,
+                productCode: "SUPER_SENA",
+                provider: "MERCADO_PAGO",
+                idempotencyKey: `super-sena:remittance:${saved.id}`,
+                amountCents: calculation.cashSalesCents,
+                status: "PENDING",
+              },
+            });
+          }
+
+          await tx.auditEvent.create({
+            data: {
+              action: "SUPER_SENA_CASHIER_DAILY_SETTLEMENT_CREATED",
+              entityType: "CashierSettlement",
+              entityId: saved.id,
+              metadata: {
+                cashierId: cashier.id,
+                productCode: "SUPER_SENA",
+                periodStartAt: previous.toISOString(),
+                cutoffAt: cutoff.toISOString(),
+                cashSalesCents: calculation.cashSalesCents,
+                pixSalesCents: calculation.pixSalesCents,
+                commissionCents: calculation.commissionCents,
+                remittanceAmountCents: calculation.cashSalesCents,
+                pendingCashSalesCount: calculation.pendingCashSalesCount,
+              },
+            },
+          });
+          return { settlementId: saved.id, commissionCents: calculation.commissionCents, cutoff };
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+        if (!outcome) break;
+        result.settlementsCreated += 1;
+        if (outcome.commissionCents > 0) result.commissionsCredited += 1;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") continue;
+        result.failures += 1;
+        console.error("[super-sena-cashier-settlement] closing failed", {
+          cashierId: cashier.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        break;
+      }
+    }
+  }
+  return result;
+}
