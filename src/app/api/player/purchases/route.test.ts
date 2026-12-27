@@ -36,16 +36,13 @@ function request(body: unknown, options: { origin?: string; token?: string } = {
 }
 const validBody = () => ({
   idempotencyKey: "idempotency-key-0001",
-  repetitionCount: 1,
-  numbers: ["012345"],
-  stakeCents: 100,
   paymentMethod: "PIX",
 });
 const purchase = () => ({
   id: "purchase-1", receiptCode: null, status: "PENDING_PAYMENT",
   payment: { status: "PENDING", idempotencyKey: "payment-key", providerPaymentId: null },
-  totalCents: 100, currency: "BRL",
-  numericIntent: { roundCount: 1, numbers: ["012345"], allocation: { tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 } },
+  totalCents: 500, currency: "BRL",
+  numericIntent: { roundCount: 1, numbers: ["012345"], allocation: { tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 } },
   participations: [],
 });
 
@@ -87,13 +84,13 @@ describe("POST /api/player/purchases", () => {
     expect(mocks.createNumericPurchase).not.toHaveBeenCalled();
   });
 
-  it("rejects malformed numeric payloads and invalid round counts", async () => {
+  it("rejects legacy multi-bet and client-controlled number or price fields", async () => {
     const malformed = await POST(request({ ...validBody(), extra: true }));
     expect(malformed.status).toBe(400);
-    const invalidNumber = await POST(request({ ...validBody(), numbers: ["1234A"] }));
-    expect(invalidNumber.status).toBe(400);
-    const invalidCount = await POST(request({ ...validBody(), repetitionCount: 11 }));
-    expect(invalidCount.status).toBe(400);
+    const clientNumber = await POST(request({ ...validBody(), numbers: ["123456"] }));
+    expect(clientNumber.status).toBe(400);
+    const clientPrice = await POST(request({ ...validBody(), stakeCents: 500 }));
+    expect(clientPrice.status).toBe(400);
     const obsoleteRoundIds = await POST(request({ ...validBody(), roundIds: ["round-1"] }));
     expect(obsoleteRoundIds.status).toBe(400);
     expect(mocks.createNumericPurchase).not.toHaveBeenCalled();
@@ -104,11 +101,10 @@ describe("POST /api/player/purchases", () => {
     expect(response.status).toBe(201);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mocks.createNumericPurchase).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      playerId: "player-1", paymentMethod: "PIX", roundCount: 1,
-      numbers: ["012345"], stakeCents: 100,
+      playerId: "player-1", paymentMethod: "PIX",
     }));
     const body = await response.json();
-    expect(body.purchase.totalCents).toBe(100);
+    expect(body.purchase.totalCents).toBe(500);
     expect(body.purchase.participations).toEqual([]);
     expect(body.purchase.numericIntent).toMatchObject({ repetitionCount: 1, numbers: ["012345"] });
     expect(body.purchase.receiptCode).toBeNull();
@@ -123,7 +119,7 @@ describe("POST /api/player/purchases", () => {
     const first = mocks.createNumericPurchase.mock.calls[0]![1];
     const second = mocks.createNumericPurchase.mock.calls[1]![1];
     expect(first.idempotencyKey).toBe(second.idempotencyKey);
-    expect(second.numbers).toEqual(["012345"]);
+    expect(second.paymentMethod).toBe("PIX");
   });
 
   it("does not expose internal errors for unexpected failures", async () => {
