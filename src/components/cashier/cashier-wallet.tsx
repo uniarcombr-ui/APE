@@ -11,9 +11,19 @@ type Withdrawal = {
   createdAt: string;
   updatedAt: string;
 };
+type CommissionEntry = {
+  id: string;
+  productCode: string | null;
+  settlementId: string | null;
+  amountCents: number;
+  availableAt: string | null;
+  createdAt: string;
+  description: string;
+};
 type Wallet = {
   availableCents: number;
   lockedCents: number;
+  commissionEntries: CommissionEntry[];
   withdrawals: Withdrawal[];
 };
 
@@ -106,6 +116,13 @@ export function CashierWallet() {
         </button>
         <small>O saque utiliza todo o saldo disponível consolidado. Valores bloqueados não são incluídos.</small>
       </form>
+      <h3>Comissões por produto</h3>
+      {wallet?.commissionEntries.length === 0 && <p>Nenhum crédito de comissão registrado.</p>}
+      {wallet?.commissionEntries.map((entry) => <article className="cashier-settlement-history-item" key={entry.id}>
+        <strong>{money(entry.amountCents)} · {entry.productCode === "SUPER_SENA" ? "Super Sena" : entry.productCode ?? "Produto APE"}</strong>
+        <p>{entry.availableAt && new Date(entry.availableAt).getTime() > Date.now() ? "Bloqueada — aguardando quitação do repasse" : "Disponível para saque"}</p>
+        <small>{new Date(entry.createdAt).toLocaleString("pt-BR")}</small>
+      </article>)}
       <h3>Histórico de saques</h3>
       {!loading && wallet?.withdrawals.length === 0 && <p>Nenhuma solicitação de saque registrada.</p>}
       {wallet?.withdrawals.map((item) => <article className="cashier-settlement-history-item" key={item.id}>
