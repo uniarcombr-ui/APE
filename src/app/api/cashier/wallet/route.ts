@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
-    const [available, locked, withdrawals] = await Promise.all([
+    const [available, locked, withdrawals, commissionEntries] = await Promise.all([
       authPrisma.ledgerEntry.aggregate({
         where: { userId: user.id, OR: [{ availableAt: null }, { availableAt: { lte: now } }] },
         _sum: { amountCents: true },
@@ -51,10 +51,17 @@ export async function GET(request: NextRequest) {
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
+      authPrisma.ledgerEntry.findMany({
+        where: { userId: user.id, type: "CASHIER_COMMISSION_CREDIT" },
+        select: { id: true, productCode: true, settlementId: true, amountCents: true, availableAt: true, createdAt: true, description: true },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      }),
     ]);
     return NextResponse.json({
       availableCents: available._sum.amountCents ?? 0,
       lockedCents: locked._sum.amountCents ?? 0,
+      commissionEntries: commissionEntries.map((entry) => ({ ...entry, availableAt: entry.availableAt?.toISOString() ?? null, createdAt: entry.createdAt.toISOString() })),
       withdrawals: withdrawals.map((item) => ({
         ...item,
         createdAt: item.createdAt.toISOString(),
