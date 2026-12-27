@@ -14,7 +14,7 @@ A especificação funcional oficial para o APE está em [docs/SUPER_SENA.md](doc
 
 - Copie `.env.example` apenas como referência; nunca publique credenciais reais.
 - Em produção, configure as variáveis no painel do serviço e use a URL PostgreSQL fornecida pelo provedor.
-- Consulte [docs/HYDRO-PRODUCTION-CHECKLIST.md](docs/HYDRO-PRODUCTION-CHECKLIST.md) antes de iniciar ou atualizar o serviço.
+- Consulte [docs/referencia-original/HYDRO-PRODUCTION-CHECKLIST.md](docs/referencia-original/HYDRO-PRODUCTION-CHECKLIST.md) antes de iniciar ou atualizar o serviço.
 - O deploy executa `prisma migrate deploy` antes de iniciar o servidor. O banco precisa estar acessível e a variável `DATABASE_URL` válida.
 
 ## APK Android do cambista
