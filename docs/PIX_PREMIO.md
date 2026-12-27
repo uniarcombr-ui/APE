@@ -103,7 +103,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 ### 6.1 Fechamento individual do cambista
 
-- O fechamento é individual por cambista/login. Não agrupar vendas, obrigações ou cobranças de cambistas diferentes.
+- O fechamento é individual por cambista/login. Não agrupar vendas, obrigações ou cobranças de cambistas diferentes. Cada ciclo de acerto considera as vendas do respectivo período de 24 horas encerrado às 18h, horário de Brasília (`America/Sao_Paulo`).
 - Reutilizar, quando tecnicamente compatível, a infraestrutura de fechamento existente (incluindo `CashierSettlement`), com apuração, prévia/revalidação, snapshot imutável, concorrência controlada e proteção contra duplicidade.
 - O fechamento deve apurar separadamente as vendas Pix e as vendas em dinheiro, além da distribuição econômica do Pix Prêmio.
 - O valor recebido em espécie permanece no caixa do cambista até o fechamento e deve ser repassado integralmente conforme a cobrança de acerto.
@@ -186,9 +186,8 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 2. **Numeração da sorte:** definir o formato e a faixa dos 200 números distintos de cada grupo.
 3. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
 5. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
-6. **Ciclo de fechamento do cambista:** a referência adotada é fechamento diário às 18h, conforme Super Sena; confirmar se esse horário/período deve ser exatamente igual no Pix Prêmio.
-7. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
-8. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
+5. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
+6. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
 
 ## 11. Regras aprovadas — resumo operacional
 
