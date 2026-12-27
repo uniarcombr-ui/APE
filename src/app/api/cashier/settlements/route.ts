@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     ]);
     return NextResponse.json({
       settlements: settlements.map((item) => {
-        const netBalanceCents = item.cashSalesCents - item.commissionCents - item.cashPrizePayoutCents;
+        const netBalanceCents = item.cashSalesCents;
         return {
           ...item,
           settledAt: item.settledAt.toISOString(),
