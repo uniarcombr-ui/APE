@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const lastSettlement = await authPrisma.cashierSettlement.findFirst({
-      where: { cashierId: user.id }, orderBy: { settledAt: "desc" },
+      where: { cashierId: user.id, productCode: "SUPER_SENA" }, orderBy: { settledAt: "desc" },
       select: { settledAt: true },
     });
     const since = lastSettlement?.settledAt ?? new Date(0);
