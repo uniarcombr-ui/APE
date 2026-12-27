@@ -122,17 +122,16 @@ export async function confirmPixPayment(
             throw new Error("Persisted numeric purchase intent is invalid");
           }
           const numbers = numbersValue as string[];
-          const allocation = allocationValue as { unitCents: number; tensCents: number; hundredsCents: number; milharCents: number; quinaCents: number; senaCents: number };
+          const allocation = allocationValue as { tensCents: number; hundredsCents: number; milharCents: number; quinaCents: number; senaCents: number };
           const ruleSnapshot = intent.ruleSnapshot as Prisma.InputJsonValue;
-          const allocationValues = [allocation.unitCents, allocation.tensCents, allocation.hundredsCents, allocation.milharCents, allocation.quinaCents, allocation.senaCents];
-          if (numbers.some((number) => typeof number !== "string" || !/^\d{6}$/.test(number)) ||
-              allocationValues.some((value) => !Number.isSafeInteger(value) || value < 0) ||
-              allocationValues.reduce((sum, value) => sum + value, 0) < 100) {
+          const allocationValues = [allocation.tensCents, allocation.hundredsCents, allocation.milharCents, allocation.quinaCents, allocation.senaCents];
+          const stakeCents = allocationValues.reduce((sum, value) => sum + value, 0);
+          if (numbers.length !== 1 || numbers.some((number) => typeof number !== "string" || !/^\\d{6}$/.test(number)) ||
+              allocationValues.some((value) => !Number.isSafeInteger(value) || value < 0) || stakeCents !== 500) {
             throw new Error("Persisted numeric purchase intent is invalid");
           }
-          const perRoundCents = numbers.length * allocationValues.reduce((sum, value) => sum + value, 0);
-          if (!Number.isSafeInteger(perRoundCents) || !Number.isSafeInteger(perRoundCents * requiredCount) ||
-              perRoundCents * requiredCount !== paymentRow.purchase.totalCents) {
+          const perRoundCents = stakeCents;
+          if (requiredCount !== 1 || perRoundCents !== paymentRow.purchase.totalCents) {
             throw new Error("Persisted numeric purchase intent total does not match payment");
           }
           for (const round of targetRounds) {
