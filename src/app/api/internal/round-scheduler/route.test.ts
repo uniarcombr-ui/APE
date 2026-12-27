@@ -79,7 +79,7 @@ describe("POST /api/internal/round-scheduler", () => {
     expect(response.status).toBe(200);
     expect(mocks.createRound).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
-        code: "SQ-20261025-1230",
+        code: "SQ-20261025-1215",
         startsAt: new Date("2026-10-25T15:01:00.000Z"),
         cutoffAt: new Date("2026-10-25T15:14:00.000Z"),
         resultAt: new Date("2026-10-25T15:15:00.000Z"),
@@ -92,7 +92,7 @@ describe("POST /api/internal/round-scheduler", () => {
 
   it("does not duplicate a round already occupying the 15-minute result time", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-25T15:29:00.000Z"));
+    vi.setSystemTime(new Date("2026-10-25T15:14:00.000Z"));
     mocks.findMany.mockResolvedValueOnce([{ resultAt: new Date("2026-10-25T15:15:00.000Z") }]);
     mocks.findFirst.mockResolvedValue({ resultAt: new Date("2026-10-25T15:30:00.000Z") });
 
@@ -100,7 +100,7 @@ describe("POST /api/internal/round-scheduler", () => {
 
     expect(response.status).toBe(200);
     expect(mocks.createRound.mock.calls.some((call) =>
-      (call[0] as { data: { code: string } }).data.code === "SQ-20261025-1230",
+      (call[0] as { data: { code: string } }).data.code === "SQ-20261025-1215",
     )).toBe(false);
     vi.useRealTimers();
   });
@@ -115,7 +115,7 @@ describe("POST /api/internal/round-scheduler", () => {
     }));
     expect(scheduledResults).toHaveLength(96);
     const resultTimes = scheduledResults.map(({ resultAt }) => resultAt.getTime());
-    expect(resultTimes[0]).toBe(new Date("2026-10-25T15:30:00.000Z").getTime());
+    expect(resultTimes[0]).toBe(new Date("2026-10-25T15:15:00.000Z").getTime());
     expect(resultTimes.at(-1)).toBe(new Date("2026-10-26T15:00:00.000Z").getTime());
     expect(resultTimes.every((time, index) => index === 0 || time - resultTimes[index - 1]! === 15 * 60_000)).toBe(true);
 
@@ -139,10 +139,10 @@ describe("POST /api/internal/round-scheduler", () => {
     const scheduledResults = mocks.createRound.mock.calls.map((call) =>
       (call[0] as { data: { resultAt: Date } }).data.resultAt.getTime(),
     );
-    expect(scheduledResults).toHaveLength(48);
+    expect(scheduledResults).toHaveLength(96);
     expect(scheduledResults[0]).toBe(new Date("2026-10-25T15:30:00.000Z").getTime());
     expect(scheduledResults.at(-1)).toBe(new Date("2026-10-26T15:15:00.000Z").getTime());
-    expect(scheduledResults.every((time, index) => index === 0 || time - scheduledResults[index - 1]! === 30 * 60_000)).toBe(true);
+    expect(scheduledResults.every((time, index) => index === 0 || time - scheduledResults[index - 1]! === 15 * 60_000)).toBe(true);
     vi.useRealTimers();
   });
 
