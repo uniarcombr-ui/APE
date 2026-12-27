@@ -31,7 +31,7 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 - Os percentuais são próprios do Pix Prêmio.
 - Não aplicar ao Pix Prêmio a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
 - O valor de R$ 2,50 por título é destinado ao fundo de premiação. Como cada grupo completo tem 200 títulos e um único ganhador, o prêmio bruto do grupo completo corresponde a R$ 500,00 (50% de R$ 1.000,00).
-- O ganhador tem até **7 dias** para solicitar o resgate do prêmio, conforme o prazo geral adotado na plataforma. Após esse prazo, se o prêmio não for resgatado, o crédito expirado fica destinado à plataforma APE.
+- O ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate do prêmio, conforme o prazo geral adotado na plataforma. Após esse prazo, se o prêmio não for resgatado, o crédito expirado fica destinado à plataforma APE.
 - Todos os cálculos monetários devem utilizar centavos inteiros.
 - Cada título deve preservar um snapshot imutável do preço e da distribuição percentual vigentes no momento da emissão. Alterações futuras não recalculam títulos já emitidos.
 
@@ -97,7 +97,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - O prêmio não é pago em espécie pelo cambista.
 - A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
 - O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.
-- O prazo de resgate é de até 7 dias; após esse prazo, o crédito de prêmio não resgatado expira e fica destinado à plataforma APE.
+- O prazo de resgate é de até 7 dias corridos contados da publicação do resultado; após esse prazo, o crédito de prêmio não resgatado expira e fica destinado à plataforma APE.
 
 ## 6. Fechamento de caixa, repasse do cambista e bloqueio do produto
 
@@ -185,7 +185,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ## 10. Decisões pendentes — não presumir
 
 1. **Largura exata da numeração:** confirmar quantos dígitos terá a máscara com zeros à esquerda para os 200 números do grupo.
-3. **Publicação do resultado:** definir apenas os detalhes de apresentação/publicação do resultado, mantendo o sorteio automático no servidor e seu registro auditável.
+2. **Publicação do resultado:** definir apenas os detalhes de apresentação/publicação do resultado, mantendo o sorteio automático no servidor e seu registro auditável.
 4. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e transferência do prêmio ainda não estão definidos.
 5. **Tratamento operacional de falha técnica:** definir procedimento administrativo quando ocorrer indisponibilidade durante confirmação, alocação ou execução do sorteio, sem invalidar pagamentos confirmados.
 
