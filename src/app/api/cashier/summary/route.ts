@@ -39,7 +39,6 @@ export async function GET(request: NextRequest) {
         },
         _sum: { amountCents: true },
       }),
-      authPrisma.user.findUnique({ where: { id: user.id }, select: { commissionRateBasisPoints: true } }),
       authPrisma.numericParticipationLine.count({ where: { participation: { is: { status: "CONFIRMED", purchase: { is: {
         cashierId: user.id, status: "CONFIRMED", confirmedAt: { gt: since },
         OR: [
@@ -57,7 +56,7 @@ export async function GET(request: NextRequest) {
       cashPrizePayoutCents: cashPrizePayouts._sum.amountCents ?? 0,
       cashPrizePayoutCount: cashPrizePayouts._count._all,
       commissionCents: commission._sum.amountCents ?? 0,
-      commissionRateBasisPoints: profile?.commissionRateBasisPoints ?? 0,
+      commissionRateBasisPoints: 2000,
       lastSettlementAt: lastSettlement?.settledAt.toISOString() ?? null,
     }, { headers });
   } catch {
