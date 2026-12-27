@@ -44,6 +44,7 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
 - Cada um dos 200 títulos do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
 - Ao completar 200 títulos/números distintos, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando aleatoriamente um dos 200 números da sorte válidos daquele grupo. O resultado gera **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- **O fechamento e o sorteio do grupo são independentes do fechamento financeiro do caixa dos cambistas.** O grupo é sorteado assim que atingir 200 títulos confirmados, sem aguardar o horário diário das 18h, a quitação de cobranças ou a liberação financeira de qualquer cambista. O fechamento de caixa não fecha, adia, antecipa, cancela nem altera grupo ou sorteio.
 - A seleção deve ser executada no servidor, sem escolha manual de número ou intervenção do operador, com registro auditável do grupo, conjunto elegível, método/versão do mecanismo aleatório, instante da execução, número sorteado e resultado.
 - O único ganhador recebe integralmente o fundo de premiação do grupo completo: R$ 500,00 brutos, correspondente aos 50% destinados ao prêmio.
 - Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
