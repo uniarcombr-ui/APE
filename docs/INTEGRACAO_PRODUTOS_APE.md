@@ -125,3 +125,50 @@ Antes de implementar:
 ## 12. Limites e autorização
 
 Este documento define a arquitetura e o comportamento desejado. Não prova que o código, banco, APK ou interfaces já estejam integrados. Nenhuma alteração de código, migração de banco, mudança de provedor, ativação de pagamento real ou deploy está autorizada apenas por esta especificação. Cada etapa técnica deverá ser auditada, testada e realizada conforme autorização expressa.
+
+## 13. Interface compacta do cambista e situação dos produtos
+
+A área administrativa do cambista deve ser simples, compacta e predominantemente visual. Não apresentar textos explicativos longos nem painéis excessivamente detalhados. Os dois produtos devem caber, preferencialmente, em uma única tela, em blocos pequenos e separados.
+
+### 13.1 Carteira no topo
+
+- No topo da tela administrativa, apresentar a carteira digital única consolidada do cambista.
+- Destacar o valor total **disponível para saque**, sem somar valores bloqueados.
+- Disponibilizar o botão **Sacar via Pix** para solicitar um único saque consolidado, utilizando todo ou parte do saldo disponível conforme as regras de saque aprovadas.
+- Abaixo ou em detalhe secundário, pode ser consultado o total bloqueado, sem confundi-lo com o saldo sacável.
+
+### 13.2 Resumo separado por produto
+
+Exibir Pix Prêmio e Super Sena na mesma tela, cada um em seu próprio bloco compacto. Em cada bloco mostrar apenas informações diretas:
+- valor total das vendas do fechamento;
+- comissão do cambista, com indicação clara de disponível ou bloqueada;
+- valor integral que deve ser repassado à plataforma;
+- estado da cobrança/fechamento;
+- botão para gerar/exibir o QR Code Pix de pagamento quando houver cobrança pendente.
+
+Os valores, percentuais, apurações, cobranças e obrigações continuam independentes por produto. A comissão mostrada enquanto bloqueada é informativa e não deve ser abatida do valor integral a repassar. Não consolidar as cobranças em um único QR Code.
+
+### 13.3 Crédito da comissão após quitação
+
+- A comissão é lançada uma única vez na carteira única no fechamento diário, conforme as regras do produto.
+- Após confirmação efetiva, pelo servidor, do pagamento integral da cobrança daquele produto, liberar imediatamente o crédito de comissão já lançado e vinculado àquela cobrança.
+- A quitação não gera um segundo crédito.
+- A liberação aumenta o saldo disponível consolidado da carteira e passa a integrar o valor que pode ser sacado.
+- A quitação de um produto libera somente os créditos vinculados à cobrança quitada e não altera a situação do outro produto.
+
+### 13.4 Situação visível na tela principal da maquininha
+
+A tela principal da maquininha/APK, antes de entrar no menu administrativo, deve apresentar a situação atual de cada produto ao lado ou junto ao respectivo acesso:
+- produto regular: indicar visualmente que está **Liberado**;
+- produto com cobrança pendente: destacar **Bloqueado para pagamento** e apresentar, já nessa tela, o botão para **Pagar e liberar** ou equivalente, que gera/exibe o QR Code da cobrança pendente daquele produto.
+
+O cambista deve identificar imediatamente, ao abrir a maquininha, qual produto está liberado e qual está bloqueado, sem precisar entrar na administração. A mesma cobrança e ação de pagamento também devem estar disponíveis no bloco correspondente da tela administrativa.
+
+A quitação confirmada pelo servidor atualiza a situação do produto em todas as maquininhas autenticadas com o mesmo login. A interface não substitui a validação obrigatória do bloqueio no backend.
+
+### 13.5 Diretriz visual e limite desta especificação
+
+- Priorizar números, rótulos curtos, estados visuais e botões de ação.
+- Evitar explicações extensas, textos institucionais e informações que não sejam necessárias à decisão ou ação do cambista.
+- A disposição, cores, ícones, imagens, espaçamentos e acabamento visual poderão ser personalizados posteriormente em editor visual. Essa personalização não altera as regras funcionais, financeiras, de autorização ou de bloqueio aqui definidas.
+- Esta seção especifica conteúdo e comportamento mínimos; não fixa o desenho visual final nem declara a interface já implementada.
