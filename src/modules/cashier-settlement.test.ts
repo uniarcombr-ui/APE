@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { calculateCashierSettlement } from "./cashier-settlement";
 
 function transactionFixture({
-  cash = 50000, pix = 30000, commission = 8000, payouts = 5000,
+  cash = 50000, pix = 30000, commission = 16000, payouts = 5000,
   payoutCount = 2, pending = 0, pendingCount = 0, games = 7, sales = [
-    { id: "cash-sale", totalCents: 50000, commission: { cashierId: "cashier-1", rateBasisPoints: 1000, amountCents: 5000 } },
-    { id: "pix-sale", totalCents: 30000, commission: { cashierId: "cashier-1", rateBasisPoints: 1000, amountCents: 3000 } },
+    { id: "cash-sale", totalCents: 50000, commission: { cashierId: "cashier-1", rateBasisPoints: 2000, amountCents: 10000 } },
+    { id: "pix-sale", totalCents: 30000, commission: { cashierId: "cashier-1", rateBasisPoints: 2000, amountCents: 6000 } },
   ],
 } = {}) {
   return {
@@ -23,7 +23,7 @@ function transactionFixture({
 }
 
 describe("calculateCashierSettlement", () => {
-  it("reconciles separate cash boxes and calculates the transfer due from the cashier", async () => {
+  it("keeps the gross CASH remittance separate from the commission", async () => {
     const result = await calculateCashierSettlement(
       transactionFixture(), "cashier-1", new Date("2026-11-01T00:00:00.000Z"), new Date("2026-11-13T00:00:00.000Z"),
     );
@@ -31,23 +31,23 @@ describe("calculateCashierSettlement", () => {
       cashSalesCents: 50000,
       pixSalesCents: 30000,
       totalSalesCents: 80000,
-      commissionCents: 8000,
-      cashPrizePayoutCents: 5000,
-      netBalanceCents: 37000,
-      cashierOwesPlatformCents: 37000,
+      commissionCents: 16000,
+      cashPrizePayoutCents: 0,
+      netBalanceCents: 50000,
+      cashierOwesPlatformCents: 50000,
       platformOwesCashierCents: 0,
     });
   });
 
-  it("shows when the platform owes the cashier after cash prizes and commission", async () => {
+  it("does not offset commission against the CASH remittance", async () => {
     const tx = transactionFixture({
-      cash: 0, pix: 10000, commission: 1000, payouts: 2000, payoutCount: 1, games: 1,
-      sales: [{ id: "pix-sale", totalCents: 10000, commission: { cashierId: "cashier-1", rateBasisPoints: 1000, amountCents: 1000 } }],
+      cash: 0, pix: 10000, commission: 2000, payouts: 2000, payoutCount: 1,
+      sales: [{ id: "pix-sale", totalCents: 10000, commission: { cashierId: "cashier-1", rateBasisPoints: 2000, amountCents: 2000 } }],
     });
     const result = await calculateCashierSettlement(tx, "cashier-1", new Date(0), new Date("2026-11-13T00:00:00.000Z"));
-    expect(result.netBalanceCents).toBe(-3000);
+    expect(result.netBalanceCents).toBe(0);
     expect(result.cashierOwesPlatformCents).toBe(0);
-    expect(result.platformOwesCashierCents).toBe(3000);
+    expect(result.platformOwesCashierCents).toBe(0);
   });
 
   it("reports cash already received but not yet allocated for the next settlement period", async () => {
