@@ -59,7 +59,7 @@ export async function settleCashierRemittance(
         type: "CASHIER_COMMISSION_CREDIT",
         availableAt: { not: null },
       },
-      data: { availableAt: null },
+      data: { availableAt: now },
     });
 
     await tx.auditEvent.create({
