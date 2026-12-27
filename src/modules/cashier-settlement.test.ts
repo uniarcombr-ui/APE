@@ -57,6 +57,15 @@ describe("calculateCashierSettlement", () => {
     expect(result.pendingCashSalesCents).toBe(12000);
   });
 
+  it("limits pending CASH sales to the settlement period", async () => {
+    const tx = transactionFixture({ pending: 12000, pendingCount: 2 });
+    const since = new Date("2026-11-12T21:00:00.000Z");
+    const cutoff = new Date("2026-11-13T21:00:00.000Z");
+    await calculateCashierSettlement(tx, "cashier-1", since, cutoff);
+    const pendingFilter = (tx as unknown as { purchase: { aggregate: ReturnType<typeof vi.fn> } }).purchase.aggregate.mock.calls[2][0].where;
+    expect(pendingFilter.createdAt).toEqual({ gt: since, lte: cutoff });
+  });
+
   it("blocks an inconsistent commission rather than producing a misleading balance", async () => {
     const tx = transactionFixture({
       sales: [{ id: "bad-sale", totalCents: 50000, commission: { cashierId: "cashier-1", rateBasisPoints: 1000, amountCents: 4999 } }],
