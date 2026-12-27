@@ -213,3 +213,68 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Novas decisões aprovadas devem ser incorporadas aqui, substituindo regras incompatíveis e registrando claramente o que permanece pendente.
 - O documento original `docs/originais/MEU_VALE_PIX.md` deve permanecer preservado e não deve ser editado.
 - A especificação do Super Sena é referência apenas para o processo operacional de fechamento/repasse/bloqueio/desbloqueio expressamente reutilizado aqui; suas regras comerciais não devem ser copiadas para o Pix Prêmio.
+
+
+---
+
+## Adendo de integração APE — decisões operacionais consolidadas (27/12/2026)
+
+Este adendo registra as decisões mais recentes para a operação unificada de Pix Prêmio e Super Sena. Em caso de conflito, prevalece quanto a acesso, perfil do cambista, maquininha, fechamento, carteira, bloqueio, quitação e responsabilidade administrativa. As regras de premiação e percentuais continuam sendo as específicas deste produto.
+
+### Acesso único pela maquininha e conta do cambista
+
+- A maquininha/APK é o acesso operacional único do cambista aos dois produtos. A tela principal apresenta Pix Prêmio e Super Sena, cada um com sua interface de operação/jogo.
+- O aplicativo terá menu do Cambista e, conforme as permissões do usuário, menu de Administração.
+- O Administrador Geral é o responsável por criar/cadastrar cada cambista.
+- O cambista usa um único login nos dois produtos e pode acessar quantas maquininhas tiverem o aplicativo instalado.
+- Movimentos, caixa, cobranças, carteira, comissão, bloqueios e disponibilidade para saque são vinculados à conta do usuário, não ao aparelho. Todas as maquininhas autenticadas com a mesma conta exibem o mesmo estado atualizado.
+- A antiga área de administrador da loja do Pix Prêmio deve ser enquadrada como área de cambista quando corresponder à função operacional. Não manter tipos ou áreas paralelas de cambista por produto.
+- A padronização de áreas não concede privilégios automáticos: as permissões continuam contextuais por produto, função e escopo, verificadas no servidor. O Administrador Geral mantém o controle global.
+- O APK existente e as interfaces web devem ser adaptados à experiência unificada. O escopo do APK inclui operação dos dois produtos, consulta, emissão, impressão, resgate e menu financeiro, conforme aplicável.
+- O Super Sena mantém a opção de jogo online pelo jogador, utilizando/adaptando a área de jogador existente. A unificação da maquininha não remove o canal online.
+
+### Menu comum do Cambista
+
+A área do Cambista deverá apresentar, conforme permissões:
+- movimentos operacionais e financeiros;
+- demonstrativo e histórico de fechamento;
+- comissão acumulada, inclusive quando bloqueada;
+- carteira digital, distinguindo valores bloqueados e disponíveis;
+- solicitação de saque da comissão liberada;
+- cobranças de repasse geradas pela plataforma, com acesso ao QR Code para pagamento;
+- consulta e registro de despesas nos fluxos autorizados.
+
+A experiência é comum, mas não mistura percentuais, saldos, ledgers, cobranças ou regras econômicas dos produtos. Cada lançamento conserva o produto de origem.
+
+### Fechamento e apuração automáticos
+
+- O fechamento individual do cambista ocorre automaticamente a cada ciclo de 24 horas, no encerramento diário às **24h (meia-noite)**, considerando o fuso operacional da plataforma (America/Sao_Paulo). Esta decisão substitui qualquer referência anterior a fechamento às 18h.
+- O servidor apura os movimentos, calcula os valores devidos à plataforma e calcula a comissão conforme as regras próprias do produto.
+- O resultado do fechamento fica visível ao cambista, com valores discriminados e rastreáveis.
+- A comissão é lançada na carteira digital no fechamento e fica visível ao cambista, mas bloqueada para saque enquanto a cobrança de repasse correspondente estiver pendente.
+- O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
+- O Administrador Geral não realiza apuração, cálculo, fechamento, crédito de comissão ou desbloqueio rotineiro. Essas tarefas são automáticas.
+
+### Quitação, desbloqueio e única ação manual
+
+- Quando o pagamento da cobrança for confirmado automaticamente pelo provedor, o servidor registra a quitação, libera a comissão bloqueada para saque e desbloqueia as operações do produto correspondente para aquele login.
+- A confirmação deve ser efetiva e validada no servidor. Geração, apresentação ou leitura do QR Code não comprova pagamento.
+- A única intervenção financeira manual do Administrador Geral é confirmar o recebimento quando o cambista pagar presencialmente, fora da confirmação automática do provedor.
+- O Administrador Geral acessa a cobrança/fechamento, confere o recebimento integral e registra a confirmação. A ação deve identificar cambista, produto, fechamento, cobrança, valor, administrador responsável e data/hora, com referência/observação quando aplicável.
+- Após essa confirmação manual, o servidor executa automaticamente a quitação, libera a comissão para saque e desbloqueia as operações correspondentes em todas as maquininhas do cambista. Não há etapa manual adicional para apurar, creditar ou desbloquear.
+- A confirmação manual exige permissão administrativa e não pode ser feita pelo próprio cambista. Não permitir baixa parcial quando o acerto exigir quitação integral; divergências permanecem pendentes.
+- O Administrador Geral acompanha o financeiro por painéis e relatórios, sem precisar apurar manualmente operações ou pagamentos confirmados automaticamente.
+- O bloqueio é por login e por produto: uma pendência em um produto não bloqueia automaticamente o outro. Todas as maquininhas do mesmo login respeitam o estado de bloqueio do produto.
+
+### Provedores financeiros congelados
+
+- Não escolher, migrar, substituir, remover, reconfigurar ou unificar agora os provedores financeiros.
+- Preservar o estado atual: **Asaas no Pix Prêmio** e **Mercado Pago no Super Sena**.
+- A intenção futura de avaliar uma instituição financeira comum não autoriza iniciar a mudança. Taxas, instituição comum e eventual migração permanecem pendentes de estudo e aprovação expressa.
+- Concluir as demais partes da plataforma sem alterar as integrações existentes e sem ativar novos fluxos de pagamento real.
+
+### Limpeza de legado e validação
+
+- Inventariar rotas, telas, perfis, tipos, serviços, jobs, dependências e fluxos legados antes de remover qualquer componente.
+- Remover duplicidades e código obsoleto somente após confirmar que não há consumidores ativos e preservar os dados históricos.
+- Este adendo documenta o comportamento esperado; não comprova que APK, web, backend ou banco já estejam implementados. Cada requisito deverá ser auditado e testado antes de ser declarado concluído.
