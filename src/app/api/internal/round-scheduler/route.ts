@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const TIME_ZONE = "Etc/GMT+3"; // Fixed UTC-03:00, as specified in docs/PRODUCT_SPEC.md
-const HALF_HOUR_MS = 30 * 60_000;
+const ROUND_INTERVAL_MS = 15 * 60_000;
 const MINUTE_MS = 60_000;
-const MAX_FUTURE_ROUNDS = 48;
+const MAX_FUTURE_ROUNDS = 96;
 
 function safeSecretMatch(actual: string | null, expected: string): boolean {
   if (!actual) return false;
@@ -48,25 +48,19 @@ function wallTimeToUtc(year: number, month: number, day: number, hour: number, m
 function resultSlots(from: Date, through: Date): Date[] {
   const slots: Date[] = [];
   const local = brasiliaParts(from);
-  const localMinute = Number(local.minute);
-  const firstMinute = localMinute < 30 ? 0 : 30;
-  let cursor = wallTimeToUtc(Number(local.year), Number(local.month), Number(local.day), Number(local.hour), firstMinute);
-  // Skip only result instants that have already passed. If the scheduler starts during
-  // the final cutoff minute, still create that round so it can close and draw on time.
-  if (cursor.getTime() <= from.getTime()) {
-    if (firstMinute === 0) {
-      cursor = wallTimeToUtc(Number(local.year), Number(local.month), Number(local.day), Number(local.hour), 30);
-    } else {
-      const nextHour = new Date(Date.UTC(Number(local.year), Number(local.month) - 1, Number(local.day), Number(local.hour) + 1));
-      cursor = wallTimeToUtc(nextHour.getUTCFullYear(), nextHour.getUTCMonth() + 1, nextHour.getUTCDate(), nextHour.getUTCHours(), 0);
-    }
+  const firstQuarterHour = Math.floor(Number(local.minute) / 15) * 15;
+  let cursor = wallTimeToUtc(
+    Number(local.year), Number(local.month), Number(local.day),
+    Number(local.hour), firstQuarterHour,
+  );
+  // Skip result instants already reached. A slot whose cutoff is exactly now
+  // remains eligible so the scheduler can create and close it consistently.
+  while (cursor.getTime() <= from.getTime()) {
+    cursor = new Date(cursor.getTime() + ROUND_INTERVAL_MS);
   }
   while (cursor.getTime() <= through.getTime()) {
-    // Never create a brand-new round after its cutoff. Existing due rounds are
-    // still processed below, but a fresh installation must not create a round
-    // whose sales window has already ended.
     if (cursor.getTime() - MINUTE_MS >= from.getTime()) slots.push(new Date(cursor));
-    cursor = new Date(cursor.getTime() + HALF_HOUR_MS);
+    cursor = new Date(cursor.getTime() + ROUND_INTERVAL_MS);
   }
   return slots;
 }
@@ -86,7 +80,7 @@ export async function POST(request: NextRequest) {
   }
 
   const now = new Date();
-  const horizon = new Date(now.getTime() + (MAX_FUTURE_ROUNDS + 1) * HALF_HOUR_MS);
+  const horizon = new Date(now.getTime() + (MAX_FUTURE_ROUNDS + 1) * ROUND_INTERVAL_MS);
   let created = 0;
   let closed = 0;
   let drawn = 0;
@@ -106,7 +100,7 @@ export async function POST(request: NextRequest) {
     failures += 1;
   };
 
-  // Maintain 48 upcoming 30-minute numeric rounds, covering the next 24 hours.
+  // Maintain 96 upcoming 15-minute numeric rounds, covering the next 24 hours.
   // This endpoint still runs every minute for precise opening, cutoff, draw and Pix reconciliation.
   const slots = resultSlots(now, horizon).slice(0, MAX_FUTURE_ROUNDS);
   const existingRounds = await authPrisma.round.findMany({
@@ -123,7 +117,7 @@ export async function POST(request: NextRequest) {
         orderBy: { resultAt: "desc" },
         select: { resultAt: true },
       });
-      const startsAt = previous ? new Date(previous.resultAt.getTime() + MINUTE_MS) : new Date(resultAt.getTime() - HALF_HOUR_MS + MINUTE_MS);
+      const startsAt = previous ? new Date(previous.resultAt.getTime() + MINUTE_MS) : new Date(resultAt.getTime() - ROUND_INTERVAL_MS + MINUTE_MS);
       const cutoffAt = new Date(resultAt.getTime() - MINUTE_MS);
       if (startsAt >= cutoffAt) continue;
       await authPrisma.$transaction(async (tx) => {
@@ -144,7 +138,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Allocate cash/wallet purchases whose funds were already accepted while the
+  // Allocate CASH purchases whose funds were already accepted while the
   // scheduler had no complete sequence of future rounds available.
   try {
     const allocation = await allocatePaidPurchases(authPrisma, 50);
