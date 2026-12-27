@@ -3,18 +3,18 @@ import { assertValidRoundWindow, canAcceptBet } from "./round-window";
 
 const round = {
   startsAt: new Date("2026-10-23T12:00:00.000Z"),
-  cutoffAt: new Date("2026-10-23T12:29:00.000Z"),
-  resultAt: new Date("2026-10-23T12:30:00.000Z"),
+  cutoffAt: new Date("2026-10-23T12:14:00.000Z"),
+  resultAt: new Date("2026-10-23T12:15:00.000Z"),
 };
 
 describe("canAcceptBet", () => {
   it("accepts a bet before cutoff", () => {
-    expect(canAcceptBet(round, new Date("2026-10-23T12:28:59.999Z"))).toBe(true);
+    expect(canAcceptBet(round, new Date("2026-10-23T12:13:59.999Z"))).toBe(true);
   });
 
   it("rejects a bet exactly at or after cutoff", () => {
     expect(canAcceptBet(round, round.cutoffAt)).toBe(false);
-    expect(canAcceptBet(round, new Date("2026-10-23T12:29:01.000Z"))).toBe(false);
+    expect(canAcceptBet(round, new Date("2026-10-23T12:14:01.000Z"))).toBe(false);
   });
 
   it("rejects malformed round windows and invalid dates", () => {
