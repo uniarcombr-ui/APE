@@ -122,12 +122,12 @@ describe("confirmPixPayment next-valid-round allocation", () => {
     const auditCreate = vi.fn().mockResolvedValue({});
     const tx = {
       payment: { findUnique: vi.fn().mockResolvedValue({
-        id: "payment-1", purchaseId: "purchase-1", status: "PENDING", amountCents: 100,
+        id: "payment-1", purchaseId: "purchase-1", status: "PENDING", amountCents: 500,
         purchase: {
-          status: "PENDING_PAYMENT", totalCents: 100, receiptCode: null, cashierId: null,
+          status: "PENDING_PAYMENT", totalCents: 500, receiptCode: null, cashierId: null,
           numericIntent: {
             roundCount: 1, numbers: ["000007"],
-            allocation: { unitCents: 20, tensCents: 16, hundredsCents: 16, milharCents: 16, quinaCents: 16, senaCents: 16 },
+            allocation: { tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 },
             ruleVersion: "numeric-v1", ruleSnapshot: { version: "numeric-v1" },
           },
         },
@@ -154,8 +154,8 @@ describe("confirmPixPayment next-valid-round allocation", () => {
     expect(result).toMatchObject({ outcome: "confirmed", receiptCode: expect.stringMatching(/^SQ-[A-F0-9]{16}$/) });
     expect(createParticipation).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
-        purchaseId: "purchase-1", roundId: "round-next", totalCents: 100,
-        numericLines: { create: [expect.objectContaining({ numberValue: "000007", unitCents: 20 })] },
+        purchaseId: "purchase-1", roundId: "round-next", totalCents: 500,
+        numericLines: { create: [expect.objectContaining({ numberValue: "000007", tensCents: 100, senaCents: 100 })] },
       }),
     }));
     expect(purchaseUpdate).toHaveBeenCalledWith(expect.objectContaining({
