@@ -112,7 +112,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - O valor recebido em espécie permanece no caixa do cambista até o fechamento e deve ser repassado integralmente conforme a cobrança de acerto.
 - A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro do período. Não descontar dela a participação de 20% do cambista nem qualquer outra parcela.
 - A participação do cambista (20%) é calculada separadamente sobre as vendas elegíveis confirmadas, de acordo com o snapshot de distribuição dos títulos. Não compensar esse crédito com a cobrança de dinheiro em espécie.
-- A participação de 20% do cambista é creditada automaticamente na carteira no próprio fechamento diário às 18h, junto com a apuração e geração da cobrança de repasse, independentemente da quitação posterior da cobrança. O bloqueio do produto permanece até a quitação integral.
+- A participação de 20% do cambista é lançada automaticamente na **carteira digital única do cambista** no próprio fechamento diário às 18h, junto com a apuração e geração da cobrança de repasse, independentemente da quitação posterior da cobrança. O lançamento fica identificado como originário do Pix Prêmio e bloqueado para saque até a quitação integral do acerto deste produto. A carteira e o saque são compartilhados com os demais produtos APE; os fechamentos, cobranças, apurações e estados de bloqueio permanecem independentes por produto.
 
 ### 6.2 Momento e geração da cobrança
 
@@ -154,7 +154,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - O total bruto CASH devido e a participação de 20% do cambista são valores distintos e não compensáveis. A participação do cambista é creditada uma única vez no fechamento automático das 18h.
 - A quitação deve ser integral, auditável e idempotente.
 - Preservar histórico de vendas, grupos, fechamentos, cobranças, quitações, confirmações manuais, créditos e desbloqueios.
-- Não lançar vendas em dinheiro como débitos na carteira do cambista nem criar saldo negativo para representar repasse.
+- Não lançar vendas em dinheiro como débitos na carteira do cambista nem criar saldo negativo para representar repasse. A carteira de comissão é única por cambista e acumula os créditos liberados de todos os produtos APE; cada lançamento preserva produto de origem, fechamento e cobrança relacionados. Valores ainda bloqueados não integram o saldo disponível para saque.
 - Não permitir que a situação financeira de um cambista afete o fechamento, sorteio ou prêmio de outro cambista.
 
 ## 7. Áreas, permissões e responsabilidades
