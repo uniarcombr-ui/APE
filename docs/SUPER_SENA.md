@@ -118,10 +118,11 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 ### 7.2 Dinheiro em espécie
 
 - No fluxo de cambista, o cliente entrega exatamente **R$ 5,00** em dinheiro ao cambista.
-- O cambista registra a venda como recebida em dinheiro.
-- Cada bilhete vendido em dinheiro gera uma obrigação individual de **R$ 5,00** para o cambista, a ser controlada na carteira financeira do cambista.
-- O registro da venda em dinheiro, da obrigação financeira, da comissão e da emissão do bilhete deve ser consistente, transacional e idempotente.
-- A venda em dinheiro não pode ser confundida com venda Pix nem gerar uma confirmação de Pix.
+- O cambista registra a venda como recebida em dinheiro e o sistema confirma a emissão do bilhete conforme o fluxo operacional.
+- O valor recebido em espécie permanece no caixa do cambista até o fechamento do período.
+- Cada venda deve permanecer rastreável no registro da compra, com cambista, operação, bilhete, rodada, recibo, valor e modalidade de pagamento.
+- **Não criar débito individual ou acumulado das vendas em espécie na carteira/ledger do cambista.** A obrigação de repasse é apurada no fechamento, por meio de cobrança própria.
+- A venda em dinheiro não pode ser confundida com venda Pix nem gerar confirmação de Pix.
 
 ### 7.3 Emissão, alocação e recibo
 
@@ -136,39 +137,60 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 ## 8. Comissão dos cambistas
 
-- A comissão do cambista corresponde a **20% da arrecadação bruta das vendas realizadas por ele**.
-- Para cada bilhete vendido por R$ 5,00, a comissão correspondente é de **R$ 1,00**.
-- A comissão deve ser registrada separadamente das obrigações financeiras geradas pelas vendas em dinheiro.
-- A comissão é calculada em centavos inteiros e registrada de forma transacional e idempotente, sem duplicidade em retentativas ou reprocessamentos.
-- A comissão não reduz nem substitui o débito individual de R$ 5,00 gerado por uma venda em dinheiro.
-- A venda Pix gera a comissão correspondente, mas não gera obrigação de repasse em espécie pelo cambista.
+- A comissão do cambista é fixa em **20% da arrecadação bruta de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro e Pix.
+- Para cada bilhete de R$ 5,00 vendido pelo cambista, a comissão correspondente é de **R$ 1,00**.
+- Não existem condições variáveis de comissão por fornecimento de material. Remover a regra antiga de 10%/20% e os campos de configuração exclusivos dessa regra (incluindo `suppliesMaterial` e taxa configurável, quand## 9. Fechamento, repasse do cambista e carteira digital
 
-## 9. Carteira financeira e acerto dos cambistas
+O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
 
-A carteira financeira do cambista deve manter registros separados e auditáveis para vendas em dinheiro, vendas Pix, comissões e acertos.
+### 9.1 Fechamento pelo Administrador Geral
 
-### 9.1 Lançamentos por venda
+- O fechamento do período é iniciado exclusivamente pelo **Administrador Geral**.
+- Aproveitar a infraestrutura existente de `CashierSettlement`, incluindo prévia somente de leitura, revalidação dos valores, proteção contra prévia expirada, snapshot e controles de concorrência.
+- Apurar e congelar, por cambista/login e período, no mínimo: total bruto de vendas em dinheiro (`CASH`), total de vendas Pix, arrecadação bruta elegível, comissão de 20% e demais totais necessários à conciliação.
+- Gerar uma **cobrança Pix individual** para o cambista, pelo valor bruto integral das vendas `CASH` do período. O valor da cobrança não pode ser reduzido pela comissão.
+- A cobrança deve possuir QR Code, valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
+- A comissão de 20% é calculada separadamente sobre a arrecadação bruta elegível das vendas confirmadas do cambista (CASH e Pix). Ela não é abatida da cobrança.
+- Ao registrar o fechamento e criar a cobrança, bloquear novas emissões do Super Sena para aquele login até a quitação integral.
 
-- Cada venda em dinheiro gera um débito individual de **R$ 5,00** na carteira/controle financeiro do cambista, representando a obrigação de repasse à administração.
-- Vendas por Pix são registradas separadamente e não geram obrigação de repasse em espécie pelo cambista.
-- A comissão de R$ 1,00 por bilhete é registrada em lançamento próprio, separado da obrigação de R$ 5,00 da venda em dinheiro.
-- Os lançamentos devem permitir rastrear cada valor até o bilhete e a operação de origem.
+### 9.2 Quitação da cobrança por Pix
 
-### 9.2 Consulta do saldo e histórico
+- Somente confirmação canônica e confiável do provedor de pagamento pode marcar a cobrança como quitada.
+- Após a confirmação, registrar a quitação do fechamento, creditar uma única vez a comissão correspondente na carteira digital do cambista e liberar o saque via Pix.
+- A emissão do Super Sena deve ser desbloqueada automaticamente para o login após a quitação.
+- Webhooks repetidos, atrasados ou reprocessados não podem duplicar a quitação, o crédito de comissão ou a liberação.
 
-A área financeira do cambista deve apresentar, de forma clara e separada:
+### 9.3 Baixa manual pelo Administrador Geral
 
-- valor total vendido em dinheiro;
-- valor total vendido por Pix;
-- comissões acumuladas;
-- valores já acertados com a administração;
-- saldo pendente de repasse.
+- Disponibilizar ao Administrador Geral uma ação para registrar o recebimento integral em dinheiro diretamente do cambista.
+- A baixa manual quita a cobrança daquele fechamento e produz os mesmos efeitos da confirmação Pix: crédito único da comissão na carteira digital e desbloqueio do Super Sena.
+- Registrar administrador responsável, data, hora, valor, cambista, fechamento e referência/observação.
+- A baixa deve ser integral, atômica, auditável e idempotente. Não permitir baixa parcial nem crédito duplicado.
 
-O histórico não deve apagar vendas, comissões ou acertos anteriores. Os valores exibidos devem ser derivados dos registros financeiros oficiais, e não de totais editáveis manualmente.
+### 9.4 Bloqueio independente por produto e por login
 
-### 9.3 Recebimento e baixa do acerto
+- A pendência do fechamento bloqueia somente o produto **Super Sena** para o login do cambista.
+- O bloqueio acompanha a identidade/login, não uma maquininha específica: todas as maquininhas e sessões vinculadas ao mesmo login devem bloquear novas emissões do Super Sena.
+- O Pix Premium continua disponível se estiver regular. Uma pendência financeira do Pix Premium, por sua vez, deve bloquear somente o Pix Premium.
+- Os dois produtos mantêm controles financeiros, cobranças, carteiras e estados de bloqueio independentes.
+- O bloqueio deve ser validado obrigatoriamente no backend em toda rota/caso de uso que emita bilhete. Ocultar ou desabilitar botão na interface não é suficiente.
 
-- Quando o cambista entregar o dinheiro à administração, o recebimento deverá ser registrado.
+### 9.5 Carteira digital e histórico
+
+- A carteira digital do cambista recebe créditos de comissão de 20% somente após a quitação integral do fechamento correspondente.
+- O saldo de comissão creditado fica disponível para solicitação de saque via Pix, sujeito a controles de disponibilidade, autenticação, idempotência e auditoria.
+- Não lançar vendas `CASH` como débitos na carteira, não acumular obrigação como saldo negativo e não compensar comissão contra o valor bruto devido.
+- Preservar o histórico de vendas, fechamentos, cobranças, quitações, baixas manuais, créditos de comissão e saques.
+
+### 9.6 Integridade e não duplicidade
+
+- A cobrança pertence a um único cambista e a um único fechamento; nunca compartilhar cobranças entre cambistas.
+- Pagamento Pix e baixa manual devem convergir para uma única rotina transacional de quitação.
+- A quitação, o crédito da comissão e a remoção do bloqueio devem ser protegidos por chaves de idempotência e restrições de unicidade.
+- A cobrança corresponde ao total bruto CASH do fechamento, e a comissão corresponde a 20% da arrecadação bruta elegível CASH + Pix. São valores distintos e não compensáveis.
+- Preservar registros históricos de acertos antigos, mas não reutilizar o modelo revogado de débito em carteira para novas vendas ou fechamentos.
+
+iro à administração, o recebimento deverá ser registrado.
 - A baixa só pode ser realizada depois da confirmação do recebimento efetivo pela administração.
 - O acerto e a baixa são sempre integrais: não há pagamento parcial, baixa parcial ou redução parcial do saldo pendente.
 - Cada baixa deve identificar o cambista, o administrador responsável, o valor, a data e o horário.
@@ -181,7 +203,9 @@ O histórico não deve apagar vendas, comissões ou acertos anteriores. Os valor
 - A apuração considera somente bilhetes confirmados e usa os snapshots de regras registrados na venda.
 - Cada bilhete pode receber somente a premiação da categoria de maior precisão acertada, sem acumulação.
 - Créditos e baixas de prêmios devem ser transacionais e idempotentes.
-- Bilhetes vendidos por cambistas sem conta de jogador seguem os canais de pagamento manual previstos nas regras operacionais do produto, desde que não contrariem as regras de apuração e de pagamento desta especificação.
+- Todo prêmio, inclusive de bilhete vendido por cambista, é solicitado pelo ganhador mediante leitura do QR Code do bilhete e informação de sua chave Pix. Não existe pagamento de prêmio em espécie pelo cambista.
+- Para prêmios acima de **R$ 1.000,00**, aplicar taxa total de **10%**, composta por 5% de taxa de transação bancária e 5% de taxa administrativa. Não aplicar desconto geral aos prêmios de até R$ 1.000,00.
+- A solicitação, validação, cálculo da taxa e liberação do pagamento devem ser auditáveis e idempotentes; informar o valor líquido ao ganhador antes da confirmação.
 - O recibo e a consulta pública devem refletir o estado oficial do bilhete e do prêmio, sem expor dados pessoais desnecessários.
 
 ## 11. Segurança, auditoria e integridade
@@ -204,11 +228,8 @@ Os itens abaixo não foram definidos pelas decisões recebidas nem podem ser det
 3. **Falha ou indisponibilidade de rodadas:** confirmar o procedimento operacional e administrativo quando o pagamento já foi recebido, mas a alocação do bilhete não consegue ser concluída.
 4. **Geração de números:** definir se números podem se repetir em bilhetes diferentes da mesma rodada ou se deve existir uma restrição de unicidade.
 5. **Momento de geração do número:** confirmar se o número é reservado na criação da intenção ou gerado somente quando o pagamento/recebimento é confirmado.
-6. **Apuração de prêmios de bilhetes de cambistas:** confirmar se permanecem exatamente os canais operacionais descritos no documento de regras do produto (Pix pela administração ou dinheiro no próprio ponto de venda), bem como os controles de baixa correspondentes.
-7. **Comissão em vendas Pix:** confirmar o momento em que a comissão é considerada adquirida e como é disponibilizada/compensada ao cambista.
-8. **Acerto financeiro e comissão:** definir se a comissão é apenas informativa ou se poderá ser compensada no acerto das obrigações em dinheiro. Até essa definição, os lançamentos devem permanecer separados e não se deve presumir compensação.
-9. **Saldo insuficiente ou divergente no acerto:** definir o procedimento administrativo quando o valor entregue não corresponder ao saldo pendente integral. A regra aprovada proíbe baixa parcial; não foi definido o tratamento operacional dessa divergência.
-10. **Histórico e relatórios financeiros:** definir os períodos, filtros e retenção de consultas da carteira do cambista, sem apagar o histórico contábil.
+6. **Saldo divergente na quitação manual:** definir o procedimento administrativo quando o valor entregue não corresponder ao valor integral da cobrança. A regra aprovada não permite baixa parcial.
+7. **Períodos e relatórios financeiros:** definir filtros, períodos de consulta e retenção dos históricos, sem apagar registros contábeis.
 
 ## 13. Manutenção da especificação
 
