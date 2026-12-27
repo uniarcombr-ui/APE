@@ -76,68 +76,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cas
   }
 }
 
-export async function POST(request: NextRequest, context: { params: Promise<{ cashierId: string }> }) {
-  if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
-  const auth = await requireAdmin(request);
-  if (!auth.authorized) return auth.response;
-  let raw: unknown;
-  try { raw = await request.json(); } catch {
-    return NextResponse.json({ error: "Confirmação de apuração inválida." }, { status: 400, headers });
-  }
-  const parsed = finalizeSchema.safeParse(raw);
-  if (!parsed.success) return NextResponse.json({ error: "Atualize a apuração antes de confirmar o acerto." }, { status: 400, headers });
-
-  const { cashierId } = await context.params;
-  const cutoffAt = new Date(parsed.data.cutoffAt);
-  try {
-    const settlement = await authPrisma.$transaction(async (tx) => {
-      const since = await lockCashier(tx, cashierId);
-      const now = await databaseNow(tx);
-      if (cutoffAt <= since || cutoffAt > now) throw new Error("STALE_SETTLEMENT_PREVIEW");
-
-      const calculation = await calculateCashierSettlement(tx, cashierId, since, cutoffAt);
-      const snapshot = await tx.cashierSettlement.create({
-        data: {
-          cashierId, adminId: auth.admin.id, settledAt: cutoffAt,
-          cashSalesCents: calculation.cashSalesCents,
-          pixSalesCents: calculation.pixSalesCents,
-          totalSalesCents: calculation.totalSalesCents,
-          salesCount: calculation.salesCount,
-          gamesCount: calculation.gamesCount,
-          commissionCents: calculation.commissionCents,
-          cashPrizePayoutCount: calculation.cashPrizePayoutCount,
-          cashPrizePayoutCents: calculation.cashPrizePayoutCents,
-          pendingCashSalesCount: calculation.pendingCashSalesCount,
-          pendingCashSalesCents: calculation.pendingCashSalesCents,
-        },
-      });
-      await tx.auditEvent.create({
-        data: {
-          actorId: auth.admin.id, action: "CASHIER_SETTLEMENT_RECORDED",
-          entityType: "CashierSettlement", entityId: snapshot.id,
-          metadata: {
-            cashierId,
-            ...calculation,
-            periodStartAt: since.getTime() === 0 ? null : since.toISOString(),
-            settledAt: snapshot.settledAt.toISOString(),
-            liquidationConfirmedByAdmin: true,
-          },
-        },
-      });
-      return { ...snapshot, ...calculation };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-
-    return NextResponse.json({ settlement }, { status: 201, headers });
-  } catch (error) {
-    if (error instanceof Error && error.message === "CASHIER_NOT_FOUND") {
-      return NextResponse.json({ error: "Cambista não encontrado." }, { status: 404, headers });
-    }
-    if (error instanceof Error && error.message === "STALE_SETTLEMENT_PREVIEW") {
-      return NextResponse.json({ error: "Este período já foi fechado ou a apuração expirou. Faça uma nova apuração antes de confirmar." }, { status: 409, headers });
-    }
-    if (error instanceof CashierSettlementIntegrityError) {
-      return NextResponse.json({ error: "Acerto bloqueado: existe venda confirmada sem comissão ou com comissão inconsistente. Corrija os dados antes de fechar." }, { status: 409, headers });
-    }
-    return NextResponse.json({ error: "Não foi possível registrar o acerto. Atualize a página e tente novamente." }, { status: 500, headers });
-  }
+export async function POST() {
+  return NextResponse.json(
+    { error: "O fechamento do cambista é automático e ocorre diariamente às 18h. O administrador não realiza fechamento manual." },
+    { status: 405, headers: { ...headers, Allow: "GET" } },
+  );
 }
