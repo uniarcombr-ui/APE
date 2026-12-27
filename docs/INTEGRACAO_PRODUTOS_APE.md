@@ -7,7 +7,7 @@
 
 ## 1. Objetivo
 
-Integrar Pix Prêmio e Super Sena em uma única aplicação APE no servidor, mantendo os domínios, regras comerciais, dados operacionais, cálculos, filas/grupos, rodadas, prêmios e ledgers próprios de cada produto. Compartilhar infraestrutura e experiência de acesso não significa misturar regras ou saldos.
+Integrar Pix Prêmio e Super Sena em uma única aplicação APE no servidor, mantendo os domínios, regras comerciais, dados operacionais, cálculos, filas/grupos, rodadas, prêmios e apurações próprios de cada produto. Os fechamentos, cobranças, obrigações e bloqueios são independentes por produto. Em contrapartida, cada cambista possui **uma única carteira digital consolidada e um único fluxo de saque**, que acumulam os créditos disponíveis de todos os produtos APE. Os lançamentos preservam a origem por produto para auditoria, sem criar carteiras ou saques separados.
 
 Os documentos funcionais que definem cada produto são:
 - docs/PIX_PREMIO.md
@@ -39,13 +39,13 @@ Em caso de conflito sobre regras próprias do produto, prevalece seu documento f
 O menu comum deverá oferecer, conforme permissões:
 - consulta de movimentos operacionais e financeiros;
 - demonstrativo e histórico de caixa/fechamento;
-- comissão acumulada, inclusive quando bloqueada;
-- carteira digital com separação entre valores bloqueados e disponíveis;
-- solicitação de saque da comissão liberada;
+- comissão acumulada de todos os produtos, com identificação da origem de cada lançamento;
+- uma única carteira digital consolidada por cambista, exibindo o total disponível e o total bloqueado;
+- uma única solicitação de saque via Pix sobre o saldo disponível acumulado de todos os produtos;
 - consulta e pagamento das cobranças de repasse geradas pela plataforma, via QR Code;
 - consulta e registro de despesas nos fluxos autorizados.
 
-A interface é comum, mas cada movimento mantém produto de origem. Não compartilhar automaticamente percentuais, saldos, ledgers, obrigações ou regras econômicas.
+A interface e a carteira são comuns, mas cada movimento mantém produto de origem. Não misturar percentuais, cálculos de comissão, apurações, obrigações, cobranças ou regras econômicas. Os créditos de comissão dos produtos são consolidados na mesma carteira; valores bloqueados permanecem indisponíveis até a quitação da cobrança do respectivo produto. O saldo disponível é único e pode ser sacado em uma única operação, sem separar por produto.
 
 ## 5. Fechamento diário e apuração automáticos
 
@@ -54,13 +54,13 @@ A interface é comum, mas cada movimento mantém produto de origem. Não compart
 - O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
 - O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar 200 títulos; no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
 - O demonstrativo completo fica disponível ao cambista.
-- A comissão é lançada na carteira digital no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível ao cambista, mas bloqueado para saque enquanto a cobrança de repasse correspondente estiver pendente. A quitação libera o saldo já lançado; não gera novo crédito.
+- A comissão é lançada na carteira digital única do cambista no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível, identificado pela origem, mas bloqueado para saque enquanto a cobrança de repasse daquele produto estiver pendente. A quitação libera o crédito já lançado correspondente àquela cobrança; não gera novo crédito.
 - O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
 - Fechamento, cobrança, cálculo e lançamento de comissão são automáticos. O Administrador Geral não precisa realizar apuração ou cálculo manual.
 
 ## 6. Quitação automática e desbloqueio
 
-- Quando o cambista paga a cobrança por Pix e o servidor recebe confirmação efetiva e validada, o sistema registra a quitação, libera a comissão bloqueada para saque e desbloqueia as operações do produto correspondente.
+- Quando o cambista paga a cobrança por Pix e o servidor recebe confirmação efetiva e validada, o sistema registra a quitação, libera na carteira única somente os créditos bloqueados vinculados àquela cobrança e desbloqueia as operações do produto correspondente. O saldo disponível passa a compor o total consolidado para saque, junto com valores liberados dos demais produtos.
 - A geração, exibição ou leitura do QR Code não confirma pagamento.
 - A atualização é vinculada ao login do cambista e reflete-se em todas as maquininhas.
 - O bloqueio é independente por produto. Pendência de Pix Prêmio não bloqueia automaticamente Super Sena, e vice-versa.
@@ -73,7 +73,7 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - O Administrador Geral acessa a cobrança/fechamento, confere o recebimento integral e registra a confirmação.
 - O registro deve identificar cambista, produto, fechamento, cobrança, valor, administrador responsável e data/hora, além de referência/observação quando aplicável.
 - A confirmação exige permissão administrativa e não pode ser feita pelo próprio cambista.
-- Depois da confirmação manual, o servidor executa automaticamente a quitação, a liberação da comissão para saque e o desbloqueio das operações correspondentes em todas as maquininhas.
+- Depois da confirmação manual, o servidor executa automaticamente a quitação, libera na carteira única somente os créditos bloqueados vinculados àquela cobrança e desbloqueia as operações correspondentes em todas as maquininhas.
 - Não há etapa manual adicional para apurar, creditar comissão ou desbloquear.
 - Não permitir baixa parcial quando a regra do fechamento exigir quitação integral. Divergências permanecem pendentes.
 - O Administrador Geral acompanha o sistema financeiro por painéis e relatórios, sem apurar manualmente pagamentos confirmados automaticamente.
@@ -92,7 +92,7 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - Super Sena preserva bilhete único, numeração de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios. Seus sorteios ocorrem a cada 15 minutos, totalizando 96 por dia, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
 - Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
-- Cada produto mantém seus próprios lançamentos financeiros e snapshots. Uma tela comum pode agregar visualizações, desde que identifique claramente o produto e não some saldos incompatíveis.
+- Cada produto mantém seus próprios lançamentos de apuração, cobranças, obrigações e snapshots. Os créditos de comissão de todos os produtos são registrados em uma única carteira por cambista, com referência obrigatória ao produto e ao fechamento de origem. A carteira consolida os valores disponíveis e bloqueados; o saque é único e utiliza somente o saldo disponível total.
 - Não importar dados históricos nem alterar migrations sem auditoria, plano de compatibilidade e preservação dos registros.
 
 ## 10. Auditoria e limpeza de legado
@@ -112,8 +112,9 @@ Antes de implementar:
 - Todas as sessões refletem o mesmo estado da conta.
 - O Administrador Geral cria cambistas e acompanha o financeiro.
 - Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por cambista/login.
-- Comissão fica visível e bloqueada para saque até a quitação.
-- Pagamento Pix confirmado pelo servidor quita a cobrança, libera para saque a comissão já lançada no fechamento e desbloqueia automaticamente o produto correspondente.
+- Comissão fica visível na carteira única e bloqueada para saque até a quitação da cobrança correspondente ao produto de origem.
+- Pagamento Pix confirmado pelo servidor quita a cobrança, libera na carteira única os créditos já lançados vinculados àquela cobrança e desbloqueia automaticamente somente o produto correspondente.
+- O cambista possui um único saldo disponível consolidado e realiza um único saque, sem separar valores por produto.
 - Pagamento presencial exige somente confirmação manual do Administrador Geral; o restante é automático.
 - As pendências e bloqueios são independentes por produto.
 - Super Sena mantém o jogo online do jogador.
