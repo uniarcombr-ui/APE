@@ -10,10 +10,7 @@ export const dynamic = "force-dynamic";
 
 const requestSchema = z.object({
   idempotencyKey: z.string().trim().min(16).max(200),
-  repetitionCount: z.number().int().min(1).max(10),
-  numbers: z.array(z.string().regex(/^[0-9]{6}$/)).min(1).max(100),
-  stakeCents: z.number().int().safe().min(100).max(2_000_000_000),
-  paymentMethod: z.enum(["PIX", "WALLET"]).default("PIX"),
+  paymentMethod: z.literal("PIX").default("PIX"),
 }).strict();
 
 export async function POST(request: NextRequest) {
@@ -45,7 +42,7 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400 }); }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe de 1 a 10 repetições, números de seis algarismos e valores em centavos." }, { status: 400 });
+    return NextResponse.json({ error: "Operação inválida. Cada compra gera um único bilhete de R$ 5,00." }, { status: 400 });
   }
 
   try {
@@ -53,9 +50,6 @@ export async function POST(request: NextRequest) {
       idempotencyKey: parsed.data.idempotencyKey,
       playerId: user.id,
       paymentMethod: parsed.data.paymentMethod,
-      roundCount: parsed.data.repetitionCount,
-      numbers: parsed.data.numbers,
-      stakeCents: parsed.data.stakeCents,
       paymentProvider: parsed.data.paymentMethod === "PIX" ? "MERCADO_PAGO" : undefined,
     });
     const purchaseView = {
@@ -84,7 +78,7 @@ export async function POST(request: NextRequest) {
       }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
 
-    if (parsed.data.paymentMethod === "WALLET") {
+    if (false) {
       if (purchase.paymentMethod !== "WALLET") {
         return NextResponse.json({ error: "Método de pagamento inválido." }, { status: 409, headers: { "Cache-Control": "no-store" } });
       }
