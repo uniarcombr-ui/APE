@@ -387,7 +387,7 @@ model CashierSettlement {
   ledgerEntries         LedgerEntry[]
   remittanceCharge      CashierRemittanceCharge?
 
-  @@unique([cashierId, businessDate])
+  @@index([cashierId, businessDate])
   @@index([cashierId, settledAt])
   @@index([adminId, settledAt])
 }
