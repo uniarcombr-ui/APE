@@ -44,7 +44,7 @@ export async function confirmPixPayment(
         });
         const intent = paymentRow.purchase.numericIntent;
         const requiredCount = participations.length || intent?.roundCount || 0;
-        if (!requiredCount || (intent && participations.length)) throw new Error("Purchase intent and provisional participations are inconsistent");
+        if (requiredCount !== 1 || (intent && participations.length)) throw new Error("Purchase intent and provisional participations are inconsistent");
 
         const originalRoundIds = [...new Set(participations.map((item) => item.roundId))].sort();
         const lockedRoundRows = originalRoundIds.length
