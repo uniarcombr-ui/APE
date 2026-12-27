@@ -136,6 +136,16 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 - A consulta pública do QR Code lê os dados oficiais do servidor e considera somente bilhetes confirmados.
 - O recibo imprimível de venda realizada por cambista só fica disponível após a confirmação do pagamento e a conclusão da alocação.
 
+### 7.4 Título de Capitalização impresso
+
+- A impressão do Super Sena seguirá o mesmo padrão visual institucional do Pix Prêmio: fundo preto, moldura fina arredondada, QR Code central, instruções de consulta e identificação da mantenedora no rodapé.
+- O cabeçalho deve identificar o produto como **SUPER SENA**, seguido de **TÍTULO DE CAPITALIZAÇÃO**. Não usar “APE” como nome principal do produto.
+- No Super Sena, imprimir somente o campo **Nº DA SORTE**, correspondente ao número individual de seis algarismos do bilhete.
+- **Não imprimir Nº DO GRUPO** no título do Super Sena, pois o produto não utiliza grupo.
+- O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável.
+- O QR Code é o código interno do título para consulta/autenticação do bilhete; não confundir com QR Code de cobrança Pix.
+- O modelo de Pix Prêmio serve como referência visual; adaptar os campos e a identificação do produto às regras específicas do Super Sena.
+
 ## 8. Comissão dos cambistas
 
 - A comissão do cambista é fixa em **20% da arrecadação bruta de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro e Pix.
@@ -245,7 +255,13 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 - Comissão fixa de 20% sobre a arrecadação bruta elegível em dinheiro e Pix, creditada somente após a quitação do fechamento.
 - Bloqueio do Super Sena por login/cambista, abrangendo todas as maquininhas, sem bloquear o Pix Premium.
 
-## 13. Manutenção da especificação
+## 13. Identidade institucional e portfólio
+
+- A mantenedora da plataforma é **APE — Assessoria de Promoção e Eventos**.
+- Os produtos atuais da plataforma são **Pix Prêmio** e **Super Sena**.
+- APE é a identidade institucional da plataforma e deve aparecer no rodapé dos títulos/recibos; o cabeçalho deve identificar o produto específico.
+
+## 14. Manutenção da especificação
 
 - Esta é a especificação de trabalho para o Super Sena na nova plataforma.
 - Alterações futuras de regras comerciais ou financeiras devem ser aprovadas e refletidas neste documento e nos testes correspondentes.
