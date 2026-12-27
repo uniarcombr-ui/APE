@@ -8,6 +8,7 @@ import { drawRoundResults } from "@/modules/rounds/draw-round-results";
 import { settleNumericRoundPrizes } from "@/modules/rounds/settle-numeric-round-prizes";
 import { reconcilePixPaymentFromProvider } from "@/modules/payments/reconcile-pix-payment";
 import { allocatePaidPurchases } from "@/modules/purchases/allocate-paid-purchases";
+import { processDueSuperSenaCashierClosures, processSuperSenaRemittanceCharges } from "@/modules/automatic-cashier-settlement";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -185,6 +186,37 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Cashier financial close is independent from the 15-minute draw lifecycle.
+  // It catches up missed 18:00 boundaries and then creates/reconciles only the
+  // Super Sena remittance charges; it never gates round scheduling or draws.
+  let cashierSettlementsCreated = 0;
+  let cashierCommissionsCredited = 0;
+  let remittanceOrdersCreated = 0;
+  let remittancesChecked = 0;
+  let remittancesConfirmed = 0;
+  try {
+    const closures = await processDueSuperSenaCashierClosures(authPrisma, now);
+    cashierSettlementsCreated = closures.settlementsCreated;
+    cashierCommissionsCredited = closures.commissionsCredited;
+    if (closures.failures) {
+      failures += closures.failures;
+      errorDetails.push({ stage: "cashier_daily_settlement", message: `${closures.failures} fechamento(s) falharam` });
+    }
+    const remittances = await processSuperSenaRemittanceCharges(authPrisma, now);
+    remittanceOrdersCreated = remittances.ordersCreated;
+    remittancesChecked = remittances.checked;
+    remittancesConfirmed = remittances.confirmed;
+    failures += remittances.ordersFailed + remittances.reconciliationFailures;
+    if (remittances.ordersFailed || remittances.reconciliationFailures) {
+      errorDetails.push({
+        stage: "cashier_remittance",
+        message: `${remittances.ordersFailed} criação(ões) e ${remittances.reconciliationFailures} reconciliação(ões) falharam`,
+      });
+    }
+  } catch (error) {
+    recordFailure("cashier_financial_close", error);
+  }
+
   // Process closures before draws; both operations lock the round and are safe to retry.
   const dueToClose = await authPrisma.round.findMany({
     where: { status: { in: ["SCHEDULED", "OPEN"] }, cutoffAt: { lte: now } },
@@ -290,6 +322,8 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     ok: failures === 0, created, closed, drawn, prizesSettled, prizesExpired, failures, timeZone: TIME_ZONE,
     pixChecked, pixConfirmed, pixNeedsReconciliation,
+    cashierSettlementsCreated, cashierCommissionsCredited,
+    remittanceOrdersCreated, remittancesChecked, remittancesConfirmed,
     paidPurchasesChecked, paidPurchasesAllocated, paidPurchasesWaiting, errorDetails,
   }, {
     status: failures === 0 ? 200 : 207, headers: { "Cache-Control": "no-store" },
