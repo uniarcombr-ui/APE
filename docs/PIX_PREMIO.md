@@ -31,6 +31,7 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 - Os percentuais são próprios do Pix Prêmio.
 - Não aplicar ao Pix Prêmio a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
 - O valor de R$ 2,50 por título é destinado ao fundo de premiação. Como cada grupo completo tem 200 títulos e um único ganhador, o prêmio bruto do grupo completo corresponde a R$ 500,00 (50% de R$ 1.000,00).
+- O ganhador tem até **7 dias** para solicitar o resgate do prêmio, conforme o prazo geral adotado na plataforma. Após esse prazo, se o prêmio não for resgatado, o crédito expirado fica destinado à plataforma APE.
 - Todos os cálculos monetários devem utilizar centavos inteiros.
 - Cada título deve preservar um snapshot imutável do preço e da distribuição percentual vigentes no momento da emissão. Alterações futuras não recalculam títulos já emitidos.
 
@@ -42,7 +43,8 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 - O valor de cada título é R$ 5,00; portanto, a meta de arrecadação bruta de vendas confirmadas por grupo é R$ 1.000,00.
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
 - Cada um dos 200 títulos do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
-- Ao completar 200 títulos/números distintos, o grupo é fechado e ocorre **um único sorteio**, do qual resulta **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- Ao completar 200 títulos/números distintos, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando aleatoriamente um dos 200 números da sorte válidos daquele grupo. O resultado gera **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- A seleção deve ser executada no servidor, sem escolha manual de número ou intervenção do operador, com registro auditável do grupo, conjunto elegível, método/versão do mecanismo aleatório, instante da execução, número sorteado e resultado.
 - O único ganhador recebe integralmente o fundo de premiação do grupo completo: R$ 500,00 brutos, correspondente aos 50% destinados ao prêmio.
 - Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
 - A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
@@ -50,7 +52,7 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder 200 títulos ou perder/duplicar títulos.
 - O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
 - A quantidade de 200 títulos/números distintos e a existência de um único ganhador por grupo são regras aprovadas. Não deixar esses valores como parâmetros livres por loja.
-- O formato/faixa numérica dos 200 números da sorte e o método/fonte de aleatoriedade do sorteio ainda precisam ser definidos.
+- Os 200 números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos da máscara deverá ser definida na implementação sem permitir perda dos zeros à esquerda.
 
 ## 4. Pagamento e condição para emissão do título
 
@@ -64,7 +66,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - A confirmação deverá ocorrer por webhook validado e/ou consulta confiável ao provedor, com reconciliação quando necessário.
 - O servidor deve validar a cobrança, valor, moeda, referência e estado efetivo do pagamento.
 - Webhooks repetidos, atrasados ou fora de ordem não podem duplicar pagamento, título, posição na fila, participação, comissão ou registro financeiro.
-- Enquanto o Pix não estiver confirmado, a operação permanece pendente e não gera título definitivo nem ocupa vaga no grupo.
+- Enquanto o Pix não estiver confirmado, a operação permanece pendente e não gera título definitivo nem ocupa vaga no grupo. Se a cobrança não for paga e expirar, a operação é encerrada sem número da sorte; a vaga continua livre para outro comprador.
 
 ### 4.2 Pagamento em dinheiro
 
@@ -95,7 +97,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - O prêmio não é pago em espécie pelo cambista.
 - A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
 - O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.
-- O prazo de resgate, eventual expiração e tratamento de prêmio não resgatado ainda precisam de definição expressa.
+- O prazo de resgate é de até 7 dias; após esse prazo, o crédito de prêmio não resgatado expira e fica destinado à plataforma APE.
 
 ## 6. Fechamento de caixa, repasse do cambista e bloqueio do produto
 
@@ -109,7 +111,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - O valor recebido em espécie permanece no caixa do cambista até o fechamento e deve ser repassado integralmente conforme a cobrança de acerto.
 - A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro do período. Não descontar dela a participação de 20% do cambista nem qualquer outra parcela.
 - A participação do cambista (20%) é calculada separadamente sobre as vendas elegíveis confirmadas, de acordo com o snapshot de distribuição dos títulos. Não compensar esse crédito com a cobrança de dinheiro em espécie.
-- A forma exata de creditar/disponibilizar a participação de 20% do cambista seguirá o padrão operacional da carteira do Super Sena, mas sua contabilização e conciliação no Pix Prêmio devem respeitar a divisão 50%/30%/20%.
+- A participação de 20% do cambista é creditada automaticamente na carteira no próprio fechamento diário às 18h, junto com a apuração e geração da cobrança de repasse, independentemente da quitação posterior da cobrança. O bloqueio do produto permanece até a quitação integral.
 
 ### 6.2 Momento e geração da cobrança
 
@@ -131,7 +133,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ### 6.4 Quitação automática por Pix
 
 - Quando o cambista pagar a cobrança de acerto por Pix, o sistema reconhece a confirmação por webhook validado e/ou consulta confiável, com reconciliação.
-- Após a confirmação integral, marcar cobrança e fechamento como quitados, registrar a quitação, creditar uma única vez a participação do cambista devida e desbloquear automaticamente o Pix Prêmio para aquele login.
+- Após a confirmação integral, marcar cobrança e fechamento como quitados, registrar a quitação e desbloquear automaticamente o Pix Prêmio para aquele login. A participação de 20% já terá sido creditada uma única vez no fechamento automático e não pode ser creditada novamente na quitação.
 - A quitação, o crédito e o desbloqueio devem ser consistentes, transacionais e idempotentes.
 - Webhooks repetidos ou consultas concorrentes não podem duplicar quitação, crédito ou desbloqueio.
 - Se o provedor confirmar o pagamento e ocorrer falha interna, o sistema deve reconciliar e concluir o processamento sem exigir intervenção manual.
@@ -140,7 +142,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 - Quando o cambista fizer o acerto presencialmente em dinheiro, o Administrador Geral confirma o recebimento integral por um botão/ação no painel administrativo.
 - A ação deve identificar cambista e fechamento/cobrança, registrar o valor integral recebido, administrador responsável, data/hora e observação/referência opcional.
-- Depois da confirmação administrativa, o sistema executa automaticamente a quitação do fechamento, o crédito devido ao cambista e o desbloqueio do Pix Prêmio.
+- Depois da confirmação administrativa, o sistema executa automaticamente a quitação do fechamento e o desbloqueio do Pix Prêmio. A participação de 20% já terá sido creditada no fechamento automático e não pode ser creditada novamente.
 - O botão serve para confirmar o recebimento presencial; não deve ser necessário executar manualmente etapas adicionais de crédito ou desbloqueio.
 - Não permitir baixa parcial. Divergência de valor deve permanecer pendente para tratamento administrativo, sem liberar o produto.
 - A confirmação manual e a confirmação por webhook devem convergir para a mesma rotina central de quitação.
@@ -148,7 +150,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ### 6.6 Integridade do fechamento
 
 - Cada cobrança pertence a um único cambista e a um único fechamento.
-- O total bruto CASH devido e a participação de 20% do cambista são valores distintos e não compensáveis.
+- O total bruto CASH devido e a participação de 20% do cambista são valores distintos e não compensáveis. A participação do cambista é creditada uma única vez no fechamento automático das 18h.
 - A quitação deve ser integral, auditável e idempotente.
 - Preservar histórico de vendas, grupos, fechamentos, cobranças, quitações, confirmações manuais, créditos e desbloqueios.
 - Não lançar vendas em dinheiro como débitos na carteira do cambista nem criar saldo negativo para representar repasse.
@@ -182,12 +184,10 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 ## 10. Decisões pendentes — não presumir
 
-1. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e fluxo de transferência do prêmio ainda não estão definidos para esta especificação. Não assumir automaticamente Mercado Pago, Asaas ou outro provedor.
-2. **Numeração da sorte:** definir o formato e a faixa dos 200 números distintos de cada grupo.
-3. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
-4. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
-5. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
-6. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
+1. **Largura exata da numeração:** confirmar quantos dígitos terá a máscara com zeros à esquerda para os 200 números do grupo.
+3. **Publicação do resultado:** definir apenas os detalhes de apresentação/publicação do resultado, mantendo o sorteio automático no servidor e seu registro auditável.
+4. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e transferência do prêmio ainda não estão definidos.
+5. **Tratamento operacional de falha técnica:** definir procedimento administrativo quando ocorrer indisponibilidade durante confirmação, alocação ou execução do sorteio, sem invalidar pagamentos confirmados.
 
 ## 11. Regras aprovadas — resumo operacional
 
@@ -195,8 +195,10 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
 - Uma única fila global do Pix Prêmio.
 - Um único grupo global em formação por vez.
-- 200 títulos confirmados e 200 números da sorte distintos por grupo, sem repetição.
-- Um único sorteio por grupo fechado e um único ganhador.
+- 200 títulos confirmados e 200 números da sorte distintos por grupo, sem repetição, em sequência com zeros à esquerda.
+- Um único sorteio automático pelo servidor por grupo fechado, selecionando um dos 200 números e gerando um único ganhador.
+- Prazo de resgate de até 7 dias; após a expiração, o crédito não resgatado fica para a plataforma APE.
+- Crédito dos 20% do cambista no fechamento automático das 18h, sem novo crédito na quitação.
 - Prêmio bruto do grupo completo: R$ 500,00, correspondente aos 50% destinados ao ganhador.
 - Pagamento do participante por Pix via QR Code ou dinheiro em espécie.
 - Pix do participante só confirma por webhook validado/consulta confiável; dinheiro só confirma por ação manual do operador.
