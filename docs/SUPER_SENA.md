@@ -90,7 +90,7 @@ Todos os valores monetários devem ser representados e calculados em centavos in
 ## 6. Rodadas, sorteio e apuração
 
 - Cada rodada possui um único resultado numérico de seis algarismos.
-- O agendador mantém até 48 rodadas futuras, com intervalos de 30 minutos, cobrindo aproximadamente as próximas 24 horas. Horários ausentes podem ser repostos para manter essa janela.
+- O agendador deve manter rodadas abertas antecipadamente em uma janela de até **48 horas**, com intervalos de 30 minutos. A quantidade de rodadas deve ser derivada dessa janela e do intervalo configurado, sem limitar a operação a apenas 24 horas. Horários ausentes podem ser repostos para manter a janela de 48 horas.
 - Fuso operacional: UTC−03:00 (`Etc/GMT+3`).
 - O sistema seleciona automaticamente a rodada válida para o bilhete. Jogador e cambista não escolhem códigos nem horários de rodadas.
 - O fechamento da rodada, a realização do sorteio e a apuração são etapas distintas.
