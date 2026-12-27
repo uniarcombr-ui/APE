@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     });
     const since = lastSettlement?.settledAt ?? new Date(0);
     const common = { cashierId: user.id, status: "CONFIRMED" as const, confirmedAt: { gt: since } };
-    const [cash, pix, commission, profile, games, cashPrizePayouts] = await Promise.all([
+    const [cash, pix, commission, games, cashPrizePayouts] = await Promise.all([
       authPrisma.purchase.aggregate({
         where: { ...common, paymentMethod: "CASH" },
         _sum: { totalCents: true },
