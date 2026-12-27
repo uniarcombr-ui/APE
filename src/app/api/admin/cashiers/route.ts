@@ -60,7 +60,9 @@ export async function GET(request: NextRequest) {
     const totalPages = Math.ceil(total / requestedLimit);
     return NextResponse.json({ cashiers: cashiers.map((cashier) => ({
       ...cashier,
-      commissionPercent: cashier.commissionRateBasisPoints / 100,
+      suppliesMaterial: false,
+      commissionRateBasisPoints: 2000,
+      commissionPercent: 20,
       createdAt: cashier.createdAt.toISOString(),
     })), pagination: { page: requestedPage, limit: requestedLimit, total, totalPages, hasPreviousPage: requestedPage > 1, hasNextPage: requestedPage < totalPages } }, { headers });
   } catch {
