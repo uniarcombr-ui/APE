@@ -48,6 +48,7 @@ describe("createNumericPurchase", () => {
       setting: { findUnique: vi.fn().mockResolvedValue(null) },
       round: { findMany: vi.fn().mockResolvedValue([]) },
       user: { findFirst: vi.fn().mockResolvedValue({ id: "cashier-1" }) },
+      cashierRemittanceCharge: { findFirst: vi.fn().mockResolvedValue(null) },
       cashierCommission: { create: commissionCreate },
       auditEvent: { create: auditCreate },
       $queryRaw: vi.fn()
