@@ -275,3 +275,17 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 - Alterações futuras de regras comerciais ou financeiras devem ser aprovadas e refletidas neste documento e nos testes correspondentes.
 - O manual técnico deve refletir a implementação real, incluindo modelos de dados, estados, APIs, agendador, pagamentos, carteira, comissões, auditoria e procedimentos de recuperação.
 - A cópia em `docs/originais/SUPER_SENA.md` deve permanecer preservada como referência da especificação recebida do repositório original.
+
+## Interface administrativa compacta do cambista
+
+A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Prêmio e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
+
+No bloco do Super Sena, exibir somente:
+- total das vendas do fechamento;
+- comissão do cambista, identificada como bloqueada enquanto o repasse estiver pendente;
+- valor integral a repassar à plataforma;
+- situação do fechamento/cobrança e botão para gerar/exibir o QR Code Pix de pagamento.
+
+A comissão exibida durante a pendência é informativa e não reduz o valor integral a repassar. Após a confirmação efetiva da quitação pelo servidor, o crédito de comissão já lançado no fechamento é liberado na carteira única e fica imediatamente disponível para saque, sem gerar novo crédito.
+
+Não misturar esses valores com os do Pix Prêmio. O bloqueio e a cobrança permanecem próprios do Super Sena.
