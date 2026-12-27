@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { AdminGameSimulator } from "@/components/admin/admin-game-simulator";
 import { AdminPrizeRules } from "@/components/admin/admin-prize-rules";
 import { AdminPaymentRequests } from "@/components/admin/admin-payment-requests";
+import { AdminCashierRemittances } from "@/components/admin/admin-cashier-remittances";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,9 @@ export default async function AdminPage() {
         <AdminUnpaidPrizeDashboard />
         <div className="admin-payment-section">
           <AdminPaymentRequests />
+        </div>
+        <div className="admin-payment-section">
+          <AdminCashierRemittances />
         </div>
         <div className="admin-accordion-list">
           <details className="admin-accordion">
