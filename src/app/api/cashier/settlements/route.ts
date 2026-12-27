@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const where = { cashierId: user.id };
+    const where = { cashierId: user.id, productCode: "SUPER_SENA" };
     const [total, settlements] = await Promise.all([
       authPrisma.cashierSettlement.count({ where }),
       authPrisma.cashierSettlement.findMany({
