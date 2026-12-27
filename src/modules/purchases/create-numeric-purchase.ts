@@ -55,6 +55,18 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           return existing;
         }
 
+        // Product-specific debt follows the cashier login, not the device.
+        // This server-side guard covers both CASH and Pix issuance attempts.
+        if (input.cashierId) {
+          const pendingRemittance = await tx.cashierRemittanceCharge.findFirst({
+            where: { cashierId: input.cashierId, productCode: "SUPER_SENA", status: "PENDING" },
+            select: { id: true },
+          });
+          if (pendingRemittance) {
+            throw new PurchaseServiceError("O Super Sena está bloqueado até a quitação integral do repasse.", "CASHIER_PRODUCT_BLOCKED");
+          }
+        }
+
         const configuredRules = await tx.setting.findUnique({ where: { key: "numeric_prize_multipliers" } });
         let currentMultipliers = DEFAULT_NUMERIC_PRIZE_MULTIPLIERS;
         if (configuredRules) {
