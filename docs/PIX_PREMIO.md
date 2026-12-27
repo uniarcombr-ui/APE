@@ -1,203 +1,201 @@
-# Especificação funcional vigente — Meu Vale Pix
+# Especificação funcional — Pix Prêmio
 
-> **Documento operacional atual — 29/11/2026.** Esta especificação substitui decisões anteriores de fila única ou exclusivamente por loja. O texto anterior permanece em [arquivo histórico](archive/IDEIAS_PLATAFORMA_BENEFICIOS_HISTORICO.md).
+**Status:** documento de trabalho atualizado com as decisões comerciais e operacionais informadas em 27/12/2026.  
+**Produto:** Pix Prêmio — APE.  
+**Documento original preservado:** `docs/originais/MEU_VALE_PIX.md`.  
+**Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
+**Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
 
-## 1. Objetivo
+> Este documento registra regras funcionais aprovadas e separa explicitamente os pontos financeiros/técnicos ainda não definidos. Não presumir provedor, estrutura de liquidação, taxas bancárias ou integração financeira que não tenham sido aprovados.
 
-O Meu Vale Pix é uma plataforma de benefícios promocionais. A loja informa o valor integral da compra, emite um cupom individual com QR Code e entrega o comprovante ao consumidor. O consumidor consulta o cupom publicamente, sem cadastro.
+## 1. Objetivo e natureza do produto
 
-## 2. Áreas e responsabilidades
+- O Pix Prêmio é um produto da plataforma APE em que o participante adquire um **Título de Capitalização**, no valor fixo de **R$ 5,00**.
+- A denominação operacional e impressa é **Título de Capitalização**. Não utilizar “cupom” para nomear o título emitido ao participante.
+- O título participa de um grupo global. Quando o grupo é completado e fechado, ocorre o sorteio do grupo.
+- O prêmio é em dinheiro e seu recebimento ocorre por Pix, iniciado pelo ganhador mediante leitura do QR Code do título e informação de sua chave Pix, conforme o fluxo de resgate já existente.
+- O modelo de participação econômica do Pix Prêmio possui três partes: **ganhador, plataforma e cambista**.
+- O documento original em `docs/originais/MEU_VALE_PIX.md` deve permanecer intacto. Este documento é a especificação de trabalho.
 
-| Área | Perfil | Responsabilidades |
-|---|---|---|
-| Administrador Geral | ADMIN | Cadastrar e administrar lojas; escolher modalidade; configurar comissão por loja; configurar a regra global dos lotes compartilhados; definir regras dos lotes individuais; consultar e auditar a plataforma |
-| Administrador da Loja | STORE_ADMIN | Administrar acessos operacionais, maquininhas, chave Pix, cobranças e histórico da própria loja |
-| Maquininha | CASHIER | Registrar compras, emitir/imprimir cupons, ler QR Code e iniciar o resgate autorizado |
-| Consumidor | Público | Consultar cupom e resultado pelo QR Code, sem conta |
+## 2. Participações e distribuição do valor
 
-## 3. Regras econômicas
+Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica aprovada é:
 
-O Administrador Geral pode alterar as configurações a qualquer momento, com validação no servidor e auditoria:
+| Destinação | Percentual | Valor de referência por título |
+|---|---:|---:|
+| Fundo destinado ao ganhador/prêmio | 50% | R$ 2,50 |
+| Plataforma APE | 30% | R$ 1,50 |
+| Cambista | 20% | R$ 1,00 |
+| **Total** | **100%** | **R$ 5,00** |
 
-- Comissão da plataforma: percentual único por loja, de 0,01% a 100%, aplicado a todas as compras daquela loja a partir de R$ 1,00.
-- Modalidade de sorteio da loja: individual ou compartilhada.
-- Lote individual: tamanho e quantidade de ganhadores configurados por loja.
-- Lote compartilhado: tamanho e quantidade de ganhadores definidos uma única vez em uma tela própria do Administrador Geral, para todas as lojas participantes.
-- Limite de cupons com saldo positivo pendente de cobrança por ciclo, configurado por loja.
+- Os percentuais são próprios do Pix Prêmio.
+- Não aplicar ao Pix Prêmio a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
+- O valor de R$ 2,50 por título é a parcela destinada à formação do fundo de premiação. A regra exata de apuração do valor pago ao ganhador no fechamento deve respeitar essa destinação e o número de ganhadores que vier a ser formalmente definido.
+- Todos os cálculos monetários devem utilizar centavos inteiros.
+- Cada título deve preservar um snapshot imutável do preço e da distribuição percentual vigentes no momento da emissão. Alterações futuras não recalculam títulos já emitidos.
 
-Não há valor mínimo configurável por loja nem limite máximo de compra. A comissão registrada em cada cupom compõe integralmente a base do rateio. Todo o total das comissões do lote é dividido em partes iguais entre a banca e os ganhadores sorteados. A parcela da plataforma nessa regra é zero. O valor de compra não é usado para calcular o prêmio.
+## 3. Grupo global e sorteio
 
-### Quando as alterações passam a valer
+- Existe **uma única fila global** de títulos do Pix Prêmio, alimentada por todas as lojas/cambistas habilitados.
+- Existe somente **um grupo global em formação por vez** para o Pix Prêmio.
+- Cada grupo contém exatamente **200 títulos confirmados**.
+- O valor de cada título é R$ 5,00; portanto, a meta de arrecadação bruta de vendas confirmadas por grupo é R$ 1.000,00.
+- O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
+- Ao completar 200 títulos, o grupo é fechado e sorteado. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
+- A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
+- Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
+- A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder 200 títulos ou perder/duplicar títulos.
+- O fechamento, a apuração do fundo de premiação, a seleção e gravação do(s) ganhador(es) e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
+- A quantidade de 200 títulos é regra aprovada. Não deixar esse valor como parâmetro livre por loja.
+- O número de ganhadores por grupo e o algoritmo/detalhes de seleção ainda precisam ser especificados; não presumir que haverá exatamente um ganhador.
 
-- Comissão: somente cupons emitidos depois da alteração usam a nova taxa; cupons existentes preservam seu snapshot.
-- Modalidade: somente novas emissões seguem a modalidade nova. Cupons já emitidos e lotes abertos não são movidos.
-- Tamanho do lote e quantidade de ganhadores: a alteração vale para o próximo lote criado naquela fila. O lote aberto mantém seu snapshot imutável.
-- A configuração compartilhada é global e afeta somente o próximo lote compartilhado; não existe tamanho de lote ou número de ganhadores compartilhados no cadastro individual da loja.
-- Alterações são auditadas com valores anteriores e novos, autor e data.
+## 4. Pagamento e condição para emissão do título
 
-## 4. Modalidades e formação dos lotes
+São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em espécie**.
 
-No cadastro da loja, o Administrador Geral registra a escolha confirmada pelo proprietário:
+### 4.1 Pagamento por Pix
 
-### 4.1 Sorteio individual da loja
+- A operação gera uma cobrança Pix de R$ 5,00.
+- A apresentação do QR Code ou a criação da cobrança não confirma o pagamento.
+- A emissão definitiva do Título de Capitalização e sua entrada na fila/grupo ficam condicionadas à confirmação efetiva do pagamento.
+- A confirmação deverá ocorrer por webhook validado e/ou consulta confiável ao provedor, com reconciliação quando necessário.
+- O servidor deve validar a cobrança, valor, moeda, referência e estado efetivo do pagamento.
+- Webhooks repetidos, atrasados ou fora de ordem não podem duplicar pagamento, título, posição na fila, participação, comissão ou registro financeiro.
+- Enquanto o Pix não estiver confirmado, a operação permanece pendente e não gera título definitivo nem ocupa vaga no grupo.
 
-- Cada loja possui uma fila exclusiva.
-- Somente cupons emitidos por aquela loja entram nos lotes dela.
-- O tamanho do lote e a quantidade de ganhadores são definidos no cadastro/edição da própria loja pelo Administrador Geral.
-- O Administrador Geral pode alterar essas duas configurações quando quiser; a mudança vale a partir do próximo lote daquela loja.
+### 4.2 Pagamento em dinheiro
 
-### 4.2 Sorteio geral compartilhado
+- O participante entrega R$ 5,00 em espécie ao operador/cambista da maquininha.
+- A emissão do título somente é autorizada depois que o operador confirmar manualmente o recebimento do dinheiro na própria operação.
+- A confirmação manual deve identificar o operador/cambista, a loja, a maquininha/sessão, o valor, a data e hora e a operação.
+- A confirmação em dinheiro não pode ser tratada como confirmação Pix nem gerar cobrança Pix de compra ao participante.
+- A emissão, a confirmação do recebimento e a vinculação ao grupo devem ser consistentes e protegidas contra duplicidade.
 
-- A loja participa exclusivamente da fila geral compartilhada.
-- Seus cupons são misturados aos cupons de todas as outras lojas que escolheram a modalidade compartilhada.
-- Não há fechamento de lote por loja e não se configuram tamanho ou ganhadores compartilhados no cadastro da loja.
-- O tamanho do lote e a quantidade de ganhadores são definidos livremente pelo Administrador Geral em uma tela separada de configuração global. Esses valores não podem ficar fixados no código.
-- A emissão compartilhada deve recuperar e adaptar a implementação histórica da fila global existente no commit `72afbe65510eed72a88dc60407cee1f696c45ca1`, preservando reserva atômica de vagas, fechamento, sorteio e criação do lote seguinte.
-- Se a regra global ainda não tiver sido configurada pelo Administrador Geral, a emissão compartilhada deve ser recusada com mensagem operacional clara; o servidor não deve inventar ou assumir tamanho/ganhadores.
+### 4.3 Emissão e impressão
 
-### 4.3 Regras comuns aos dois modelos
+- A emissão definitiva acontece somente após a confirmação válida de uma das duas modalidades.
+- O documento emitido é um **Título de Capitalização**, não um cupom.
+- O layout de impressão deverá utilizar a imagem/modelo que será fornecido posteriormente pelo usuário. Até o recebimento dessa imagem, não inventar nem fechar o layout visual.
+- O QR Code do título deve permitir consulta/autenticação do título e acesso ao fluxo de prêmio, conforme autorização validada no servidor.
+- A emissão deve ser idempotente: reenvios da mesma operação não podem produzir títulos adicionais.
 
-- Cupons individuais nunca entram em lotes compartilhados; cupons compartilhados nunca entram em lotes individuais.
-- Cada cupom preserva a loja de origem, operador, valor de compra, comissão e grupo/modalidade no momento da emissão.
-- Todas as maquininhas da mesma loja usam a modalidade atual da loja.
-- A mudança de modalidade não move cupons emitidos nem altera lotes em andamento.
-- O fechamento e o sorteio são transacionais e serializados por fila. Filas individuais independentes não devem bloquear umas às outras.
-- O servidor escolhe a quantidade configurada de ganhadores, sem repetir cupom, e grava o resultado e o snapshot da regra.
+## 5. Prêmio e resgate via Pix
 
-## 5. Cálculo do prêmio — regra idêntica nos dois modelos
+- O prêmio é pago em dinheiro via Pix.
+- O ganhador inicia o resgate pela leitura do QR Code do Título de Capitalização e informa sua chave Pix no fluxo existente.
+- O QR Code, isoladamente, não comprova que o título é premiado nem autoriza pagamento. O servidor valida título, grupo, resultado, titularidade/estado do prêmio e elegibilidade.
+- O pagamento só pode ser considerado concluído após confirmação confiável da transferência pelo mecanismo financeiro que vier a ser aprovado.
+- O prêmio não é pago em espécie pelo cambista.
+- A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
+- O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.
+- O prazo de resgate, eventual expiração e tratamento de prêmio não resgatado ainda precisam de definição expressa.
 
-1. O sistema soma as comissões registradas nos cupons do lote, usando o valor já calculado e congelado em cada cupom.
-2. Destina 100% desse total ao fundo de rateio, sem retenção prévia de uma parcela pela plataforma.
-3. A banca é uma parcela reservada e garantida. Não é cupom, não concorre e nunca entra na lista do sorteio.
-4. O fundo é dividido em partes iguais entre a banca e todos os ganhadores sorteados.
-5. Cada ganhador recebe o mesmo valor em centavos inteiros. A banca recebe a mesma parcela-base e todos os centavos restantes da divisão.
+## 6. Fechamento de caixa, repasse do cambista e bloqueio do produto
 
-`valorIndividual = floor(fundoPremiacao / (ganhadoresSorteados + 1))`
+O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacional já especificado para o Super Sena, respeitando os percentuais próprios do Pix Prêmio. A referência de processo é a seção 9 de `docs/SUPER_SENA.md`.
 
-`reservaBanca = fundoPremiacao - (valorIndividual × ganhadoresSorteados)`
+### 6.1 Fechamento individual do cambista
 
-O `+1` representa a banca reservada, não um concorrente. A seleção aleatória continua escolhendo exclusivamente cupons válidos, sem repetição.
+- O fechamento é individual por cambista/login. Não agrupar vendas, obrigações ou cobranças de cambistas diferentes.
+- Reutilizar, quando tecnicamente compatível, a infraestrutura de fechamento existente (incluindo `CashierSettlement`), com apuração, prévia/revalidação, snapshot imutável, concorrência controlada e proteção contra duplicidade.
+- O fechamento deve apurar separadamente as vendas Pix e as vendas em dinheiro, além da distribuição econômica do Pix Prêmio.
+- O valor recebido em espécie permanece no caixa do cambista até o fechamento e deve ser repassado integralmente conforme a cobrança de acerto.
+- A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro do período. Não descontar dela a participação de 20% do cambista nem qualquer outra parcela.
+- A participação do cambista (20%) é calculada separadamente sobre as vendas elegíveis confirmadas, de acordo com o snapshot de distribuição dos títulos. Não compensar esse crédito com a cobrança de dinheiro em espécie.
+- A forma exata de creditar/disponibilizar a participação de 20% do cambista seguirá o padrão operacional da carteira do Super Sena, mas sua contabilização e conciliação no Pix Prêmio devem respeitar a divisão 50%/30%/20%.
 
-Exemplo: fundo de R$ 100,02 e dois ganhadores sorteados: cada ganhador recebe R$ 33,34; a banca recebe R$ 33,34. Qualquer resíduo de divisão inteira fica com a banca, sem alterar o valor pago aos ganhadores.
+### 6.2 Momento e geração da cobrança
 
-A parcela da plataforma nessa regra é zero. O lote grava um snapshot imutável do total de comissões, fundo integral, parcela zero da plataforma, reserva da banca, prêmio individual e versão da regra. A antiga média dos valores de compra e qualquer multiplicador deixam de participar do cálculo.
+- Adotar como referência o fechamento automático diário às **18h**, no fuso operacional UTC−03:00 (`Etc/GMT+3`), conforme o Super Sena.
+- O fechamento é processado separadamente para cada cambista/login e para o período de 24 horas correspondente ao ciclo encerrado.
+- Gerar uma cobrança Pix individual para cada cambista, correspondente ao valor bruto integral das vendas em dinheiro do período.
+- A cobrança deve conter valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
+- A execução deve ser resiliente a indisponibilidade, reinicialização e reprocessamento; não pode perder fechamentos nem criar cobranças duplicadas.
 
-**Observação de caixa:** a comissão usada na fórmula é a comissão registrada nos cupons. Como a cobrança da loja ocorre em fluxo separado, esse valor pode ainda estar pendente de recebimento. A plataforma precisa manter liquidez para cumprir os prêmios enquanto houver cobranças pendentes; comissão contabilizada não deve ser confundida com dinheiro já conciliado.
+### 6.3 Bloqueio após fechamento e desbloqueio após acerto
 
-Para fechar um lote, o fundo precisa comportar pelo menos R$ 0,01 para cada destinatário (banca + ganhadores sorteados). Se não atingir esse mínimo, a transação não fecha o lote nem emite o último cupom; o Administrador Geral deve revisar a configuração antes de uma nova tentativa. O sistema não cria ganhadores com prêmio zero.
+- Após a geração da cobrança de fechamento, bloquear novas emissões do Pix Prêmio para o login do cambista até a quitação integral do acerto.
+- O bloqueio é por produto e por login/cambista, não por maquininha física. Todas as sessões e maquininhas vinculadas ao mesmo login devem respeitá-lo.
+- A pendência do Pix Prêmio bloqueia somente o Pix Prêmio; não deve bloquear o Super Sena nem outros produtos que estejam regulares.
+- O bloqueio deve ser aplicado no backend em toda operação de emissão. Desabilitar controles na interface não é suficiente.
+- O sorteio e a contemplação do grupo não dependem de o cambista já ter quitado seu acerto. A situação de pagamento do cambista não pode alterar, excluir, suspender ou invalidar títulos confirmados nem interferir na seleção do ganhador.
+- O estado de acerto de cada cambista é individual. O sistema deve manter a situação de cada fechamento/cobrança separada, inclusive quando houver vários cambistas com vendas no mesmo grupo.
 
+### 6.4 Quitação automática por Pix
 
-## 6. Maquininha e resgate
+- Quando o cambista pagar a cobrança de acerto por Pix, o sistema reconhece a confirmação por webhook validado e/ou consulta confiável, com reconciliação.
+- Após a confirmação integral, marcar cobrança e fechamento como quitados, registrar a quitação, creditar uma única vez a participação do cambista devida e desbloquear automaticamente o Pix Prêmio para aquele login.
+- A quitação, o crédito e o desbloqueio devem ser consistentes, transacionais e idempotentes.
+- Webhooks repetidos ou consultas concorrentes não podem duplicar quitação, crédito ou desbloqueio.
+- Se o provedor confirmar o pagamento e ocorrer falha interna, o sistema deve reconciliar e concluir o processamento sem exigir intervenção manual.
 
-- O consumidor comparece à loja de origem do cupom premiado.
-- A maquininha autorizada daquela loja valida o cupom e inicia o fluxo de resgate.
-- A loja é o ponto de atendimento e validação, não a pagadora do prêmio.
-- As opções operacionais existentes são saque para a loja ou saque para o cliente, conforme o fluxo Pix autorizado.
-- O saque só é considerado concluído após confirmação definitiva do provedor.
-- A impressão do cupom e a impressão do comprovante de pagamento são operações distintas.
+### 6.5 Quitação presencial e confirmação administrativa
 
-## 7. Administrador Geral
+- Quando o cambista fizer o acerto presencialmente em dinheiro, o Administrador Geral confirma o recebimento integral por um botão/ação no painel administrativo.
+- A ação deve identificar cambista e fechamento/cobrança, registrar o valor integral recebido, administrador responsável, data/hora e observação/referência opcional.
+- Depois da confirmação administrativa, o sistema executa automaticamente a quitação do fechamento, o crédito devido ao cambista e o desbloqueio do Pix Prêmio.
+- O botão serve para confirmar o recebimento presencial; não deve ser necessário executar manualmente etapas adicionais de crédito ou desbloqueio.
+- Não permitir baixa parcial. Divergência de valor deve permanecer pendente para tratamento administrativo, sem liberar o produto.
+- A confirmação manual e a confirmação por webhook devem convergir para a mesma rotina central de quitação.
 
-O painel geral deve oferecer:
+### 6.6 Integridade do fechamento
 
-- Cadastro, edição, ativação e bloqueio de lojas.
-- Escolha da modalidade individual/compartilhada no cadastro e edição.
-- Para lojas individuais: edição do tamanho do lote e da quantidade de ganhadores.
-- Para a fila compartilhada: tela global separada para definir e alterar tamanho do lote e quantidade de ganhadores.
-- Edição da comissão e do limite financeiro de cada loja.
-- Consulta global de cupons, lotes, ganhadores, resgates, cobranças e pagamentos.
-- Auditoria de toda alteração administrativa.
+- Cada cobrança pertence a um único cambista e a um único fechamento.
+- O total bruto CASH devido e a participação de 20% do cambista são valores distintos e não compensáveis.
+- A quitação deve ser integral, auditável e idempotente.
+- Preservar histórico de vendas, grupos, fechamentos, cobranças, quitações, confirmações manuais, créditos e desbloqueios.
+- Não lançar vendas em dinheiro como débitos na carteira do cambista nem criar saldo negativo para representar repasse.
+- Não permitir que a situação financeira de um cambista afete o fechamento, sorteio ou prêmio de outro cambista.
 
-A configuração global compartilhada não deve ser replicada nem individualizada no cadastro das lojas participantes.
+## 7. Áreas, permissões e responsabilidades
 
-## 8. Cobranças e pagamentos
+- **Administrador Geral:** administra lojas e cambistas, acompanha grupos, títulos, sorteios, prêmios, fechamentos, cobranças, quitações e bloqueios; confirma recebimentos presenciais integrais.
+- **Administrador da Loja:** acompanha a operação e os registros da própria loja, conforme permissões da plataforma.
+- **Cambista/operador:** emite títulos após recebimento confirmado, consulta suas vendas e fechamentos e realiza o acerto devido.
+- **Participante/ganhador:** consulta o título e, se contemplado, solicita o recebimento do prêmio via Pix.
+- Toda autorização, vínculo de loja, operador, título e prêmio é validada no servidor.
 
-Cobrança da loja e pagamento de prêmio são fluxos financeiros separados. A comissão de cada cupom é cobrada da respectiva loja. O prêmio é custeado integralmente pela plataforma. Alterações de comissão não recalculam cupons existentes. Transferências Pix só são baixadas após confirmação confiável do provedor e não podem ser repetidas às cegas em estado incerto.
+## 8. Segurança, auditoria e integridade
 
-## 9. Prazo de resgate
-
-O prazo de resgate é de 30 dias corridos após a conclusão do lote. O cliente procura a loja de origem, que valida o cupom pela maquininha. A plataforma continua responsável pelo custeio do prêmio. A expiração e qualquer destinação posterior devem ser auditáveis, sem transferir à loja a obrigação de financiar o prêmio.
-
-## 10. Segurança e manutenção
-
-- A emissão é idempotente.
-- A concorrência é serializada por fila.
-- APIs validam papel, sessão, loja, origem e propriedade dos registros.
-- Snapshots de lote, valor de compra e comissão são imutáveis após emissão/abertura.
+- O preço de R$ 5,00, a distribuição 50%/30%/20%, a modalidade de pagamento, o grupo e o estado do título são definidos/validados no servidor.
+- Títulos, grupos, resultados, pagamentos, comissões, cobranças, quitações e resgates devem manter trilha de auditoria.
+- Nenhum título confirmado pode ser apagado, duplicado, transferido de grupo ou excluído da apuração por conveniência operacional.
+- A fila global e o fechamento de grupo devem ser protegidos contra concorrência.
+- Webhooks e reconciliações devem convergir para rotinas centrais idempotentes.
+- Timeouts ou respostas incertas do provedor não autorizam repetição cega de transferências.
 - Não executar deploy, migrações em produção, transferências reais ou geração de APK sem autorização expressa.
-- Documentos do produto numérico anterior são históricos e não orientam funcionalidades atuais.
+- Esta especificação descreve o comportamento esperado; não prova que esteja implementado. Antes de alterar código, auditar modelos, serviços, rotas, workers, integrações e testes existentes.
 
+## 9. Decisões pendentes — não presumir
 
----
+1. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e fluxo de transferência do prêmio ainda não estão definidos para esta especificação. Não assumir automaticamente Mercado Pago, Asaas ou outro provedor.
+2. **Número de ganhadores por grupo:** definir se cada grupo terá um único ganhador ou múltiplos ganhadores e, se múltiplos, a quantidade e a regra de divisão do fundo de 50%.
+3. **Regra matemática do prêmio:** confirmar se os 50% acumulados dos 200 títulos formam integralmente o prêmio do grupo (R$ 500,00 em um grupo completo), e como o valor será dividido caso haja mais de um ganhador.
+4. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
+5. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
+6. **Ciclo de fechamento do cambista:** a referência adotada é fechamento diário às 18h, conforme Super Sena; confirmar se esse horário/período deve ser exatamente igual no Pix Prêmio.
+7. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
+8. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
 
-# Aditivo de decisões — fusão da plataforma APC (11/12/2026)
+## 10. Regras aprovadas — resumo operacional
 
-> **Este aditivo registra as decisões mais recentes e específicas para a plataforma unificada APC, que reunirá Meu Vale Pix e Meu Vale Compras.** Em caso de conflito entre este aditivo e regras anteriores deste documento, prevalecem as decisões deste aditivo para a arquitetura e o funcionamento da plataforma unificada. Os pontos numéricos ainda não decididos permanecem em aberto e não podem ser presumidos pela implementação.
+- Preço fixo por título: R$ 5,00.
+- Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
+- Uma única fila global do Pix Prêmio.
+- Um único grupo global em formação por vez.
+- 200 títulos confirmados por grupo.
+- Sorteio quando o grupo fecha.
+- Pagamento do participante por Pix via QR Code ou dinheiro em espécie.
+- Pix do participante só confirma por webhook validado/consulta confiável; dinheiro só confirma por ação manual do operador.
+- Emissão de Título de Capitalização somente após confirmação do pagamento.
+- Prêmio em dinheiro, resgatável via Pix pela leitura do QR Code e informação da chave Pix.
+- Fechamento, cobrança, bloqueio, quitação e desbloqueio do cambista seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
+- Integração financeira ainda não definida.
 
-## 11. Direção da fusão e arquitetura unificada
+## 11. Manutenção desta especificação
 
-1. A APC será a plataforma central, com um único domínio, um único repositório/monorepo, uma aplicação principal de servidor e uma base de dados central.
-2. Meu Vale Pix e Meu Vale Compras serão produtos/módulos da mesma plataforma. A unificação da infraestrutura não elimina as diferenças funcionais entre os produtos.
-3. A formação de grupos, a fila de participação e o mecanismo de sorteio serão centralizados e compartilhados pela plataforma, conforme as regras globais definidas neste aditivo.
-4. Os fluxos de premiação e resgate continuam separados por produto. O servidor deve identificar o produto associado ao cupom/QR Code e aplicar exclusivamente o fluxo autorizado para aquele produto.
-5. A integração financeira com a Asaas será centralizada, reaproveitando a conta, a API, as credenciais, as variáveis de ambiente e os webhooks já utilizados pelo Meu Vale Pix. O Meu Vale Compras será adaptado para utilizar essa integração compartilhada. Não criar uma segunda configuração independente nem alterar as variáveis existentes do servidor sem necessidade e autorização.
-6. A plataforma utilizará um único APK/maquininha, com identificação do produto pelo QR Code e validação obrigatória no servidor. A identificação visual ou o conteúdo do QR Code não substituem a autorização do servidor.
-
-## 12. Fila global, cupons e formação dos grupos
-
-1. Haverá uma sequência global e contínua de cupons/participações, sem filas independentes por estabelecimento e sem reinício ou saltos de sequência entre lojas.
-2. Os cupons válidos emitidos pelas lojas participantes serão encaminhados à fila global para formação dos grupos e participação no sorteio, respeitando a identificação e a rastreabilidade da loja de origem.
-3. Nenhum cupom emitido poderá ser apagado, duplicado, transferido para outro grupo, ignorado ou excluído do sorteio por conveniência operacional.
-4. A quantidade configurada para o grupo é uma meta de fechamento. Não é um limite que autorize descartar, rejeitar ou deixar de considerar cupons emitidos.
-5. A participação e o fechamento devem considerar a quantidade real de cupons efetivamente vinculados ao grupo no banco de dados, e não apenas um contador de fila, cache ou indicador visual.
-6. O tamanho de um grupo já criado é imutável. Se o Administrador Geral alterar a quantidade configurada, a nova quantidade será aplicada somente ao próximo grupo criado. O grupo em andamento conserva a quantidade e as regras com as quais foi iniciado e será fechado conforme sua própria configuração.
-7. A emissão concorrente deve reservar vagas e vincular cupons de forma segura, sem permitir que duas operações ocupem indevidamente a mesma posição ou provoquem perda/duplicidade de cupom.
-8. O fechamento do grupo, a apuração do valor do prêmio conforme a regra financeira que vier a ser aprovada, a seleção e gravação dos ganhadores e a abertura do grupo seguinte devem ocorrer atomicamente na mesma transação. Se qualquer etapa falhar, a operação inteira deve ser revertida, sem grupo parcialmente fechado ou sequência inconsistente.
-9. A seleção dos ganhadores deve usar os cupons válidos realmente vinculados ao grupo, sem repetição de cupom, com resultado persistido e auditável.
-10. A fila deve suportar alterações futuras na quantidade configurada de cupons por grupo sem exigir congelamento do sistema ou perda de cupons. A mudança de configuração não altera retroativamente grupos já criados.
-
-## 13. Emissão, cobrança e validade dos cupons
-
-1. O cupom é gerado e impresso pela maquininha no momento do registro da operação, e sua validade e participação na fila/sorteio não dependem de a loja já ter quitado a cobrança correspondente.
-2. Todo cupom emitido pela maquininha deve ser considerado válido e encaminhado à fila global para formação de grupo e sorteio, mesmo quando o pagamento da loja à plataforma ainda estiver pendente.
-3. A dívida da loja decorrente dos cupons emitidos deve ser registrada separadamente e permanecer rastreável. O Administrador Geral poderá gerar a cobrança Pix correspondente à loja.
-4. O limite de cupons com cobrança pendente será configurável individualmente por loja na área do Administrador Geral. A configuração poderá ser ajustada conforme a operação. Esse controle financeiro não pode invalidar cupons já emitidos nem retirar sua participação no sorteio.
-5. O sistema deve distinguir claramente: emissão/validade do cupom, participação no grupo/sorteio, dívida ou cobrança da loja, comissão e liquidação financeira. Esses estados não podem ser tratados como se fossem a mesma coisa.
-6. Webhooks e confirmações financeiras devem ser processados com idempotência e proteção contra duplicidade. Uma notificação repetida não pode duplicar cobrança, baixa, crédito ou resgate.
-
-## 14. Identificação do produto e regras de resgate
-
-O QR Code deve permitir ao servidor identificar se o cupom pertence ao Meu Vale Pix ou ao Meu Vale Compras. A autorização e o fluxo de resgate devem ser determinados no servidor, nunca apenas pela interface do APK.
-
-### 14.1 Meu Vale Pix
-
-- O ganhador consulta o resultado e realiza o recebimento do prêmio pelo próprio celular, utilizando sua chave Pix.
-- A maquininha não deve executar o saque do prêmio do Meu Vale Pix.
-- O fluxo deve respeitar as validações e confirmações de segurança do provedor antes de considerar a transferência concluída.
-
-### 14.2 Meu Vale Compras
-
-- O prêmio é um vale-compras, e não um saque Pix livre pelo ganhador.
-- O ganhador apresenta o QR Code na loja participante.
-- A maquininha autorizada da loja lê o QR Code e inicia o resgate do vale-compras, com crédito/transferência para a conta do estabelecimento conforme o fluxo financeiro aprovado.
-- A loja entrega a mercadoria correspondente ao vale-compras. O servidor deve validar o prêmio, o estabelecimento autorizado, o valor e o estado do resgate, impedindo reutilização do mesmo prêmio ou resgate em loja não autorizada.
-- Quando o fluxo envolver transferência Pix para a chave previamente cadastrada da loja, a conclusão deve depender das confirmações e dos comprovantes exigidos pelo processo, incluindo os dois comprovantes definidos para finalizar a entrega.
-
-## 15. Segurança, auditoria e integridade
-
-1. Toda emissão deve ser idempotente e possuir identificador único, vínculo com a loja, maquininha/operador, produto e grupo correspondente.
-2. A API deve validar no servidor a origem, a loja, o produto, a autorização da maquininha, a propriedade do cupom e o estado atual do prêmio antes de permitir qualquer resgate.
-3. Um QR Code não pode autorizar um fluxo de produto diferente daquele registrado para o cupom.
-4. Cupons, grupos, resultados, cobranças, comissões e resgates devem manter trilha de auditoria. Não permitir exclusão ou alteração silenciosa de registros que comprometa a sequência ou a apuração.
-5. Falhas, timeouts ou respostas incertas do provedor não podem gerar repetição cega de transferências. A operação deve ser reconciliada e confirmada antes de nova tentativa.
-
-## 16. Parâmetros ainda não decididos — não presumir
-
-Os seguintes parâmetros comerciais e numéricos **não foram definidos** e deverão ser decididos expressamente antes de serem fixados em regras, telas, cálculos ou código:
-
-- Quantidade de participantes/cupons por grupo.
-- Valor de participação ou valor cobrado por cupom.
-- Percentuais, valores e forma definitiva de comissão/distribuição entre plataforma, loja e premiação.
-- Qualquer valor final de prêmio ou fórmula financeira que dependa dos parâmetros acima.
-
-Até que haja decisão expressa, esses itens devem permanecer configuráveis ou pendentes, sem valores padrão inventados, sem hardcode e sem reutilizar automaticamente percentuais, quantidades ou preços de regras antigas. As regras operacionais de fila, integridade, validade, agrupamento, identificação de produto e resgate deste aditivo já são decisões vigentes e não dependem da definição desses números.
+- Este arquivo é a especificação de trabalho do Pix Prêmio.
+- Novas decisões aprovadas devem ser incorporadas aqui, substituindo regras incompatíveis e registrando claramente o que permanece pendente.
+- O documento original `docs/originais/MEU_VALE_PIX.md` deve permanecer preservado e não deve ser editado.
+- A especificação do Super Sena é referência apenas para o processo operacional de fechamento/repasse/bloqueio/desbloqueio expressamente reutilizado aqui; suas regras comerciais não devem ser copiadas para o Pix Prêmio.
