@@ -161,9 +161,9 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
 
-### 9.1 Fechamento automático a cada 24 horas, às 6h
+### 9.1 Fechamento automático a cada 24 horas, às 18h
 
-- O sistema executa automaticamente o fechamento do caixa de cada cambista **a cada 24 horas, às 6h**, considerando o ciclo de 24 horas encerrado naquele horário e usando o fuso operacional UTC−03:00 (`Etc/GMT+3`).
+- O sistema executa automaticamente o fechamento do caixa de cada cambista **a cada 24 horas, às 18h**, considerando o ciclo de 24 horas encerrado naquele horário e usando o fuso operacional UTC−03:00 (`Etc/GMT+3`).
 - O processo é individual por cambista/login. Não agrupar vendas ou cobranças de cambistas diferentes.
 - Aproveitar a infraestrutura existente de `CashierSettlement`, incluindo apuração, prévia/revalidação quando aplicável, snapshot imutável, controles de concorrência e proteção contra execução duplicada.
 - Apurar e congelar, por cambista/login e período, no mínimo: total bruto de vendas em dinheiro (`CASH`), total de vendas Pix, arrecadação bruta elegível, comissão de 20% e demais totais necessários à conciliação.
@@ -248,7 +248,7 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 - Provedor de recebimento Pix: Mercado Pago, por enquanto.
 - Sorteios a cada 15 minutos, durante 24 horas: 96 sorteios por dia.
 - Números repetidos em bilhetes diferentes da mesma rodada são permitidos.
-- Fechamento automático e individual do caixa de cada cambista todos os dias às 6h, referente ao ciclo de 24 horas.
+- Fechamento automático e individual do caixa de cada cambista todos os dias às 18h, referente ao ciclo de 24 horas.
 - A cobrança Pix de repasse corresponde ao valor bruto integral das vendas em dinheiro, sem desconto da comissão.
 - Pagamento da cobrança por Pix: reconhecimento automático e, após confirmação, quitação, crédito da comissão na carteira e desbloqueio do Super Sena.
 - Pagamento presencial em espécie: o Administrador Geral confirma o recebimento por botão; depois disso, o sistema executa automaticamente a quitação, o crédito da comissão e o desbloqueio.
