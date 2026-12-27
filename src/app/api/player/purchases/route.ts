@@ -78,24 +78,6 @@ export async function POST(request: NextRequest) {
       }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
 
-    if (false) {
-      if (purchase.paymentMethod !== "WALLET") {
-        return NextResponse.json({ error: "Método de pagamento inválido." }, { status: 409, headers: { "Cache-Control": "no-store" } });
-      }
-      if (purchase.status !== "CONFIRMED" || !purchase.receiptCode || !purchase.confirmedAt) {
-        return NextResponse.json({
-          purchase: { ...purchaseView, paymentStatus: "RECEIVED_AWAITING_ALLOCATION" },
-          paymentActionRequired: false, receiptReady: false, allocationPending: true,
-          message: "Pagamento realizado com o saldo da conta. A compra está registrada e aguarda a próxima sequência de rodadas para concluir a alocação e liberar o recibo.",
-        }, { status: 202, headers: { "Cache-Control": "no-store" } });
-      }
-      return NextResponse.json({
-        purchase: { ...purchaseView, paymentStatus: "CONFIRMED" },
-        paymentActionRequired: false, receiptReady: true,
-        message: "Pagamento realizado com o saldo da conta. O valor foi debitado e o recibo oficial está disponível.",
-      }, { status: 201, headers: { "Cache-Control": "no-store" } });
-    }
-
     let pixCheckout: { copyPaste: string | null; qrCodeBase64: string | null; ticketUrl: string | null } | null = null;
     const payment = purchase.payment;
     if (payment && payment.provider === "MERCADO_PAGO" && process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) {
