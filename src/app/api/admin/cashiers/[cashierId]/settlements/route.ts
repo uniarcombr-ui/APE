@@ -111,10 +111,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ca
           pendingCashSalesCents: calculation.pendingCashSalesCents,
         },
       });
-      await tx.numericPrizePayout.updateMany({
-        where: { cashierId, channel: "CASHIER_CASH", settlementId: null, paidAt: { gt: since, lte: cutoffAt } },
-        data: { settlementId: snapshot.id },
-      });
       await tx.auditEvent.create({
         data: {
           actorId: auth.admin.id, action: "CASHIER_SETTLEMENT_RECORDED",
