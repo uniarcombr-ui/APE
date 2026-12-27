@@ -51,7 +51,8 @@ export function parseVerifiedPixOrder(payload: MercadoPagoOrder): VerifiedPixOrd
   const checkout = parseOrder(payload);
   const payment = payload.transactions?.payments?.[0];
   const amount = Number(payload.total_amount);
-  const paymentAmount = Number(payment?.paid_amount ?? payload.total_paid_amount ?? payment?.confirmed_amount ?? payment?.amount);
+  const paidAmount = payment?.paid_amount ?? payload.total_paid_amount ?? payment?.confirmed_amount;
+  const paymentAmount = paidAmount === undefined ? Number.NaN : Number(paidAmount);
   return {
     ...checkout,
     externalReference: payload.external_reference ?? null,
