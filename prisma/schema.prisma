@@ -367,6 +367,7 @@ model CashierSettlement {
   id                    String   @id @default(cuid())
   cashierId             String
   adminId               String?
+  productCode           String   @default("SUPER_SENA")
   periodStartAt         DateTime @default("1970-01-01T00:00:00.000Z")
   businessDate          DateTime @db.Date @default("1970-01-01T00:00:00.000Z")
   idempotencyKey        String   @unique
@@ -387,8 +388,8 @@ model CashierSettlement {
   ledgerEntries         LedgerEntry[]
   remittanceCharge      CashierRemittanceCharge?
 
-  @@index([cashierId, businessDate])
-  @@index([cashierId, settledAt])
+  @@index([cashierId, productCode, businessDate])
+  @@index([cashierId, productCode, settledAt])
   @@index([adminId, settledAt])
 }
 
