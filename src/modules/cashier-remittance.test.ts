@@ -46,7 +46,7 @@ describe("settleCashierRemittance", () => {
         settlementId: "settlement-1", productCode: "SUPER_SENA",
         type: "CASHIER_COMMISSION_CREDIT", availableAt: { not: null },
       },
-      data: { availableAt: null },
+      data: { availableAt: expect.any(Date) },
     }));
     expect(tx.auditEvent.create).toHaveBeenCalledOnce();
   });
