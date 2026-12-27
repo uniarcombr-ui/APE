@@ -227,3 +227,55 @@ export async function createPixOrder(input: {
 export async function getPixOrder(orderId: string): Promise<PixCheckout> {
   return parseOrder(await requestOrder(orderId));
 }
+
+/**
+ * Creates a Pix remittance order for a cashier settlement.
+ * This is intentionally separate from player purchase orders: its external
+ * reference and idempotency key belong to the settlement, never to a ticket.
+ */
+export async function createCashierRemittancePixOrder(input: {
+  settlementId: string;
+  cashierId: string;
+  idempotencyKey: string;
+  amountCents: number;
+}): Promise<PixCheckout | null> {
+  const token = getAccessToken();
+  if (!token) return null;
+  if (!input.settlementId.trim() || !input.cashierId.trim() ||
+      !input.idempotencyKey.trim() || input.idempotencyKey.length > 200 ||
+      !Number.isSafeInteger(input.amountCents) || input.amountCents < 1) {
+    throw new Error("Invalid cashier remittance order");
+  }
+
+  const amount = (input.amountCents / 100).toFixed(2);
+  const response = await fetch(`${API_BASE}/v1/orders`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": input.idempotencyKey,
+    },
+    body: JSON.stringify({
+      type: "online",
+      processing_mode: "automatic",
+      total_amount: amount,
+      external_reference: `superquina_cashier_remittance_${input.settlementId}`,
+      payer: { email: syntheticPayerEmail(input.cashierId) },
+      transactions: {
+        payments: [{
+          amount,
+          payment_method: { id: "pix", type: "bank_transfer" },
+        }],
+      },
+    }),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    // Provider response bodies may contain sensitive information. Keep the
+    // persisted idempotency key for a safe retry after ambiguous outcomes.
+    throw new Error(`Mercado Pago could not create the cashier remittance Pix order (${response.status})`);
+  }
+
+  return parseOrder(await response.json() as MercadoPagoOrder);
+}
