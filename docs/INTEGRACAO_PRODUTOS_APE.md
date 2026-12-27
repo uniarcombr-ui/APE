@@ -1,0 +1,124 @@
+# Arquitetura de integração dos produtos APE
+
+**Status:** especificação de integração consolidada — implementação pendente de auditoria e autorização.  
+**Repositório oficial de trabalho:** uniarcombr-ui/APE  
+**Branch documental:** feature/super-sena  
+**Produtos:** Pix Prêmio e Super Sena
+
+## 1. Objetivo
+
+Integrar Pix Prêmio e Super Sena em uma única aplicação APE no servidor, mantendo os domínios, regras comerciais, dados operacionais, cálculos, filas/grupos, rodadas, prêmios e ledgers próprios de cada produto. Compartilhar infraestrutura e experiência de acesso não significa misturar regras ou saldos.
+
+Os documentos funcionais que definem cada produto são:
+- docs/PIX_PREMIO.md
+- docs/SUPER_SENA.md
+
+Em caso de conflito sobre regras próprias do produto, prevalece seu documento funcional atualizado. As regras comuns de acesso, cambista e operação financeira deste documento aplicam-se aos dois.
+
+## 2. Maquininha/APK como acesso operacional único
+
+- A maquininha/APK é o acesso operacional único do cambista aos dois produtos.
+- A página principal do aplicativo apresenta Pix Prêmio e Super Sena, cada um com sua interface de operação/jogo.
+- O aplicativo contém menu do Cambista e, conforme perfil e permissões, menu de Administração.
+- O APK existente deve ser auditado e adaptado para os dois produtos, incluindo autenticação, emissão, consulta, impressão, resgate e menu financeiro pertinente.
+- As interfaces web também devem ser adaptadas à estrutura unificada.
+- O Super Sena continua oferecendo jogo online pelo jogador, utilizando/adaptando a área de jogador existente. A maquininha unificada não elimina o canal online.
+
+## 3. Identidade e cadastro do cambista
+
+- O Administrador Geral cria cada cambista.
+- O cambista possui uma única conta/login para os dois produtos.
+- O cambista pode autenticar-se em quantas maquininhas tiverem o aplicativo instalado.
+- A conta é vinculada ao usuário, não ao dispositivo. Todas as maquininhas autenticadas com o mesmo login refletem os mesmos movimentos, caixa, cobranças, carteira, comissão, bloqueios e disponibilidade para saque.
+- A antiga área de administrador da loja do Pix Prêmio deve ser enquadrada como área de cambista quando corresponder à função operacional. Não manter perfis ou áreas paralelas por produto para a mesma função.
+- A padronização não concede privilégios automáticos: permissões contextuais por produto, função e escopo são validadas pelo servidor.
+- O Administrador Geral mantém controle global.
+
+## 4. Menu comum do Cambista
+
+O menu comum deverá oferecer, conforme permissões:
+- consulta de movimentos operacionais e financeiros;
+- demonstrativo e histórico de caixa/fechamento;
+- comissão acumulada, inclusive quando bloqueada;
+- carteira digital com separação entre valores bloqueados e disponíveis;
+- solicitação de saque da comissão liberada;
+- consulta e pagamento das cobranças de repasse geradas pela plataforma, via QR Code;
+- consulta e registro de despesas nos fluxos autorizados.
+
+A interface é comum, mas cada movimento mantém produto de origem. Não compartilhar automaticamente percentuais, saldos, ledgers, obrigações ou regras econômicas.
+
+## 5. Fechamento diário e apuração automáticos
+
+- O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às 24h (meia-noite), no fuso operacional America/Sao_Paulo.
+- Esta decisão substitui referências documentais anteriores a fechamento às 18h.
+- O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
+- O demonstrativo completo fica disponível ao cambista.
+- A comissão é registrada na carteira digital no fechamento e fica visível, mas bloqueada para saque enquanto a cobrança de repasse estiver pendente.
+- O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
+- Fechamento, cobrança, cálculo e lançamento de comissão são automáticos. O Administrador Geral não precisa realizar apuração ou cálculo manual.
+
+## 6. Quitação automática e desbloqueio
+
+- Quando o cambista paga a cobrança por Pix e o servidor recebe confirmação efetiva e validada, o sistema registra a quitação, libera a comissão bloqueada para saque e desbloqueia as operações do produto correspondente.
+- A geração, exibição ou leitura do QR Code não confirma pagamento.
+- A atualização é vinculada ao login do cambista e reflete-se em todas as maquininhas.
+- O bloqueio é independente por produto. Pendência de Pix Prêmio não bloqueia automaticamente Super Sena, e vice-versa.
+- A confirmação, quitação, liberação e desbloqueio devem ser transacionais, idempotentes e auditáveis.
+
+## 7. Única intervenção manual do Administrador Geral
+
+A única ação financeira manual de rotina é confirmar o recebimento quando o cambista pagar presencialmente, fora da confirmação automática do provedor.
+
+- O Administrador Geral acessa a cobrança/fechamento, confere o recebimento integral e registra a confirmação.
+- O registro deve identificar cambista, produto, fechamento, cobrança, valor, administrador responsável e data/hora, além de referência/observação quando aplicável.
+- A confirmação exige permissão administrativa e não pode ser feita pelo próprio cambista.
+- Depois da confirmação manual, o servidor executa automaticamente a quitação, a liberação da comissão para saque e o desbloqueio das operações correspondentes em todas as maquininhas.
+- Não há etapa manual adicional para apurar, creditar comissão ou desbloquear.
+- Não permitir baixa parcial quando a regra do fechamento exigir quitação integral. Divergências permanecem pendentes.
+- O Administrador Geral acompanha o sistema financeiro por painéis e relatórios, sem apurar manualmente pagamentos confirmados automaticamente.
+
+## 8. Provedores financeiros — congelamento expresso
+
+- Não escolher, migrar, substituir, remover, reconfigurar ou unificar agora os provedores.
+- Preservar as integrações existentes: Asaas no Pix Prêmio e Mercado Pago no Super Sena.
+- A intenção futura de avaliar uma instituição comum não é autorização para iniciar migração.
+- Taxas, instituição comum e eventual migração permanecem pendentes de estudo e aprovação expressa.
+- Concluir as demais partes da plataforma sem alterar as integrações atuais e sem ativar novos fluxos de pagamento real.
+
+## 9. Fronteiras de domínio e dados
+
+- Pix Prêmio preserva sua fila global, grupo global, títulos, distribuição econômica e fluxo de premiação próprios.
+- Super Sena preserva bilhete único, numeração de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios.
+- Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
+- Cada produto mantém seus próprios lançamentos financeiros e snapshots. Uma tela comum pode agregar visualizações, desde que identifique claramente o produto e não some saldos incompatíveis.
+- Não importar dados históricos nem alterar migrations sem auditoria, plano de compatibilidade e preservação dos registros.
+
+## 10. Auditoria e limpeza de legado
+
+Antes de implementar:
+1. inventariar rotas, telas, componentes, tipos, papéis, serviços, modelos, migrations, jobs, webhooks e dependências;
+2. mapear o APK Android, impressão e fluxos de consulta/resgate;
+3. comparar cada componente com docs/PIX_PREMIO.md e docs/SUPER_SENA.md;
+4. classificar o que será compartilhado, isolado, adaptado ou descontinuado;
+5. remover código legado/duplicado somente após confirmar que não há consumidores ativos e preservar dados históricos.
+
+## 11. Critérios de aceite
+
+- Uma única aplicação APE no servidor hospeda os dois produtos.
+- A maquininha oferece ambos os produtos e menus operacionais comuns.
+- Um único login de cambista funciona nos dois produtos e em várias maquininhas.
+- Todas as sessões refletem o mesmo estado da conta.
+- O Administrador Geral cria cambistas e acompanha o financeiro.
+- Fechamento, apuração, cobrança e cálculo de comissão ocorrem automaticamente às 24h.
+- Comissão fica visível e bloqueada para saque até a quitação.
+- Pagamento Pix confirmado pelo servidor libera automaticamente saque e operação.
+- Pagamento presencial exige somente confirmação manual do Administrador Geral; o restante é automático.
+- As pendências e bloqueios são independentes por produto.
+- Super Sena mantém o jogo online do jogador.
+- APK e interfaces web são testados nos fluxos dos dois produtos.
+- As integrações Asaas e Mercado Pago permanecem sem alteração nesta fase.
+- Código legado só é removido após auditoria de uso e preservação histórica.
+
+## 12. Limites e autorização
+
+Este documento define a arquitetura e o comportamento desejado. Não prova que o código, banco, APK ou interfaces já estejam integrados. Nenhuma alteração de código, migração de banco, mudança de provedor, ativação de pagamento real ou deploy está autorizada apenas por esta especificação. Cada etapa técnica deverá ser auditada, testada e realizada conforme autorização expressa.
