@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { Prisma, PaymentMethod, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateCommissionCents } from "../../domain/cashier-commission";
 import { allocateNumberStake } from "../../domain/allocate-number-stake";
@@ -12,33 +12,21 @@ export type NumericPurchaseInput = {
   playerId?: string;
   cashierId?: string;
   customerId?: string;
-  paymentMethod?: "PIX" | "WALLET" | "CASH";
+  paymentMethod?: "PIX" | "CASH";
   paymentProvider?: "MERCADO_PAGO";
-  roundIds?: string[];
-  roundCount?: number;
-  numbers: string[];
-  stakeCents: number;
 };
 
 export async function createNumericPurchase(prisma: PrismaClient, input: NumericPurchaseInput, decisionTimeOverride?: Date) {
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) throw new PurchaseServiceError("A valid idempotency key is required", "INVALID_IDEMPOTENCY_KEY");
-  const roundCount = input.roundCount ?? input.roundIds?.length ?? 0;
-  if (!Number.isInteger(roundCount) || roundCount < 1 || roundCount > 10) throw new PurchaseServiceError("Choose between 1 and 10 upcoming rounds", "INVALID_PURCHASE");
-  if (input.roundIds && (input.roundIds.length !== roundCount || new Set(input.roundIds).size !== input.roundIds.length)) throw new PurchaseServiceError("Invalid round count", "INVALID_PURCHASE");
-  if (!Array.isArray(input.numbers) || input.numbers.length < 1 || input.numbers.length > 100) throw new PurchaseServiceError("Enter at least one six-digit number", "INVALID_PURCHASE");
-  if (!Number.isSafeInteger(input.stakeCents) || input.stakeCents < 100 || input.stakeCents > 2_000_000_000) throw new PurchaseServiceError("Each number must have a stake of at least R$1.00", "INVALID_PURCHASE");
-
-  let numbers: string[];
-  try { numbers = input.numbers.map(normalizeNumber); }
-  catch { throw new PurchaseServiceError("Every entry must contain exactly six digits from 000000 to 999999", "INVALID_PURCHASE"); }
-
-  const paymentMethod = input.paymentMethod === "CASH" ? PaymentMethod.CASH : input.paymentMethod === "WALLET" ? PaymentMethod.WALLET : PaymentMethod.PIX;
+  const roundCount = 1;
+  const stakeCents = 500;
+  const numbers = [String(randomInt(0, 1_000_000)).padStart(6, "0")];
+  const paymentMethod = input.paymentMethod === "CASH" ? PaymentMethod.CASH : PaymentMethod.PIX;
   if (paymentMethod === PaymentMethod.CASH && (!input.cashierId || input.playerId)) throw new PurchaseServiceError("Cash sales must be created by an authenticated cashier", "INVALID_ACTOR");
-  if (paymentMethod === PaymentMethod.WALLET && (!input.playerId || input.cashierId)) throw new PurchaseServiceError("Wallet purchases must belong to the authenticated player", "INVALID_ACTOR");
   if (Boolean(input.playerId) === Boolean(input.cashierId)) throw new PurchaseServiceError("Exactly one player or cashier must own the purchase", "INVALID_ACTOR");
 
-  const allocation = allocateNumberStake(input.stakeCents);
-  const perRoundCents = numbers.length * input.stakeCents;
+  const allocation = allocateNumberStake(stakeCents);
+  const perRoundCents = stakeCents;
   const totalCents = perRoundCents * roundCount;
   if (!Number.isSafeInteger(perRoundCents) || perRoundCents > 2_147_483_647 || totalCents > 2_147_483_647) throw new PurchaseServiceError("Purchase total exceeds the database integer limit", "INVALID_PURCHASE");
 
@@ -60,9 +48,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           const savedAllocation = intent?.allocation && typeof intent.allocation === "object" && !Array.isArray(intent.allocation)
             ? intent.allocation as Record<string, unknown> : null;
           const sameIntent = intent
-            ? intent.roundCount === roundCount && JSON.stringify(intent.numbers) === JSON.stringify(numbers) &&
-              savedAllocation !== null && Object.keys(savedAllocation).length === 5 &&
-              Object.entries(allocation).every(([key, value]) => savedAllocation[key] === value) &&
+            ? intent.roundCount === roundCount && savedAllocation !== null && Object.keys(savedAllocation).length === 5 &&
               existing.totalCents === totalCents
             : existing.participations.length === roundCount &&
               existing.participations.every((part) => part.totalCents === perRoundCents &&
@@ -95,8 +81,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
         }
 
         const isCash = paymentMethod === PaymentMethod.CASH;
-        const isWallet = paymentMethod === PaymentMethod.WALLET;
-        const isConfirmed = isCash || isWallet;
+        const isConfirmed = isCash;
         let selectedRounds: Array<{ id: string }> = [];
         let decisionTime: Date | null = null;
 
@@ -121,12 +106,6 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           });
           selectedRounds = selectNextValidRounds(available, roundCount, decisionTime);
           // Paid cash/wallet purchases remain recorded if the scheduler is between rounds.
-        }
-
-        if (isWallet && input.playerId) {
-          await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${input.playerId} FOR UPDATE`;
-          const ledger = await tx.ledgerEntry.aggregate({ where: { userId: input.playerId }, _sum: { amountCents: true } });
-          if ((ledger._sum.amountCents ?? 0) < totalCents) throw new PurchaseServiceError("Saldo insuficiente para esta compra.", "INSUFFICIENT_BALANCE");
         }
 
         
@@ -157,23 +136,12 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           include: { participations: { include: { numericLines: true } }, payment: true, numericIntent: true },
         });
 
-        if (isWallet && input.playerId) {
-          await tx.ledgerEntry.create({ data: {
-            userId: input.playerId, purchaseId: created.id, type: "PURCHASE_DEBIT", amountCents: -totalCents,
-            currency: "BRL", idempotencyKey: "purchase-debit:" + created.id,
-            description: "Pagamento de aposta numérica com saldo da conta " + created.id,
-          } });
-          await tx.auditEvent.create({ data: {
-            actorId: input.playerId, action: "NUMERIC_WALLET_PURCHASE_CONFIRMED", entityType: "Purchase", entityId: created.id,
-            metadata: { receiptCode, totalCents, paymentMethod: "WALLET", allocationPending },
-          } });
-        }
         if (isCash && input.cashierId) {
-          const cashier = await tx.user.findFirst({ where: { id: input.cashierId, role: "CASHIER", status: "ACTIVE" }, select: { commissionRateBasisPoints: true } });
+          const cashier = await tx.user.findFirst({ where: { id: input.cashierId, role: "CASHIER", status: "ACTIVE" }, select: { id: true } });
           if (!cashier) throw new PurchaseServiceError("Cashier is not active", "INVALID_ACTOR");
           await tx.cashierCommission.create({ data: {
-            purchaseId: created.id, cashierId: input.cashierId, rateBasisPoints: cashier.commissionRateBasisPoints,
-            amountCents: calculateCommissionCents(totalCents, cashier.commissionRateBasisPoints),
+            purchaseId: created.id, cashierId: input.cashierId, rateBasisPoints: 2000,
+            amountCents: calculateCommissionCents(totalCents, 2000),
           } });
           await tx.auditEvent.create({ data: {
             actorId: input.cashierId, action: "NUMERIC_CASH_PURCHASE_CONFIRMED", entityType: "Purchase", entityId: created.id,
