@@ -113,8 +113,8 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 ### 6.2 Momento e geração da cobrança
 
-- Adotar como referência o fechamento automático diário às **18h**, no fuso operacional UTC−03:00 (`Etc/GMT+3`), conforme o Super Sena.
-- O fechamento é processado separadamente para cada cambista/login e para o período de 24 horas correspondente ao ciclo encerrado.
+- O fechamento automático do acerto do cambista ocorre a cada 24 horas, às **6h**, no fuso operacional UTC−03:00 (`Etc/GMT+3`), seguindo o mesmo mecanismo de fechamento, cobrança, bloqueio, quitação e desbloqueio do Super Sena.
+- O fechamento é processado a cada 24 horas, às **6h**, separadamente por cambista/login. Cada cambista possui seu próprio ciclo de 24 horas; não agrupar cambistas nem fechar por grupo de títulos. O grupo global do Pix Prêmio continua sendo fechado ao completar 200 títulos, independentemente do horário do acerto financeiro.
 - Gerar uma cobrança Pix individual para cada cambista, correspondente ao valor bruto integral das vendas em dinheiro do período.
 - A cobrança deve conter valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
 - A execução deve ser resiliente a indisponibilidade, reinicialização e reprocessamento; não pode perder fechamentos nem criar cobranças duplicadas.
@@ -186,7 +186,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 2. **Numeração da sorte:** definir o formato e a faixa dos 200 números distintos de cada grupo.
 3. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
 5. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
-6. **Ciclo de fechamento do cambista:** a referência adotada é fechamento diário às 18h, conforme Super Sena; confirmar se esse horário/período deve ser exatamente igual no Pix Prêmio.
+6. **Ciclo de fechamento do cambista:** a referência adotada é fechamento diário às 6h, conforme Super Sena; confirmar se esse horário/período deve ser exatamente igual no Pix Prêmio.
 7. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
 8. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
 
@@ -203,7 +203,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Pix do participante só confirma por webhook validado/consulta confiável; dinheiro só confirma por ação manual do operador.
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
 - Prêmio em dinheiro, resgatável via Pix pela leitura do QR Code e informação da chave Pix.
-- Fechamento, cobrança, bloqueio, quitação e desbloqueio do cambista seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
+- Fechamento do acerto individual de cada cambista a cada 24 horas, às 6h; cobrança, bloqueio, quitação e desbloqueio seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
 - Integração financeira ainda não definida.
 
 ## 12. Manutenção desta especificação
