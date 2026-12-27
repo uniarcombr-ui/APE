@@ -50,9 +50,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
             ? intent.roundCount === roundCount && savedAllocation !== null && Object.keys(savedAllocation).length === 5 &&
               existing.totalCents === totalCents
             : existing.participations.length === roundCount &&
-              existing.participations.every((part) => part.totalCents === perRoundCents &&
-                part.numericLines.length === numbers.length &&
-                part.numericLines.map((line) => line.numberValue).sort().join("\n") === [...numbers].sort().join("\n"));
+              existing.participations.every((part) => part.totalCents === perRoundCents && part.numericLines.length === 1);
           if (!sameOwner || !sameIntent) throw new PurchaseServiceError("The idempotency key was already used for a different purchase", "IDEMPOTENCY_CONFLICT");
           return existing;
         }
@@ -104,7 +102,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
             orderBy: [{ resultAt: "asc" }, { id: "asc" }],
           });
           selectedRounds = selectNextValidRounds(available, roundCount, decisionTime);
-          // Paid cash/wallet purchases remain recorded if the scheduler is between rounds.
+          // Cash received remains recorded if the scheduler is between rounds.
         }
 
         
