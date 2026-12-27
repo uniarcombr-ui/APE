@@ -30,7 +30,7 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 
 - Os percentuais são próprios do Pix Prêmio.
 - Não aplicar ao Pix Prêmio a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
-- O valor de R$ 2,50 por título é a parcela destinada à formação do fundo de premiação. A regra exata de apuração do valor pago ao ganhador no fechamento deve respeitar essa destinação e o número de ganhadores que vier a ser formalmente definido.
+- O valor de R$ 2,50 por título é destinado ao fundo de premiação. Como cada grupo completo tem 200 títulos e um único ganhador, o prêmio bruto do grupo completo corresponde a R$ 500,00 (50% de R$ 1.000,00).
 - Todos os cálculos monetários devem utilizar centavos inteiros.
 - Cada título deve preservar um snapshot imutável do preço e da distribuição percentual vigentes no momento da emissão. Alterações futuras não recalculam títulos já emitidos.
 
@@ -38,17 +38,19 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 
 - Existe **uma única fila global** de títulos do Pix Prêmio, alimentada por todas as lojas/cambistas habilitados.
 - Existe somente **um grupo global em formação por vez** para o Pix Prêmio.
-- Cada grupo contém exatamente **200 títulos confirmados**.
+- Cada grupo contém exatamente **200 títulos confirmados**, correspondentes a **200 números da sorte distintos**.
 - O valor de cada título é R$ 5,00; portanto, a meta de arrecadação bruta de vendas confirmadas por grupo é R$ 1.000,00.
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
-- Ao completar 200 títulos, o grupo é fechado e sorteado. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- Cada um dos 200 títulos do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
+- Ao completar 200 títulos/números distintos, o grupo é fechado e ocorre **um único sorteio**, do qual resulta **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- O único ganhador recebe integralmente o fundo de premiação do grupo completo: R$ 500,00 brutos, correspondente aos 50% destinados ao prêmio.
 - Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
 - A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
 - Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder 200 títulos ou perder/duplicar títulos.
-- O fechamento, a apuração do fundo de premiação, a seleção e gravação do(s) ganhador(es) e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
-- A quantidade de 200 títulos é regra aprovada. Não deixar esse valor como parâmetro livre por loja.
-- O número de ganhadores por grupo e o algoritmo/detalhes de seleção ainda precisam ser especificados; não presumir que haverá exatamente um ganhador.
+- O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
+- A quantidade de 200 títulos/números distintos e a existência de um único ganhador por grupo são regras aprovadas. Não deixar esses valores como parâmetros livres por loja.
+- O formato/faixa numérica dos 200 números da sorte e o método/fonte de aleatoriedade do sorteio ainda precisam ser definidos.
 
 ## 4. Pagamento e condição para emissão do título
 
@@ -181,9 +183,8 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ## 10. Decisões pendentes — não presumir
 
 1. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e fluxo de transferência do prêmio ainda não estão definidos para esta especificação. Não assumir automaticamente Mercado Pago, Asaas ou outro provedor.
-2. **Número de ganhadores por grupo:** definir se cada grupo terá um único ganhador ou múltiplos ganhadores e, se múltiplos, a quantidade e a regra de divisão do fundo de 50%.
-3. **Regra matemática do prêmio:** confirmar se os 50% acumulados dos 200 títulos formam integralmente o prêmio do grupo (R$ 500,00 em um grupo completo), e como o valor será dividido caso haja mais de um ganhador.
-4. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
+2. **Numeração da sorte:** definir o formato e a faixa dos 200 números distintos de cada grupo.
+3. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
 5. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
 6. **Ciclo de fechamento do cambista:** a referência adotada é fechamento diário às 18h, conforme Super Sena; confirmar se esse horário/período deve ser exatamente igual no Pix Prêmio.
 7. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
@@ -195,8 +196,9 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
 - Uma única fila global do Pix Prêmio.
 - Um único grupo global em formação por vez.
-- 200 títulos confirmados por grupo.
-- Sorteio quando o grupo fecha.
+- 200 títulos confirmados e 200 números da sorte distintos por grupo, sem repetição.
+- Um único sorteio por grupo fechado e um único ganhador.
+- Prêmio bruto do grupo completo: R$ 500,00, correspondente aos 50% destinados ao ganhador.
 - Pagamento do participante por Pix via QR Code ou dinheiro em espécie.
 - Pix do participante só confirma por webhook validado/consulta confiável; dinheiro só confirma por ação manual do operador.
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
