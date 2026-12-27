@@ -90,7 +90,8 @@ Todos os valores monetários devem ser representados e calculados em centavos in
 ## 6. Rodadas, sorteio e apuração
 
 - Cada rodada possui um único resultado numérico de seis algarismos.
-- O agendador deve manter rodadas abertas antecipadamente em uma janela de até **48 horas**, com intervalos de 30 minutos. A quantidade de rodadas deve ser derivada dessa janela e do intervalo configurado, sem limitar a operação a apenas 24 horas. Horários ausentes podem ser repostos para manter a janela de 48 horas.
+- O agendador deve manter a programação de sorteios para uma janela operacional contínua de **24 horas**, com um sorteio a cada **10 minutos**, totalizando **144 sorteios por dia**.
+- A programação deve ser contínua e antecipada; o sistema deve repor horários ausentes para manter a janela de 24 horas. A transição entre sorteios não pode interromper a alocação de bilhetes.
 - Fuso operacional: UTC−03:00 (`Etc/GMT+3`).
 - O sistema seleciona automaticamente a rodada válida para o bilhete. Jogador e cambista não escolhem códigos nem horários de rodadas.
 - O fechamento da rodada, a realização do sorteio e a apuração são etapas distintas.
@@ -221,15 +222,13 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 
 ## 12. Pendências para definição
 
-Os itens abaixo não foram definidos pelas decisões recebidas nem podem ser determinados com segurança apenas pela especificação anterior. Não devem ser transformados em regras por suposição:
+Os itens abaixo continuam aguardando decisão. As regras já aprovadas foram incorporadas às seções correspondentes e não permanecem como pendências.
 
-1. **Provedor Pix vigente:** confirmar se o Mercado Pago continua sendo o provedor oficial de cobrança Pix.
-2. **Critério de seleção da rodada:** confirmar se, após a confirmação do pagamento, o bilhete deve entrar sempre na próxima rodada futura válida, conforme o comportamento anterior.
-3. **Falha ou indisponibilidade de rodadas:** confirmar o procedimento operacional e administrativo quando o pagamento já foi recebido, mas a alocação do bilhete não consegue ser concluída.
-4. **Geração de números:** definir se números podem se repetir em bilhetes diferentes da mesma rodada ou se deve existir uma restrição de unicidade.
-5. **Momento de geração do número:** confirmar se o número é reservado na criação da intenção ou gerado somente quando o pagamento/recebimento é confirmado.
-6. **Saldo divergente na quitação manual:** definir o procedimento administrativo quando o valor entregue não corresponder ao valor integral da cobrança. A regra aprovada não permite baixa parcial.
-7. **Períodos e relatórios financeiros:** definir filtros, períodos de consulta e retenção dos históricos, sem apagar registros contábeis.
+1. **Falha ou indisponibilidade de rodadas:** definir o procedimento operacional e administrativo quando o pagamento já foi recebido, mas a alocação do bilhete não consegue ser concluída. A venda e o pagamento devem permanecer registrados; não descartar a operação nem emitir recibo definitivo antes da alocação.
+2. **Momento de geração do número:** definir se, no fluxo Pix, o número é gerado somente após a confirmação efetiva do pagamento e, no fluxo em dinheiro, no momento em que o cambista aciona a emissão após registrar o recebimento. A regra já informada pelo usuário é essa; confirmar apenas se não houver exceção operacional.
+3. **Saldo divergente na quitação manual:** definir o procedimento quando o valor entregue pelo cambista não corresponder ao valor integral da cobrança. Não permitir baixa parcial.
+4. **Períodos e relatórios financeiros:** definir filtros, períodos de consulta e retenção dos históricos, sem apagar registros contábeis.
+5. **Fechamento diário às 18h:** confirmar se o fechamento do caixa deve ser executado automaticamente pelo sistema ou iniciado pelo Administrador Geral. Em ambos os casos, o ciclo é diário, considera as 24 horas anteriores e, quando houver cobrança pendente, bloqueia o Super Sena daquele login até a quitação.
 
 ## 13. Manutenção da especificação
 
