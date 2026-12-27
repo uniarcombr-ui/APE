@@ -185,7 +185,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 1. **Integração financeira:** provedor, contas, APIs, webhooks, variáveis de ambiente, fluxo de cobrança e fluxo de transferência do prêmio ainda não estão definidos para esta especificação. Não assumir automaticamente Mercado Pago, Asaas ou outro provedor.
 2. **Numeração da sorte:** definir o formato e a faixa dos 200 números distintos de cada grupo.
 3. **Sorteio:** definir método, fonte do resultado/aleatoriedade, auditoria e publicação do resultado.
-5. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
+4. **Prazo de resgate:** definir prazo, expiração e destinação de prêmio não resgatado.
 5. **Base e momento de crédito da participação do cambista:** confirmar se a participação de 20% será creditada na carteira somente após a quitação integral do fechamento, como no Super Sena.
 6. **Tratamento de títulos em operação Pix pendente:** definir o tratamento de cobrança criada e não paga/expirada, sem emitir título ou ocupar vaga no grupo.
 
