@@ -1,6 +1,6 @@
 # Arquitetura — Super Sena
 
-Este arquivo é o resumo executivo da arquitetura. A documentação técnica completa está em [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
+Este arquivo é o resumo executivo da arquitetura. A documentação técnica completa está em [docs/referencia-original/MANUAL_TECNICO.md](docs/referencia-original/MANUAL_TECNICO.md).
 
 ## Aplicação
 
@@ -17,7 +17,7 @@ Aplicação full-stack única em Next.js (App Router), TypeScript e React:
 
 ## Produto numérico
 
-O Super Sena usa números textuais de exatamente seis algarismos, de `000000` a `999999`, preservando zeros à esquerda. As categorias são Unidade, Dezena, Centena, Quadra, Quina e Sena. Cada linha guarda rateio, versão e snapshot dos multiplicadores aplicados.
+O Super Sena usa números textuais de exatamente seis algarismos, de `000000` a `999999`, preservando zeros à esquerda. As cinco categorias premiadas são Dezena, Centena, Milhar, Quina e Sena. Unidade não é premiada. Cada bilhete guarda rateio, versão e snapshot dos multiplicadores aplicados.
 
 ## Financeiro
 
@@ -25,7 +25,7 @@ Compras, pagamentos Pix, participações, ledger, comissões, saques, prêmios m
 
 ## Rodadas e scheduler
 
-A criação automática de rodadas é responsabilidade de `POST /api/internal/round-scheduler`, protegido por `ROUND_SCHEDULER_SECRET`. A hospedagem precisa chamar o endpoint a cada minuto. O scheduler mantém até 48 rodadas futuras em intervalos de 30 minutos e processa abertura, fechamento, sorteio, apuração, reconciliação Pix e alocação de compras pagas que aguardam rodadas.
+A criação automática de rodadas é responsabilidade de `POST /api/internal/round-scheduler`, protegido por `ROUND_SCHEDULER_SECRET`. A hospedagem precisa chamar o endpoint a cada minuto. O scheduler mantém até 96 rodadas futuras em intervalos de 15 minutos e processa abertura, fechamento, sorteio, apuração, reconciliação Pix e alocação de compras pagas que aguardam rodadas.
 
 Os serviços de abertura, fechamento, sorteio e liquidação estão em `src/modules/rounds`. O painel administrativo usa os mesmos serviços centrais.
 
@@ -35,6 +35,6 @@ O projeto usa PostgreSQL e Prisma. O container executa `prisma migrate deploy`, 
 
 ## Fonte de verdade
 
-- Regras de produto: [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md) e [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
+- Regras de produto: [docs/SUPER_SENA.md](docs/SUPER_SENA.md).
 - Arquitetura e construção: [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
-- Preparação do ambiente: [docs/HYDRO-PRODUCTION-CHECKLIST.md](docs/HYDRO-PRODUCTION-CHECKLIST.md).
+- Preparação do ambiente: [docs/referencia-original/HYDRO-PRODUCTION-CHECKLIST.md](docs/referencia-original/HYDRO-PRODUCTION-CHECKLIST.md).
