@@ -128,7 +128,7 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 - Uma operação Pix pendente não recebe participação válida nem recibo oficial antes da confirmação financeira.
 - Após a confirmação do Pix, o sistema conclui a emissão do bilhete e o vincula automaticamente a uma rodada futura válida.
-- No fluxo de dinheiro, o recebimento, o registro da obrigação, a comissão, a emissão e o vínculo com a rodada devem ser consistentes e protegidos contra duplicidade.
+- No fluxo de dinheiro, o recebimento, o registro da venda, a emissão e o vínculo com a rodada devem ser consistentes e protegidos contra duplicidade.
 - Se não houver rodada válida no instante da confirmação, a operação e o recebimento permanecem registrados em estado pendente de alocação para tratamento automático posterior. Não descartar uma venda já recebida nem emitir recibo oficial antes da conclusão da alocação.
 - Conflitos de concorrência exigem retry transacional limitado, com nova validação do horário e da rodada disponível.
 - O recibo oficial possui código único `SQ-` e QR Code interno de consulta. Só fica disponível depois que o pagamento estiver confirmado e o bilhete estiver vinculado à rodada.
@@ -139,7 +139,14 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 - A comissão do cambista é fixa em **20% da arrecadação bruta de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro e Pix.
 - Para cada bilhete de R$ 5,00 vendido pelo cambista, a comissão correspondente é de **R$ 1,00**.
-- Não existem condições variáveis de comissão por fornecimento de material. Remover a regra antiga de 10%/20% e os campos de configuração exclusivos dessa regra (incluindo `suppliesMaterial` e taxa configurável, quand## 9. Fechamento, repasse do cambista e carteira digital
+- Não existem condições variáveis de comissão por fornecimento de material. Remover a regra antiga de 10%/20% e os campos de configuração exclusivos dessa regra (incluindo `suppliesMaterial` e taxa configurável, quando aplicáveis), preservando os dados históricos.
+- A comissão é calculada em centavos inteiros e registrada de forma transacional e idempotente.
+- A comissão é apurada separadamente do valor devido pelas vendas em dinheiro. **Não descontar nem compensar comissão na cobrança de repasse.**
+- A comissão não fica disponível para saque antes da quitação integral da cobrança do fechamento correspondente.
+- Após a quitação, creditar uma única vez a comissão devida na carteira digital própria do cambista, liberando o valor para saque via Pix.
+- Não aplicar ao Super Sena os percentuais de distribuição ou regras financeiras do Pix Premium.
+
+## 9. Fechamento, repasse do cambista e carteira digital
 
 O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
 
@@ -189,13 +196,6 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 - A quitação, o crédito da comissão e a remoção do bloqueio devem ser protegidos por chaves de idempotência e restrições de unicidade.
 - A cobrança corresponde ao total bruto CASH do fechamento, e a comissão corresponde a 20% da arrecadação bruta elegível CASH + Pix. São valores distintos e não compensáveis.
 - Preservar registros históricos de acertos antigos, mas não reutilizar o modelo revogado de débito em carteira para novas vendas ou fechamentos.
-
-iro à administração, o recebimento deverá ser registrado.
-- A baixa só pode ser realizada depois da confirmação do recebimento efetivo pela administração.
-- O acerto e a baixa são sempre integrais: não há pagamento parcial, baixa parcial ou redução parcial do saldo pendente.
-- Cada baixa deve identificar o cambista, o administrador responsável, o valor, a data e o horário.
-- O registro do recebimento e a baixa devem ser atômicos, auditáveis e idempotentes, impedindo dupla baixa por concorrência ou reenvio.
-- A comissão deve permanecer identificada separadamente das obrigações das vendas em dinheiro durante a consulta e o acerto.
 
 ## 10. Resultados, prêmios e recibos
 
