@@ -95,6 +95,7 @@ Todos os valores monetários devem ser representados e calculados em centavos in
 - Fuso operacional: UTC−03:00 (`Etc/GMT+3`).
 - O sistema seleciona automaticamente a rodada válida para o bilhete. Jogador e cambista não escolhem códigos nem horários de rodadas.
 - O fechamento da rodada, a realização do sorteio e a apuração são etapas distintas.
+- **A programação e a execução dos sorteios são independentes do fechamento financeiro do caixa dos cambistas.** Os sorteios continuam ocorrendo a cada 15 minutos, inclusive durante ou após o fechamento diário das 18h, sem serem pausados, adiantados, atrasados, cancelados ou condicionados à quitação de cobranças, ao crédito/liberação de comissão ou ao bloqueio financeiro de um cambista. O fechamento de caixa não fecha rodadas nem altera a programação do sorteio.
 - O sorteio deve ser uniforme no intervalo de `000000` a `999999`, preservando zeros à esquerda.
 - Rodadas fechadas ou sorteadas não podem receber participações retroativas.
 - Cada bilhete é vinculado a uma única rodada; não pode ser replicado para rodadas seguintes.
@@ -165,6 +166,7 @@ O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro rec
 
 - O sistema executa automaticamente o fechamento do caixa de cada cambista **a cada 24 horas, às 18h**, no horário de Brasília (`America/Sao_Paulo`).
 - O processo é individual por cambista/login. Não agrupar vendas ou cobranças de cambistas diferentes, nem fechar por maquininha ou rodada.
+- O fechamento financeiro das 18h é um processo contábil/de repasse independente: não fecha rodadas, não executa sorteios e não modifica a agenda contínua de 96 sorteios diários. A programação dos sorteios não aguarda o fechamento nem a quitação do caixa.
 - Aproveitar a infraestrutura existente de `CashierSettlement`, incluindo apuração, prévia/revalidação quando aplicável, snapshot imutável, controles de concorrência e proteção contra execução duplicada.
 - Apurar e congelar, por cambista/login e período, no mínimo: total bruto de vendas em dinheiro (`CASH`), total de vendas Pix, arrecadação bruta elegível, comissão de 20% e demais totais necessários à conciliação.
 - Gerar automaticamente uma **cobrança Pix individual** para o cambista, pelo valor bruto integral das vendas `CASH` do período. O valor da cobrança não pode ser reduzido pela comissão.
