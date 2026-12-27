@@ -37,7 +37,7 @@ async function lockCashier(tx: Prisma.TransactionClient, cashierId: string) {
   const cashier = await tx.user.findFirst({ where: { id: cashierId, role: "CASHIER" }, select: { id: true } });
   if (!cashier) throw new Error("CASHIER_NOT_FOUND");
   const last = await tx.cashierSettlement.findFirst({
-    where: { cashierId }, orderBy: { settledAt: "desc" }, select: { settledAt: true },
+    where: { cashierId, productCode: "SUPER_SENA" }, orderBy: { settledAt: "desc" }, select: { settledAt: true },
   });
   return last?.settledAt ?? new Date(0);
 }
