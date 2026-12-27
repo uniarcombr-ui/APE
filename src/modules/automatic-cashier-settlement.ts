@@ -1,5 +1,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { calculateCashierSettlement } from "@/modules/cashier-settlement";
+import { createCashierRemittancePixOrder } from "@/modules/payments/mercado-pago";
+import { reconcileCashierRemittanceFromProvider } from "@/modules/cashier-remittance";
 
 const BUSINESS_TIME_ZONE = "America/Sao_Paulo";
 const LOCKED_UNTIL_SETTLED = new Date("9999-12-31T23:59:59.999Z");
@@ -147,4 +149,79 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
     }
   }
   return result;
+}
+
+
+/** Creates/reuses each pending Mercado Pago order and reconciles its canonical status. */
+export async function processSuperSenaRemittanceCharges(prisma: PrismaClient, now = new Date()) {
+  const pendingOrders = await prisma.cashierRemittanceCharge.findMany({
+    where: { status: "PENDING", provider: "MERCADO_PAGO", providerOrderId: null },
+    select: {
+      id: true, settlementId: true, cashierId: true, idempotencyKey: true, amountCents: true,
+    },
+    orderBy: { createdAt: "asc" },
+    take: 50,
+  });
+  let ordersCreated = 0;
+  let ordersFailed = 0;
+  for (const charge of pendingOrders) {
+    try {
+      const checkout = await createCashierRemittancePixOrder({
+        settlementId: charge.settlementId,
+        cashierId: charge.cashierId,
+        idempotencyKey: charge.idempotencyKey,
+        amountCents: charge.amountCents,
+      });
+      if (!checkout) continue;
+      await prisma.cashierRemittanceCharge.updateMany({
+        where: { id: charge.id, status: "PENDING", providerOrderId: null },
+        data: {
+          providerOrderId: checkout.orderId,
+          pixCopyPaste: checkout.qrCode,
+          pixQrCodeBase64: checkout.qrCodeBase64,
+          pixTicketUrl: checkout.ticketUrl,
+          providerStatus: checkout.status,
+        },
+      });
+      ordersCreated += 1;
+    } catch (error) {
+      ordersFailed += 1;
+      console.error("[super-sena-remittance] Pix order creation failed", {
+        chargeId: charge.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  const due = await prisma.cashierRemittanceCharge.findMany({
+    where: {
+      status: "PENDING", provider: "MERCADO_PAGO", providerOrderId: { not: null },
+      updatedAt: { lt: new Date(now.getTime() - 10_000) },
+    },
+    select: { id: true },
+    orderBy: [{ updatedAt: "asc" }, { createdAt: "asc" }],
+    take: 50,
+  });
+  let checked = 0;
+  let confirmed = 0;
+  let reconciliationFailures = 0;
+  for (const charge of due) {
+    const claimed = await prisma.cashierRemittanceCharge.updateMany({
+      where: { id: charge.id, status: "PENDING", updatedAt: { lt: new Date(now.getTime() - 10_000) } },
+      data: { updatedAt: now },
+    });
+    if (claimed.count !== 1) continue;
+    checked += 1;
+    try {
+      const outcome = await reconcileCashierRemittanceFromProvider(prisma, charge.id);
+      if (outcome === "confirmed" || outcome === "already_paid") confirmed += 1;
+    } catch (error) {
+      reconciliationFailures += 1;
+      console.error("[super-sena-remittance] reconciliation failed", {
+        chargeId: charge.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return { ordersCreated, ordersFailed, checked, confirmed, reconciliationFailures };
 }
