@@ -63,7 +63,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         select: { id: true, username: true, fullName: true, whatsapp: true, city: true, address: true, referencePoint: true, suppliesMaterial: true, commissionRateBasisPoints: true, status: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
-      const nextRate = parsed.data.suppliesMaterial ? 1000 : 2000;
+      const nextRate = 2000;
       const nextUsername = parsed.data.username.toLowerCase();
       const cashier = await tx.user.update({
         where: { id: cashierId },
@@ -74,7 +74,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           city: parsed.data.city || null,
           address: parsed.data.address || null,
           referencePoint: parsed.data.referencePoint || null,
-          suppliesMaterial: parsed.data.suppliesMaterial,
+          suppliesMaterial: false,
           commissionRateBasisPoints: nextRate,
           status: parsed.data.status,
           ...(passwordHash ? { passwordHash, mustChangePassword: true } : {}),
@@ -90,7 +90,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           cityBefore: previous.city, cityAfter: cashier.city,
           addressBefore: previous.address, addressAfter: cashier.address,
           referencePointBefore: previous.referencePoint, referencePointAfter: cashier.referencePoint,
-          suppliesMaterialBefore: previous.suppliesMaterial, suppliesMaterialAfter: cashier.suppliesMaterial,
+          suppliesMaterialBefore: previous.suppliesMaterial, suppliesMaterialAfter: false,
           commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
           commissionRateBasisPointsAfter: cashier.commissionRateBasisPoints,
           statusBefore: previous.status, statusAfter: cashier.status,
@@ -99,7 +99,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       } });
       return cashier;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    return NextResponse.json({ cashier: { ...updated, commissionPercent: updated.commissionRateBasisPoints / 100, createdAt: updated.createdAt.toISOString() } }, { headers });
+    return NextResponse.json({ cashier: { ...updated, commissionPercent: 20, createdAt: updated.createdAt.toISOString() } }, { headers });
   } catch (error) {
     if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "Cambista não encontrado." }, { status: 404, headers });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "Esse nome de usuário já está em uso." }, { status: 409, headers });
