@@ -214,3 +214,17 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Novas decisões aprovadas devem ser incorporadas aqui, substituindo regras incompatíveis e registrando claramente o que permanece pendente.
 - O documento original `docs/originais/MEU_VALE_PIX.md` deve permanecer preservado e não deve ser editado.
 - A especificação do Super Sena é referência apenas para o processo operacional de fechamento/repasse/bloqueio/desbloqueio expressamente reutilizado aqui; suas regras comerciais não devem ser copiadas para o Pix Prêmio.
+
+## Interface administrativa compacta do cambista
+
+A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Prêmio e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
+
+No bloco do Pix Prêmio, exibir somente:
+- total das vendas do fechamento;
+- comissão do cambista, identificada como bloqueada enquanto o repasse estiver pendente;
+- valor integral a repassar à plataforma;
+- situação do fechamento/cobrança e botão para gerar/exibir o QR Code Pix de pagamento.
+
+A comissão exibida durante a pendência é informativa e não reduz o valor integral a repassar. Após a confirmação efetiva da quitação pelo servidor, o crédito de comissão já lançado no fechamento é liberado na carteira única e fica imediatamente disponível para saque, sem gerar novo crédito.
+
+Não misturar esses valores com os do Super Sena. O bloqueio e a cobrança permanecem próprios do Pix Prêmio.
