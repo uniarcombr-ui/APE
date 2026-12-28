@@ -5947,3 +5947,105 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   flex: 0 0 auto !important;
   min-height: 50px !important;
 }
+
+
+/* APE unified cashier product hub */
+.ape-cashier-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #123a68;
+  text-align: center;
+  padding: 8px 12px 14px;
+}
+.ape-cashier-brand strong {
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: .08em;
+  font-weight: 800;
+}
+.ape-cashier-brand span {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: .015em;
+}
+.cashier-product-selector {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 12px 0 24px;
+}
+.cashier-product-selector h1 {
+  margin: 4px 0 8px;
+  text-align: center;
+}
+.cashier-product-selector > p:not(.feature-label) {
+  margin: 0 auto 20px;
+  max-width: 520px;
+  text-align: center;
+  color: #526174;
+}
+.cashier-product-selector .feature-label {
+  text-align: center;
+}
+.cashier-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cashier-product-card {
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid #d5deea;
+  border-radius: 16px;
+  background: #fff;
+  color: #173b64;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 18px rgba(16, 43, 76, .06);
+}
+.cashier-product-card strong {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.cashier-product-card > span:not(.cashier-product-action) {
+  color: #526174;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cashier-product-card .cashier-product-action {
+  color: #1558a2;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.cashier-product-card:focus-visible,
+.cashier-product-toolbar button:focus-visible {
+  outline: 3px solid #76a9e8;
+  outline-offset: 3px;
+}
+.cashier-product-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 720px);
+  margin: 0 auto 14px;
+}
+.cashier-product-toolbar strong {
+  font-size: 18px;
+  color: #173b64;
+}
+@media (max-width: 560px) {
+  .cashier-product-grid {
+    grid-template-columns: 1fr;
+  }
+  .cashier-product-card {
+    min-height: 145px;
+  }
+}
