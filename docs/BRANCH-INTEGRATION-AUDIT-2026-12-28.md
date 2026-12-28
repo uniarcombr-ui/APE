@@ -82,7 +82,7 @@ Implementado na branch de integração, em commits separados:
 
 - Navegação APE inicial e comportamento de retorno à tela principal do APK.
 - Extensão aditiva do schema Prisma para carteira consolidada, lançamentos de comissão bloqueados por produto, períodos de fechamento e cobrança de repasse.
-- Cópia das migrations de fechamento/cobrança e isolamento por produto, mantendo as tabelas e modelos exclusivos de lojas/cupons/eventos já existentes nesta branch.
+- Cópia das migrations de fechamento/cobrança e isolamento por produto, mantendo as tabelas e modelos de lojas e cupons já existentes nesta branch.
 - Endpoint autenticado de carteira e solicitação de saque consolidado.
 - Histórico de fechamentos com filtro explícito por produto.
 - Módulos de cálculo do fechamento Super Sena, fechamento automático diário às 18h de Brasília e reconciliação de cobranças de repasse Mercado Pago.
