@@ -15,14 +15,6 @@ type IssueResponse = {
   error?: string;
 };
 
-type AndroidPrinterBridge = {
-  imprimirCupomJson?: (json: string, requestId: string) => void;
-};
-
-declare global {
-  interface Window { AndroidPrinter?: AndroidPrinterBridge; }
-}
-
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function makeIdempotencyKey() {
