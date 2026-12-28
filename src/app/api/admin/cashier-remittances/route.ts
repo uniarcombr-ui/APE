@@ -10,9 +10,14 @@ export async function GET(request: NextRequest) {
   if (!admin) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (admin.role !== "ADMIN" || admin.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
 
+  const productCode = request.nextUrl.searchParams.get("productCode") ?? "SUPER_SENA";
+  if (productCode !== "SUPER_SENA" && productCode !== "PIX_PREMIO") {
+    return NextResponse.json({ error: "Produto inválido." }, { status: 400, headers });
+  }
+
   try {
     const charges = await authPrisma.cashierRemittanceCharge.findMany({
-      where: { productCode: "SUPER_SENA", status: "PENDING" },
+      where: { productCode, status: "PENDING" },
       include: {
         settlement: {
           select: { id: true, settledAt: true, periodStartAt: true, cashSalesCents: true, commissionCents: true },
