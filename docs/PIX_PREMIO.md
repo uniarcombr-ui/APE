@@ -1,20 +1,20 @@
-# Especificação funcional — Pix Prêmio
+# Especificação funcional — Pix Premium
 
 **Status:** documento de trabalho atualizado com as decisões comerciais e operacionais informadas em 27/12/2026.  
-**Produto:** Pix Prêmio. **Mantenedora da plataforma:** APE — Assessoria de Promoção e Eventos.  
+**Produto:** Pix Premium. **Mantenedora da plataforma:** APE — Assessoria de Promoção e Eventos.  
 **Documento original preservado:** `docs/originais/MEU_VALE_PIX.md`.  
 **Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
-**Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
+**Escopo:** esta especificação substitui, no Pix Premium, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
 
-> Este documento registra regras funcionais e financeiras aprovadas. Para o Pix Prêmio, o provedor de entrada é o Mercado Pago (compra dos títulos) e o provedor de saída é o Asaas (transferência do prêmio ao ganhador). Não inverter esses fluxos nem presumir que um provedor substitui o outro.
+> Este documento registra regras funcionais e financeiras aprovadas. Para o Pix Premium, o provedor de entrada é o Mercado Pago (compra dos títulos) e o provedor de saída é o Asaas (transferência do prêmio ao ganhador). Não inverter esses fluxos nem presumir que um provedor substitui o outro.
 
 ## 1. Objetivo e natureza do produto
 
-- O Pix Prêmio é um produto da plataforma APE em que o participante adquire um **Título de Capitalização**, no valor fixo de **R$ 5,00**.
-- A denominação operacional e impressa é **Título de Capitalização**. Não utilizar “cupom” para nomear o título emitido ao participante.
+- O Pix Premium é um produto da plataforma APE em que o participante adquire um **Título de Capitalização**, no valor fixo de **R$ 5,00**.
+- A denominação operacional e impressa é **Título de Capitalização**. Não utilizar “cupom”, “bilhete” ou “comprovante” como nome do produto emitido ao participante: o documento é sempre um Título de Capitalização.
 - O título participa de um grupo global. Quando o grupo é completado e fechado, ocorre o sorteio do grupo.
 - O prêmio é em dinheiro e seu recebimento ocorre por Pix, iniciado pelo ganhador mediante leitura do QR Code do título e informação de sua chave Pix, conforme o fluxo de resgate já existente.
-- O modelo de participação econômica do Pix Prêmio possui três partes: **ganhador, plataforma e cambista**.
+- O modelo de participação econômica do Pix Premium possui três partes: **ganhador, plataforma e cambista**.
 - O documento original em `docs/originais/MEU_VALE_PIX.md` deve permanecer intacto. Este documento é a especificação de trabalho.
 
 ## 2. Participações e distribuição do valor
@@ -28,8 +28,8 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 | Cambista | 20% | R$ 1,00 |
 | **Total** | **100%** | **R$ 5,00** |
 
-- Os percentuais são próprios do Pix Prêmio.
-- Não aplicar ao Pix Prêmio a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
+- Os percentuais são próprios do Pix Premium.
+- Não aplicar ao Pix Premium a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
 - O valor de R$ 2,50 por título é destinado ao fundo de premiação. Como cada grupo completo tem 200 títulos e um único ganhador, o prêmio bruto do grupo completo corresponde a R$ 500,00 (50% de R$ 1.000,00).
 - O ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate do prêmio, conforme o prazo geral adotado na plataforma. Após esse prazo, se o prêmio não for resgatado, o crédito expirado fica destinado à plataforma APE.
 - Todos os cálculos monetários devem utilizar centavos inteiros.
@@ -37,8 +37,8 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 
 ## 3. Grupo global e sorteio
 
-- Existe **uma única fila global** de títulos do Pix Prêmio, alimentada por todas as lojas/cambistas habilitados.
-- Existe somente **um grupo global em formação por vez** para o Pix Prêmio.
+- Existe **uma única fila global** de títulos do Pix Premium, alimentada por todas as lojas/cambistas habilitados.
+- Existe somente **um grupo global em formação por vez** para o Pix Premium.
 - Cada grupo contém exatamente **200 títulos confirmados**, correspondentes a **200 números da sorte distintos**.
 - O valor de cada título é R$ 5,00; portanto, a meta de arrecadação bruta de vendas confirmadas por grupo é R$ 1.000,00.
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
@@ -81,7 +81,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 
 - A emissão definitiva acontece somente após a confirmação válida de uma das duas modalidades.
 - O documento emitido é um **Título de Capitalização**, não um cupom.
-- O título impresso seguirá o modelo visual fornecido em 27/12/2026: fundo preto, moldura fina arredondada, identificação do produto em destaque no topo como **PIX PRÊMIO** (não usar APE como nome principal do título), subtítulo **TÍTULO DE CAPITALIZAÇÃO**, linha com **Nº DO GRUPO** e **Nº DA SORTE**, QR Code do título em área central, instrução de consulta e identificação institucional no rodapé.
+- O título impresso seguirá o modelo visual fornecido em 27/12/2026: fundo preto, moldura fina arredondada, identificação do produto em destaque no topo como **PIX PREMIUM** (não usar APE como nome principal do título), subtítulo **TÍTULO DE CAPITALIZAÇÃO**, linha com **Nº DO GRUPO** e **Nº DA SORTE**, QR Code do título em área central, instrução de consulta e identificação institucional no rodapé.
 - O campo **Nº DO GRUPO** identifica o grupo global ao qual o título pertence; o campo **Nº DA SORTE** identifica a numeração individual do título.
 - O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável pelo produto. APE não substitui o nome comercial do produto no cabeçalho.
 - O QR Code impresso é o QR Code do título, para consulta/autenticação e acesso ao fluxo correspondente; não confundir com QR Code de cobrança Pix.
@@ -102,31 +102,31 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 
 ## 6. Fechamento de caixa, repasse do cambista e bloqueio do produto
 
-O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacional já especificado para o Super Sena, respeitando os percentuais próprios do Pix Prêmio. A referência de processo é a seção 9 de `docs/SUPER_SENA.md`.
+O processo de acerto do cambista no Pix Premium seguirá o mesmo fluxo operacional já especificado para o Super Sena, respeitando os percentuais próprios do Pix Premium. A referência de processo é a seção 9 de `docs/SUPER_SENA.md`.
 
 ### 6.1 Fechamento individual do cambista
 
 - O fechamento é individual por cambista/login. Não agrupar vendas, obrigações ou cobranças de cambistas diferentes. Cada ciclo de acerto considera as vendas do respectivo período de 24 horas encerrado às 18h, horário de Brasília (`America/Sao_Paulo`).
 - Reutilizar, quando tecnicamente compatível, a infraestrutura de fechamento existente (incluindo `CashierSettlement`), com apuração, prévia/revalidação, snapshot imutável, concorrência controlada e proteção contra duplicidade.
-- O fechamento deve apurar separadamente as vendas Pix e as vendas em dinheiro, além da distribuição econômica do Pix Prêmio.
+- O fechamento deve apurar separadamente as vendas Pix e as vendas em dinheiro, além da distribuição econômica do Pix Premium.
 - O valor recebido em espécie permanece no caixa do cambista até o fechamento e deve ser repassado integralmente conforme a cobrança de acerto.
 - A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro do período. Não descontar dela a participação de 20% do cambista nem qualquer outra parcela.
 - A participação do cambista (20%) é calculada separadamente sobre as vendas elegíveis confirmadas, de acordo com o snapshot de distribuição dos títulos. Não compensar esse crédito com a cobrança de dinheiro em espécie.
-- A participação de 20% do cambista é lançada automaticamente na **carteira digital única do cambista** no próprio fechamento diário às 18h, junto com a apuração e geração da cobrança de repasse, independentemente da quitação posterior da cobrança. O lançamento fica identificado como originário do Pix Prêmio e bloqueado para saque até a quitação integral do acerto deste produto. A carteira e o saque são compartilhados com os demais produtos APE; os fechamentos, cobranças, apurações e estados de bloqueio permanecem independentes por produto.
+- A participação de 20% do cambista é lançada automaticamente na **carteira digital única do cambista** no próprio fechamento diário às 18h, junto com a apuração e geração da cobrança de repasse, independentemente da quitação posterior da cobrança. O lançamento fica identificado como originário do Pix Premium e bloqueado para saque até a quitação integral do acerto deste produto. A carteira e o saque são compartilhados com os demais produtos APE; os fechamentos, cobranças, apurações e estados de bloqueio permanecem independentes por produto.
 
 ### 6.2 Momento e geração da cobrança
 
 - O fechamento automático do acerto do cambista ocorre a cada 24 horas, às **18h**, no horário de Brasília (`America/Sao_Paulo`, atualmente UTC−03:00), seguindo o mesmo mecanismo de fechamento, cobrança, bloqueio, quitação e desbloqueio do Super Sena.
-- O fechamento é processado a cada 24 horas, às **18h**, separadamente por cambista/login. Cada cambista possui seu próprio ciclo de 24 horas; não agrupar cambistas nem fechar por grupo de títulos. O grupo global do Pix Prêmio continua sendo fechado ao completar 200 títulos, independentemente do horário do acerto financeiro.
+- O fechamento é processado a cada 24 horas, às **18h**, separadamente por cambista/login. Cada cambista possui seu próprio ciclo de 24 horas; não agrupar cambistas nem fechar por grupo de títulos. O grupo global do Pix Premium continua sendo fechado ao completar 200 títulos, independentemente do horário do acerto financeiro.
 - Gerar uma cobrança Pix individual para cada cambista, correspondente ao valor bruto integral das vendas em dinheiro do período.
 - A cobrança deve conter valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
 - A execução deve ser resiliente a indisponibilidade, reinicialização e reprocessamento; não pode perder fechamentos nem criar cobranças duplicadas.
 
 ### 6.3 Bloqueio após fechamento e desbloqueio após acerto
 
-- Após a geração da cobrança de fechamento, bloquear novas emissões do Pix Prêmio para o login do cambista até a quitação integral do acerto.
+- Após a geração da cobrança de fechamento, bloquear novas emissões do Pix Premium para o login do cambista até a quitação integral do acerto.
 - O bloqueio é por produto e por login/cambista, não por maquininha física. Todas as sessões e maquininhas vinculadas ao mesmo login devem respeitá-lo.
-- A pendência do Pix Prêmio bloqueia somente o Pix Prêmio; não deve bloquear o Super Sena nem outros produtos que estejam regulares.
+- A pendência do Pix Premium bloqueia somente o Pix Premium; não deve bloquear o Super Sena nem outros produtos que estejam regulares.
 - O bloqueio deve ser aplicado no backend em toda operação de emissão. Desabilitar controles na interface não é suficiente.
 - O sorteio e a contemplação do grupo não dependem de o cambista já ter quitado seu acerto. A situação de pagamento do cambista não pode alterar, excluir, suspender ou invalidar títulos confirmados nem interferir na seleção do ganhador.
 - O estado de acerto de cada cambista é individual. O sistema deve manter a situação de cada fechamento/cobrança separada, inclusive quando houver vários cambistas com vendas no mesmo grupo.
@@ -134,7 +134,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ### 6.4 Quitação automática por Pix
 
 - Quando o cambista pagar a cobrança de acerto por Pix, o sistema reconhece a confirmação por webhook validado e/ou consulta confiável, com reconciliação.
-- Após a confirmação integral, marcar cobrança e fechamento como quitados, registrar a quitação e desbloquear automaticamente o Pix Prêmio para aquele login. A participação de 20% já terá sido creditada uma única vez no fechamento automático e não pode ser creditada novamente na quitação.
+- Após a confirmação integral, marcar cobrança e fechamento como quitados, registrar a quitação e desbloquear automaticamente o Pix Premium para aquele login. A participação de 20% já terá sido creditada uma única vez no fechamento automático e não pode ser creditada novamente na quitação.
 - A quitação, o crédito e o desbloqueio devem ser consistentes, transacionais e idempotentes.
 - Webhooks repetidos ou consultas concorrentes não podem duplicar quitação, crédito ou desbloqueio.
 - Se o provedor confirmar o pagamento e ocorrer falha interna, o sistema deve reconciliar e concluir o processamento sem exigir intervenção manual.
@@ -143,7 +143,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 - Quando o cambista fizer o acerto presencialmente em dinheiro, o Administrador Geral confirma o recebimento integral por um botão/ação no painel administrativo.
 - A ação deve identificar cambista e fechamento/cobrança, registrar o valor integral recebido, administrador responsável, data/hora e observação/referência opcional.
-- Depois da confirmação administrativa, o sistema executa automaticamente a quitação do fechamento e o desbloqueio do Pix Prêmio. A participação de 20% já terá sido creditada no fechamento automático e não pode ser creditada novamente.
+- Depois da confirmação administrativa, o sistema executa automaticamente a quitação do fechamento e o desbloqueio do Pix Premium. A participação de 20% já terá sido creditada no fechamento automático e não pode ser creditada novamente.
 - O botão serve para confirmar o recebimento presencial; não deve ser necessário executar manualmente etapas adicionais de crédito ou desbloqueio.
 - Não permitir baixa parcial. Divergência de valor deve permanecer pendente para tratamento administrativo, sem liberar o produto.
 - A confirmação manual e a confirmação por webhook devem convergir para a mesma rotina central de quitação.
@@ -179,9 +179,9 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ## 9. Identidade da plataforma e portfólio de produtos
 
 - A plataforma/mantenedora é **APE — Assessoria de Promoção e Eventos**.
-- Os produtos atualmente pertencentes à APE são **Pix Prêmio** e **Super Sena**.
+- Os produtos atualmente pertencentes à APE são **Pix Premium** e **Super Sena**.
 - APE é a identificação institucional da plataforma e deve aparecer no rodapé dos títulos/recibos; o cabeçalho de cada impressão identifica o produto correspondente.
-- Não apresentar APE como se fosse o nome do produto nem misturar as identidades comerciais de Pix Prêmio e Super Sena.
+- Não apresentar APE como se fosse o nome do produto nem misturar as identidades comerciais de Pix Premium e Super Sena.
 
 ## 10. Pontos técnicos ainda a detalhar — sem reabrir decisões aprovadas
 
@@ -194,7 +194,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 - Preço fixo por título: R$ 5,00.
 - Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
-- Uma única fila global do Pix Prêmio.
+- Uma única fila global do Pix Premium.
 - Um único grupo global em formação por vez.
 - 200 títulos confirmados e 200 números da sorte distintos por grupo, sem repetição, em sequência com zeros à esquerda.
 - Um único sorteio automático pelo servidor por grupo fechado, selecionando um dos 200 números e gerando um único ganhador.
@@ -205,21 +205,21 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Pix do participante só confirma por webhook validado/consulta confiável; dinheiro só confirma por ação manual do operador.
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
 - Prêmio em dinheiro, resgatável via Pix pela leitura do QR Code e informação da chave Pix.
-- Fechamento do acerto individual de cada cambista a cada 24 horas, às 18h; cobrança, bloqueio, quitação e desbloqueio seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
-- Provedor de recebimento das compras do Pix Prêmio: Mercado Pago. Provedor de transferência dos prêmios aos ganhadores: Asaas.
+- Fechamento do acerto individual de cada cambista a cada 24 horas, às 18h; cobrança, bloqueio, quitação e desbloqueio seguem o fluxo do Super Sena, com os percentuais próprios do Pix Premium.
+- Provedor de recebimento das compras do Pix Premium: Mercado Pago. Provedor de transferência dos prêmios aos ganhadores: Asaas.
 
 ## 12. Manutenção desta especificação
 
-- Este arquivo é a especificação de trabalho do Pix Prêmio.
+- Este arquivo é a especificação de trabalho do Pix Premium.
 - Novas decisões aprovadas devem ser incorporadas aqui, substituindo regras incompatíveis e registrando claramente o que permanece pendente.
 - O documento original `docs/originais/MEU_VALE_PIX.md` deve permanecer preservado e não deve ser editado.
-- A especificação do Super Sena é referência apenas para o processo operacional de fechamento/repasse/bloqueio/desbloqueio expressamente reutilizado aqui; suas regras comerciais não devem ser copiadas para o Pix Prêmio.
+- A especificação do Super Sena é referência apenas para o processo operacional de fechamento/repasse/bloqueio/desbloqueio expressamente reutilizado aqui; suas regras comerciais não devem ser copiadas para o Pix Premium.
 
 ## Interface administrativa compacta do cambista
 
-A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Prêmio e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
+A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Premium e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
 
-No bloco do Pix Prêmio, exibir somente:
+No bloco do Pix Premium, exibir somente:
 - total das vendas do fechamento;
 - comissão do cambista, identificada como bloqueada enquanto o repasse estiver pendente;
 - valor integral a repassar à plataforma;
@@ -227,4 +227,4 @@ No bloco do Pix Prêmio, exibir somente:
 
 A comissão exibida durante a pendência é informativa e não reduz o valor integral a repassar. Após a confirmação efetiva da quitação pelo servidor, o crédito de comissão já lançado no fechamento é liberado na carteira única e fica imediatamente disponível para saque, sem gerar novo crédito.
 
-Não misturar esses valores com os do Super Sena. O bloqueio e a cobrança permanecem próprios do Pix Prêmio.
+Não misturar esses valores com os do Super Sena. O bloqueio e a cobrança permanecem próprios do Pix Premium.

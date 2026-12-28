@@ -3,11 +3,11 @@
 **Status:** especificação de integração consolidada — implementação pendente de auditoria e autorização.  
 **Repositório oficial de trabalho:** uniarcombr-ui/APE  
 **Branch documental:** feature/super-sena  
-**Produtos:** Pix Prêmio e Super Sena
+**Produtos:** Pix Premium e Super Sena
 
 ## 1. Objetivo
 
-Integrar Pix Prêmio e Super Sena em uma única aplicação APE no servidor, mantendo os domínios, regras comerciais, dados operacionais, cálculos, filas/grupos, rodadas, prêmios e apurações próprios de cada produto. Os fechamentos, cobranças, obrigações e bloqueios são independentes por produto. Em contrapartida, cada cambista possui **uma única carteira digital consolidada e um único fluxo de saque**, que acumulam os créditos disponíveis de todos os produtos APE. Os lançamentos preservam a origem por produto para auditoria, sem criar carteiras ou saques separados.
+Integrar Pix Premium e Super Sena em uma única aplicação APE no servidor, mantendo os domínios, regras comerciais, dados operacionais, cálculos, filas/grupos, rodadas, prêmios e apurações próprios de cada produto. Os fechamentos, cobranças, obrigações e bloqueios são independentes por produto. Em contrapartida, cada cambista possui **uma única carteira digital consolidada e um único fluxo de saque**, que acumulam os créditos disponíveis de todos os produtos APE. Os lançamentos preservam a origem por produto para auditoria, sem criar carteiras ou saques separados.
 
 Os documentos funcionais que definem cada produto são:
 - docs/PIX_PREMIO.md
@@ -18,7 +18,7 @@ Em caso de conflito sobre regras próprias do produto, prevalece seu documento f
 ## 2. Maquininha/APK como acesso operacional único
 
 - A maquininha/APK é o acesso operacional único do cambista aos dois produtos.
-- A página principal do aplicativo apresenta Pix Prêmio e Super Sena, cada um com sua interface de operação/jogo.
+- A página principal do aplicativo apresenta Pix Premium e Super Sena, cada um com sua interface de operação/jogo.
 - O aplicativo contém menu do Cambista e, conforme perfil e permissões, menu de Administração.
 - O APK existente deve ser auditado e adaptado para os dois produtos, incluindo autenticação, emissão, consulta, impressão, resgate e menu financeiro pertinente.
 - As interfaces web também devem ser adaptadas à estrutura unificada.
@@ -30,7 +30,7 @@ Em caso de conflito sobre regras próprias do produto, prevalece seu documento f
 - O cambista possui uma única conta/login para os dois produtos.
 - O cambista pode autenticar-se em quantas maquininhas tiverem o aplicativo instalado.
 - A conta é vinculada ao usuário, não ao dispositivo. Todas as maquininhas autenticadas com o mesmo login refletem os mesmos movimentos, caixa, cobranças, carteira, comissão, bloqueios e disponibilidade para saque.
-- A antiga área de administrador da loja do Pix Prêmio deve ser enquadrada como área de cambista quando corresponder à função operacional. Não manter perfis ou áreas paralelas por produto para a mesma função.
+- A antiga área de administrador da loja do Pix Premium deve ser enquadrada como área de cambista quando corresponder à função operacional. Não manter perfis ou áreas paralelas por produto para a mesma função.
 - A padronização não concede privilégios automáticos: permissões contextuais por produto, função e escopo são validadas pelo servidor.
 - O Administrador Geral mantém controle global.
 
@@ -52,7 +52,7 @@ A interface e a carteira são comuns, mas cada movimento mantém produto de orig
 - O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às **18h**, no horário de Brasília (`America/Sao_Paulo`).
 - O fechamento não é por maquininha, loja, grupo ou rodada; cada cambista possui seu próprio ciclo de apuração.
 - O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
-- O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar 200 títulos; no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
+- O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Premium, grupos são sorteados ao completar 200 títulos; no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
 - O demonstrativo completo fica disponível ao cambista.
 - A comissão é lançada na carteira digital única do cambista no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível, identificado pela origem, mas bloqueado para saque enquanto a cobrança de repasse daquele produto estiver pendente. A quitação libera o crédito já lançado correspondente àquela cobrança; não gera novo crédito.
 - O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
@@ -63,7 +63,7 @@ A interface e a carteira são comuns, mas cada movimento mantém produto de orig
 - Quando o cambista paga a cobrança por Pix e o servidor recebe confirmação efetiva e validada, o sistema registra a quitação, libera na carteira única somente os créditos bloqueados vinculados àquela cobrança e desbloqueia as operações do produto correspondente. O saldo disponível passa a compor o total consolidado para saque, junto com valores liberados dos demais produtos.
 - A geração, exibição ou leitura do QR Code não confirma pagamento.
 - A atualização é vinculada ao login do cambista e reflete-se em todas as maquininhas.
-- O bloqueio é independente por produto. Pendência de Pix Prêmio não bloqueia automaticamente Super Sena, e vice-versa.
+- O bloqueio é independente por produto. Pendência de Pix Premium não bloqueia automaticamente Super Sena, e vice-versa.
 - A confirmação, quitação, liberação e desbloqueio devem ser transacionais, idempotentes e auditáveis.
 
 ## 7. Única intervenção manual do Administrador Geral
@@ -80,17 +80,22 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 
 ## 8. Provedores financeiros — responsabilidades por fluxo
 
-- **Pix Prêmio — entrada:** Mercado Pago. A compra do Título de Capitalização é paga via Pix pela API do Mercado Pago. O QR Code/cobrança é criado pelo backend; a emissão do título e sua entrada na fila global dependem da confirmação efetiva, validada e idempotente do pagamento pelo Mercado Pago.
-- **Pix Prêmio — saída:** Asaas. O ganhador lê o QR Code do título no celular, informa sua chave Pix e solicita o resgate. O backend valida a elegibilidade e realiza a transferência do prêmio pela API do Asaas. O resgate só é concluído após confirmação canônica da transferência.
-- **Super Sena:** preservar Mercado Pago para recebimentos e os provedores de saída conforme a especificação funcional própria do produto; não alterar os fluxos do Super Sena por causa desta decisão do Pix Prêmio.
+- **Pix Premium — entrada:** Mercado Pago. A compra do Título de Capitalização é paga via Pix pela API do Mercado Pago. O QR Code/cobrança é criado pelo backend; a emissão do título e sua entrada na fila global dependem da confirmação efetiva, validada e idempotente do pagamento pelo Mercado Pago.
+- **Pix Premium — saída:** Asaas. O ganhador lê o QR Code do título no celular, informa sua chave Pix e solicita o resgate. O backend valida a elegibilidade e realiza a transferência do prêmio pela API do Asaas. O resgate só é concluído após confirmação canônica da transferência.
+- **Super Sena:** preservar Mercado Pago para recebimentos e os provedores de saída conforme a especificação funcional própria do produto; não alterar os fluxos do Super Sena por causa desta decisão do Pix Premium.
 - Não inverter as responsabilidades: Mercado Pago recebe a compra do título; Asaas transfere o prêmio ao ganhador.
 - As integrações devem manter credenciais, referências externas, webhooks, reconciliação e registros separados por produto e finalidade. Não compartilhar cobrança de compra com transferência de prêmio.
 - Não ativar pagamentos ou transferências reais em produção, não alterar credenciais e não realizar deploy sem autorização operacional expressa.
 
-## 9. Fronteiras de domínio e dados
+## 9. Fronteiras de domínio, nomenclatura e dados
 
-- Pix Prêmio preserva sua fila global, grupo global, títulos, distribuição econômica e fluxo de premiação próprios. O grupo é sorteado automaticamente ao completar 200 títulos confirmados, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
-- Super Sena preserva bilhete único, numeração de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios. Seus sorteios ocorrem a cada 15 minutos, totalizando 96 por dia, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
+- A nomenclatura comercial oficial é **Pix Premium** (não “Meu Vale Pix” nem “Pix Prêmio”) e **Super Sena**.
+- Os dois produtos emitem **Títulos de Capitalização**. Não usar “cupom”, “bilhete”, “aposta” ou “comprovante” para nomear o documento entregue ao participante.
+- O Título de Capitalização do Pix Premium exibe **Nº DO GRUPO** e **Nº DA SORTE**. O Título de Capitalização do Super Sena exibe somente **Nº DA SORTE**, com seis algarismos.
+- APE — Assessoria de Promoção e Eventos é a mantenedora e aparece no rodapé, não como nome principal do produto.
+
+- Pix Premium preserva sua fila global, grupo global, Títulos de Capitalização, distribuição econômica e fluxo de premiação próprios. O grupo é sorteado automaticamente ao completar 200 títulos confirmados, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
+- Super Sena emite um Título de Capitalização por operação, com número da sorte de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios. Seus sorteios ocorrem a cada 15 minutos, totalizando 96 por dia, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
 - Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
 - Cada produto mantém seus próprios lançamentos de apuração, cobranças, obrigações e snapshots. Os créditos de comissão de todos os produtos são registrados em uma única carteira por cambista, com referência obrigatória ao produto e ao fechamento de origem. A carteira consolida os valores disponíveis e bloqueados; o saque é único e utiliza somente o saldo disponível total.
@@ -120,7 +125,7 @@ Antes de implementar:
 - As pendências e bloqueios são independentes por produto.
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
-- No Pix Prêmio, Mercado Pago é o provedor de recebimento das compras e Asaas é o provedor de transferência dos prêmios. No Super Sena, preservar os fluxos próprios definidos em seu documento funcional.
+- No Pix Premium, Mercado Pago é o provedor de recebimento das compras e Asaas é o provedor de transferência dos prêmios. No Super Sena, preservar os fluxos próprios definidos em seu documento funcional.
 - Código legado só é removido após auditoria de uso e preservação histórica.
 
 ## 12. Limites e autorização
@@ -140,7 +145,7 @@ A área administrativa do cambista deve ser simples, compacta e predominantement
 
 ### 13.2 Resumo separado por produto
 
-Exibir Pix Prêmio e Super Sena na mesma tela, cada um em seu próprio bloco compacto. Em cada bloco mostrar apenas informações diretas:
+Exibir Pix Premium e Super Sena na mesma tela, cada um em seu próprio bloco compacto. Em cada bloco mostrar apenas informações diretas:
 - valor total das vendas do fechamento;
 - comissão do cambista, com indicação clara de disponível ou bloqueada;
 - valor integral que deve ser repassado à plataforma;
