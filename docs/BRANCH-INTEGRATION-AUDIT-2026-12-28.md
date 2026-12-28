@@ -91,13 +91,14 @@ Implementado na branch de integração, em commits separados:
 - Worker interno protegido por segredo próprio `CASHIER_SETTLEMENT_SECRET`.
 - Interfaces de carteira, histórico de fechamentos e cobranças Pix conectadas ao Menu do Cambista.
 - Painel do Administrador Geral para acompanhar repasses pendentes e confirmar recebimento presencial integral, sem baixa parcial.
+- Painel administrativo do Super Sena para consultar rodadas, fechar apostas, sortear resultados e configurar os multiplicadores de premiação.
 - Testes unitários para cálculo de fechamento, quitação de repasse, histórico por produto e autenticação do worker.
 
 Ainda pendente:
 
 - Executar `prisma validate`, geração do client, typecheck, lint e suíte Vitest em ambiente de CI.
 - Revisar e executar os testes de concorrência com PostgreSQL.
-- Integrar a gestão administrativa completa de rodadas, regras e prêmios Super Sena à interface do Administrador Geral.
+- Integrar à administração a consulta e o fluxo completo de resgate/transferência de prêmios ao ganhador via Pix, respeitando as regras de taxa e a solicitação pelo QR Code do Título.
 - Integrar e auditar a ponte de impressão web/APK; o APK APE já expõe `imprimirSuperSenaReciboJson`, e o recibo web já usa esse evento nativo, mas o ciclo completo de impressão ainda precisa de teste físico.
 - Implementar a apuração própria do Pix Prêmio no financeiro do cambista, sem reutilizar a apuração Super Sena.
 - Conectar a situação Liberado/Bloqueado dos produtos na tela principal da maquininha.
