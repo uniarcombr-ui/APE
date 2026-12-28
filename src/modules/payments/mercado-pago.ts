@@ -138,7 +138,7 @@ export async function getVerifiedPixOrder(orderId: string): Promise<VerifiedPixO
  */
 export function syntheticPayerEmail(playerId: string): string {
   const digest = createHash("sha256").update(playerId).digest("hex").slice(0, 20);
-  const domain = (process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN || "superquina.com")
+  const domain = (process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN || "")
     .trim()
     .toLowerCase();
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) {
@@ -202,7 +202,7 @@ export async function createPixOrder(input: {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
-      external_reference: `superquina_purchase_${input.purchaseId}`,
+      external_reference: `super_sena_purchase_${input.purchaseId}`,
       payer: { email: syntheticPayerEmail(input.playerId) },
       transactions: {
         payments: [{
@@ -260,7 +260,7 @@ export async function createCashierRemittancePixOrder(input: {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
-      external_reference: `superquina_cashier_remittance_${input.settlementId}`,
+      external_reference: `super_sena_cashier_remittance_${input.settlementId}`,
       payer: { email: syntheticPayerEmail(input.cashierId) },
       transactions: {
         payments: [{
