@@ -45,6 +45,7 @@ export function CashierWallet() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [now, setNow] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -60,7 +61,16 @@ export function CashierWallet() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => { void load(); }, 0);
+    const clockStart = window.setTimeout(() => setNow(Date.now()), 0);
+    const clock = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearTimeout(clockStart);
+      window.clearInterval(clock);
+    };
+  }, [load]);
 
   async function requestWithdrawal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,7 +130,7 @@ export function CashierWallet() {
       {wallet?.commissionEntries.length === 0 && <p>Nenhum crédito de comissão registrado.</p>}
       {wallet?.commissionEntries.map((entry) => <article className="cashier-settlement-history-item" key={entry.id}>
         <strong>{money(entry.amountCents)} · {entry.productCode === "SUPER_SENA" ? "Super Sena" : entry.productCode ?? "Produto APE"}</strong>
-        <p>{entry.availableAt && new Date(entry.availableAt).getTime() > Date.now() ? "Bloqueada — aguardando quitação do repasse" : "Disponível para saque"}</p>
+        <p>{entry.availableAt && new Date(entry.availableAt).getTime() > now ? "Bloqueada — aguardando quitação do repasse" : "Disponível para saque"}</p>
         <small>{new Date(entry.createdAt).toLocaleString("pt-BR")}</small>
       </article>)}
       <h3>Histórico de saques</h3>
