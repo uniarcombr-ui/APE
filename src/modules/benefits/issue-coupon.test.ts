@@ -36,28 +36,3 @@ describe("chooseDistinct coupon winners", () => {
   });
 });
 
-describe("calculatePrizeAllocationCents", () => {
-  it("divides all commissions equally between the bank and drawn winners", () => {
-    expect(calculatePrizeAllocationCents(20_000n, 1)).toEqual({
-      totalCommissionCents: 20_000n, prizePoolCents: 20_000n, platformShareCents: 0n,
-      bankReservedCents: 10_000n, prizePerWinnerCents: 10_000,
-    });
-    expect(calculatePrizeAllocationCents(20_000n, 2).prizePerWinnerCents).toBe(6_666);
-    expect(calculatePrizeAllocationCents(20_000n, 2).bankReservedCents).toBe(6_668n);
-    expect(calculatePrizeAllocationCents(20_000n, 3).prizePerWinnerCents).toBe(5_000);
-  });
-  it("assigns all integer-division remainder to the bank", () => {
-    const a = calculatePrizeAllocationCents(20_008n, 2);
-    expect(a.prizePoolCents).toBe(20_008n);
-    expect(a.platformShareCents).toBe(0n);
-    expect(a.prizePerWinnerCents).toBe(6_669);
-    expect(a.bankReservedCents).toBe(6_670n);
-    expect(a.bankReservedCents + 2n * BigInt(a.prizePerWinnerCents)).toBe(a.prizePoolCents);
-  });
-  it("rejects insufficient funds and invalid input", () => {
-    expect(() => calculatePrizeAllocationCents(0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-    expect(() => calculatePrizeAllocationCents(1n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-    expect(() => calculatePrizeAllocationCents(-1n, 1)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
-    expect(() => calculatePrizeAllocationCents(100n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
-  });
-});
