@@ -53,6 +53,16 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       setProduct(nextScreen === "product" ? state?.product ?? null : null);
       setPaymentMethod(null);
       setCashierSection(null);
+
+      // Keep the cashier at the operational home screen. Pressing Android Back
+      // from home must not fall through to the login page or leave the APK area.
+      if (nextScreen === "home") {
+        window.history.pushState(
+          { apeCashierScreen: "home" },
+          "",
+          window.location.href,
+        );
+      }
     };
 
     window.addEventListener("popstate", restoreScreen);
