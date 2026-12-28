@@ -6,6 +6,8 @@ import { AdminCouponMonitor } from "@/components/admin/admin-coupon-monitor";
 import { AdminCashierRemittances } from "@/components/admin/admin-cashier-remittances";
 import { AdminRoundManager } from "@/components/admin/admin-round-manager";
 import { AdminPrizeRules } from "@/components/admin/admin-prize-rules";
+import { AdminPrizePayout } from "@/components/admin/admin-prize-payout";
+import { AdminUnpaidPrizeDashboard } from "@/components/admin/admin-unpaid-prize-dashboard";
 import { requireRole } from "@/lib/auth/require-role";
 import { authPrisma } from "@/lib/auth/session";
 
@@ -46,6 +48,17 @@ export default async function AdminPage() {
             </summary>
             <div className="admin-accordion-content">
               <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Super Sena · Prêmios pendentes</span>
+              <span className="admin-accordion-description">Conferir prêmios, solicitações Pix e registrar pagamentos confirmados.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminPrizePayout />
+              <AdminUnpaidPrizeDashboard />
             </div>
           </details>
 
