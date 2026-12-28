@@ -22,7 +22,8 @@ type Settlement = {
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
-export function CashierSettlementHistory() {
+export function CashierSettlementHistory({ productCode = "SUPER_SENA" }: { productCode?: "PIX_PREMIO" | "SUPER_SENA" }) {
+  const productLabel = productCode === "PIX_PREMIO" ? "Pix Prêmio" : "Super Sena";
   const [items, setItems] = useState<Settlement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -33,7 +34,7 @@ export function CashierSettlementHistory() {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/api/cashier/settlements?page=" + page, { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/cashier/settlements?productCode=" + productCode + "&page=" + page, { cache: "no-store", signal: controller.signal });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "Não foi possível carregar o histórico.");
         if (!controller.signal.aborted) { setItems(body.settlements as Settlement[]); setTotalPages(body.pagination.totalPages); }
@@ -44,12 +45,12 @@ export function CashierSettlementHistory() {
       }
     })();
     return () => controller.abort();
-  }, [page]);
+  }, [page, productCode]);
 
   return <details className="player-collapsible-section cashier-settlement-history">
     <summary>
       <span className="player-collapsible-label">Financeiro</span>
-      <span className="player-collapsible-title">Histórico de acertos</span>
+      <span className="player-collapsible-title">Histórico de acertos — {productLabel}</span>
     </summary>
     <section className="cashier-compact-summary" aria-label="Histórico de acertos do cambista">
       {loading && <p>Carregando histórico…</p>}
@@ -62,9 +63,9 @@ export function CashierSettlementHistory() {
           <article className="cashier-summary-tile"><span>Vendas em Pix</span><strong>{money(item.pixSalesCents)}</strong></article>
           <article className="cashier-summary-tile"><span>Total vendido</span><strong>{money(item.totalSalesCents)}</strong></article>
           <article className="cashier-summary-tile"><span>Comissão</span><strong>{money(item.commissionCents)}</strong></article>
-          <article className="cashier-summary-tile"><span>Prêmios pagos em dinheiro ({item.cashPrizePayoutCount})</span><strong>{money(item.cashPrizePayoutCents)}</strong></article>
+          {productCode === "SUPER_SENA" && <article className="cashier-summary-tile"><span>Prêmios pagos em dinheiro ({item.cashPrizePayoutCount})</span><strong>{money(item.cashPrizePayoutCents)}</strong></article>}
           <article className="cashier-summary-tile"><span>Dinheiro em vendas levado ao próximo período ({item.pendingCashSalesCount})</span><strong>{money(item.pendingCashSalesCents)}</strong></article>
-          <article className="cashier-summary-tile"><span>Vendas · jogos</span><strong>{item.salesCount} · {item.gamesCount}</strong></article>
+          <article className="cashier-summary-tile"><span>{productCode === "PIX_PREMIO" ? "Títulos vendidos" : "Vendas · jogos"}</span><strong>{productCode === "PIX_PREMIO" ? item.salesCount : item.salesCount + " · " + item.gamesCount}</strong></article>
         </div>
         <p><strong>Resultado do acerto:</strong> {item.cashierOwesPlatformCents > 0
           ? "Você repassou à plataforma " + money(item.cashierOwesPlatformCents) + "."
