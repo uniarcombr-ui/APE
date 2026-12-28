@@ -6116,3 +6116,35 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   opacity: .5;
   cursor: not-allowed;
 }
+
+
+.admin-unpaid-prize-dashboard,
+.admin-prize-review-tools {
+  display: grid;
+  gap: 12px;
+}
+.admin-prize-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.admin-prize-summary-metric {
+  padding: 12px;
+  border: 1px solid #dbe3f0;
+  border-radius: 10px;
+  background: #fff;
+}
+.admin-prize-summary-metric strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 20px;
+}
+.admin-prize-review-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #dbe3f0;
+  border-radius: 10px;
+  background: #fff;
+}
