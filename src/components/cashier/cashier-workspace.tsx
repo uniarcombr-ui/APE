@@ -72,6 +72,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
                 : <CashierCouponLookup onHome={() => setPixScreen("sale")} />}
               <section className="cashier-info-card" aria-label="Carteira compartilhada do cambista">
                 <CashierWallet />
+                <CashierSettlementHistory productCode="PIX_PREMIO" />
               </section>
             </>
           ) : (
@@ -88,7 +89,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
                 </details>
                 <CashierWallet />
                 <CashierSalesSummary />
-                <CashierSettlementHistory />
+                <CashierSettlementHistory productCode="SUPER_SENA" />
               </section>
             </>
           )}
