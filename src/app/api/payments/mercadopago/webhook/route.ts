@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
 
     const payment = await authPrisma.payment.findFirst({
       where: { provider: "MERCADO_PAGO", providerPaymentId: resourceId },
-      select: { id: true, purchaseId: true, amountCents: true, purchase: { select: { totalCents: true } } },
+      select: { id: true, purchaseId: true, amountCents: true, purchase: { select: { totalCents: true, productCode: true } } },
     });
     if (!payment) {
       // The provider may notify before the checkout request persisted its order ID.
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       return response({ error: "Payment mapping not found yet." }, 503);
     }
 
-    const expectedReference = "super_sena_purchase_" + payment.purchaseId;
+    const expectedReference = (payment.purchase.productCode === "PIX_PREMIO" ? "pix_premio_purchase_" : "super_sena_purchase_") + payment.purchaseId;
     const { providerStatus, normalizedStatus, approved } = classifyPixOrderStatus(order);
     const methodMismatch = (order.paymentMethodId !== null && order.paymentMethodId.toLowerCase() !== "pix")
       || (order.paymentMethodType !== null && order.paymentMethodType.toLowerCase() !== "bank_transfer");
