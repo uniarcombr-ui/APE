@@ -6,18 +6,7 @@
 **Especificações funcionais:** `docs/PIX_PREMIO.md` e `docs/SUPER_SENA.md`  
 **Status:** auditoria estática inicial; implementação e testes ainda pendentes.
 
-## 1. Escopo documental e exclusão do módulo de eventos
-
-A base limpa recebeu somente os três documentos necessários aos produtos Pix Prêmio e Super Sena:
-- `docs/INTEGRACAO_PRODUTOS_APE.md`
-- `docs/PIX_PREMIO.md`
-- `docs/SUPER_SENA.md`
-
-O documento `docs/EVENTS_PRIZES_INDEPENDENT_QUEUES_DESIGN.md` (529 linhas), encontrado na branch histórica `feature/meu-vale-pix-desenvolvimento`, não foi importado. Ele especificava uma plataforma independente de eventos, com Event/Prize/Queue/Group, operadores, autenticação, banco, pagamentos e regras próprias. Nenhuma dessas entidades ou regras deve ser incorporada à nova base.
-
-A expressão institucional **APE — Assessoria de Promoção e Eventos** permanece porque é o nome da mantenedora. Termos técnicos genéricos como `AuditEvent` e “eventos financeiros” também não representam o módulo de eventos e não devem ser removidos indiscriminadamente.
-
-## 2. Inventário estrutural observado
+## 1. Inventário estrutural observado
 
 A árvore da base limpa contém 252 arquivos. Não foram encontrados diretórios, rotas, componentes ou módulos com o domínio de eventos independente.
 
@@ -30,7 +19,7 @@ Estrutura relevante existente:
 
 Não foram encontrados serviços, rotas ou telas de produto Super Sena completos na árvore atual. Há modelos e migrations numéricas no Prisma, mas isso não comprova a existência do fluxo funcional de venda, alocação, sorteio, apuração e resgate.
 
-## 3. Divergências críticas — Pix Prêmio
+## 2. Divergências críticas — Pix Prêmio
 
 ### 3.1 Emissão e pagamento
 A especificação exige título de R$ 5,00, com emissão somente após confirmação efetiva de Pix pelo Mercado Pago ou confirmação explícita de dinheiro em espécie pelo cambista.
@@ -52,7 +41,7 @@ O código atual cria `StoreBilling` por loja, a partir de `platformFeeCents`, e 
 ### 3.6 Provedores
 O cliente Asaas existe e contém operações de cobrança estática e transferência. O webhook Asaas de entrada encontrado confirma `StoreBilling`, não compras de títulos Pix Prêmio. O fluxo de compra pelo Mercado Pago está ausente na base auditada. A transferência de prêmio via Asaas existe em serviço, mas está acoplada a modalidades antigas de resgate e precisa ser reduzida/alinhada à regra atual.
 
-## 4. Divergências críticas — Super Sena
+## 3. Divergências críticas — Super Sena
 
 - O Prisma contém `Round`, `NumericPurchaseIntent`, `PurchaseParticipation` e `NumericParticipationLine`, além de migrations de jogo numérico.
 - A árvore atual não contém rotas ou serviços dedicados para venda de título Super Sena, alocação de rodada, sorteio de 15 em 15 minutos, apuração das cinco categorias ou pagamento do prêmio.
@@ -60,7 +49,7 @@ O cliente Asaas existe e contém operações de cobrança estática e transferê
 - A migration de remoção da categoria Unidade registra defaults antigos de multiplicadores (20×, 200×, 2.000×, 20.000×, 200.000×), enquanto a especificação atual define 10×, 100×, 1.000×, 10.000× e 100.000×. O snapshot de regra e os defaults precisam ser auditados antes de qualquer emissão.
 - Não foi encontrado cliente Mercado Pago para o fluxo de recebimento do Super Sena.
 
-## 5. Divergências da integração comum
+## 4. Divergências da integração comum
 
 A especificação exige:
 - Um único login de cambista para os dois produtos e várias maquininhas.
@@ -71,14 +60,14 @@ A especificação exige:
 
 A base possui usuários CASHIER vinculados a Store, `LedgerEntry`, `CashierCommission`, `CashierSettlement` e `Withdrawal`, mas o modelo atual de comissão está ligado a Purchase e o modelo de fechamento não identifica explicitamente o produto de origem. A existência desses modelos não comprova que a carteira compartilhada e os dois fluxos de produto estejam integrados.
 
-## 6. Interface e APK
+## 5. Interface e APK
 
 - A interface web atual do cambista está centrada em emissão e consulta de cupons.
 - A página `/player` redireciona para `/login`; não há área online Super Sena implementada nessa base.
 - O APK inicia no login exclusivo CASHIER e permite navegação operacional restrita ao fluxo de cupons. Não apresenta a tela inicial com os dois produtos descrita na especificação.
 - A identidade e URLs do APK ainda usam Meu Vale Pix; devem ser alinhadas à marca APE e ao produto Pix Prêmio sem quebrar a ponte Bluetooth já existente.
 
-## 7. Sequência de implementação recomendada
+## 6. Sequência de implementação recomendada
 
 1. Congelar e registrar snapshots/histórico do estado atual; não remover migrations aplicadas nem apagar dados históricos.
 2. Alinhar nomenclatura, documentação técnica e fronteiras de domínio.
@@ -89,7 +78,7 @@ A base possui usuários CASHIER vinculados a Store, `LedgerEntry`, `CashierCommi
 7. Unificar a navegação web e a tela inicial do APK para Pix Prêmio e Super Sena, preservando impressão Bluetooth.
 8. Criar testes unitários, de rota, concorrência, integração PostgreSQL, webhooks e reconciliação; validar Prisma, TypeScript, lint e build.
 
-## 8. Restrições operacionais
+## 7. Restrições operacionais
 
 Esta auditoria foi feita por leitura estática dos arquivos e da árvore Git. Não foram executados testes locais, migrations, deploy, alterações em banco, pagamentos reais ou geração de APK. Nenhuma dessas operações deve ocorrer sem autorização expressa.
 
