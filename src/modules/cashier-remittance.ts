@@ -107,7 +107,7 @@ export async function reconcileCashierRemittanceFromProvider(
   const status = classifyPixOrderStatus(canonical);
   if (
     canonical.orderId !== charge.providerOrderId ||
-    canonical.externalReference !== `superquina_cashier_remittance_${charge.settlementId}` ||
+    canonical.externalReference !== `ape_super_sena_cashier_remittance_${charge.settlementId}` ||
     canonical.currency !== "BRL" ||
     canonical.amountCents !== charge.amountCents ||
     canonical.paymentMethodId?.toLowerCase() !== "pix" ||
