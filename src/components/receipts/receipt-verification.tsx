@@ -154,7 +154,7 @@ export function ReceiptVerification({ receiptCode }: { receiptCode: string }) {
 
   const rounds = data.valid ? data.rounds ?? [] : [];
   const physicalReceipt = Boolean(data.physicalReceiptEligible);
-  const hasAvailablePrize = physicalReceipt && rounds.some((round) => round.numbers.some((number) => number.resultStatus === "PREMIADA" && !number.prizePaid));
+  const hasAvailablePrize = rounds.some((round) => round.numbers.some((number) => number.resultStatus === "PREMIADA" && !number.prizePaid));
   const hasPaidPrize = rounds.some((round) => round.numbers.some((number) => number.prizePaid));
   const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
   return (
