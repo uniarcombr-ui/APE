@@ -1,56 +1,54 @@
-# Arquitetura — Meu Vale Pix: Plataforma de Benefícios
+# Arquitetura — APE
 
-## Regra vigente do produto
+## Produtos e fronteiras de domínio
 
-As regras desta seção são as regras atuais e prevalecem sobre qualquer documentação, tela ou código legado que as contradiga. Quando o usuário definir uma nova regra, atualizar este documento e implementar a nova regra; não reutilizar regras antigas como padrão.
+A aplicação APE integra exclusivamente dois produtos:
 
-### Resgate do prêmio pelo ganhador
-- Quando o cupom for premiado e estiver dentro do prazo de 30 dias, o ganhador realiza o resgate pelo próprio celular.
-- O ganhador informa sua chave Pix e o tipo correspondente na página pública do cupom.
-- O prêmio é transferido via Pix para a chave informada pelo ganhador, em qualquer lugar.
-- O ganhador não precisa ir à loja, falar com atendente, usar maquininha ou apresentar QR Code na loja.
-- A maquininha não participa do pagamento do prêmio ao ganhador. A página pública permite consultar o resultado e iniciar o pedido de Pix pelo próprio ganhador.
+1. **Pix Prêmio** — fila e grupo globais próprios, Títulos de Capitalização, preço, distribuição econômica, pagamentos e resgate conforme `docs/PIX_PREMIO.md`.
+2. **Super Sena** — títulos numéricos de seis algarismos, rodadas a cada 15 minutos, cinco categorias premiadas, multiplicadores e fluxo financeiro conforme `docs/SUPER_SENA.md`.
 
-### Prêmio abandonado após 30 dias
-- Se o ganhador não solicitar o prêmio dentro de 30 dias após o sorteio, o prêmio fica disponível para saque pelo administrador da loja de origem.
-- O administrador da loja visualiza os prêmios liberados na área administrativa da própria loja e solicita o Pix para a chave Pix da loja, previamente validada.
-- O saque é feito pelo painel web da loja; não usa maquininha, leitura de QR Code ou apresentação do cupom pelo administrador.
-- A associação interna do prêmio ao cupom de origem pode ser mantida para auditoria, idempotência e prevenção de pagamento duplicado, mas o cupom/QR Code não é exigido do administrador para sacar.
-- O pagamento só é considerado concluído após confirmação confiável do provedor Pix. Tentativas ambíguas permanecem em conciliação e não liberam novo pagamento.
+Os produtos compartilham a aplicação, identidade do cambista, autenticação, carteira digital consolidada, fluxo de saque e componentes operacionais comuns descritos em `docs/INTEGRACAO_PRODUTOS_APE.md`. Não compartilham fila, grupo, rodada, apuração, percentual econômico, cobrança ou estado de bloqueio.
 
-### Separação dos fluxos
-- O Pix do ganhador e o saque do prêmio abandonado pela loja são operações distintas.
-- O primeiro usa a chave Pix informada pelo ganhador; o segundo usa a chave Pix validada da loja de origem.
-- Cada prêmio só pode ser pago uma vez. Manter trilha de auditoria, idempotência e conciliação com o provedor.
+## Identidade e operação
 
-## Produto e áreas
+- Mantenedora: **APE — Assessoria de Promoção e Eventos**.
+- Produtos comerciais: **Pix Prêmio** e **Super Sena**.
+- O cambista possui uma única conta/login para operar os dois produtos em várias maquininhas.
+- O Administrador Geral mantém controle global.
+- O participante consulta o Título de Capitalização e utiliza os fluxos públicos autorizados pelo produto.
+- O APK Android utiliza a aplicação web e a ponte de impressão Bluetooth existente.
 
-A aplicação é uma plataforma de cupons promocionais com QR Code.
+## Financeiro compartilhado
 
-| Área | Perfil | Responsabilidade |
-|---|---|---|
-| Administrador Geral | ADMIN | Gestão global das lojas, modalidades, comissões, regras de lotes e indicadores |
-| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja e saque dos prêmios abandonados |
-| Maquininha | CASHIER | Emissão, impressão e consulta operacional de cupons; não paga prêmio ao ganhador |
-| Consumidor | Público | Consulta do cupom e solicitação do próprio prêmio via Pix |
+- Uma carteira digital consolidada por cambista e um único fluxo de saque.
+- Cada lançamento de comissão deve preservar produto, fechamento e cobrança de origem.
+- Fechamentos, cobranças, apurações e bloqueios permanecem separados por produto.
+- Fechamento individual por cambista/login às 18h, horário `America/Sao_Paulo`.
+- A quitação integral confirmada libera somente os créditos e o produto vinculados à cobrança correspondente.
+- Pagamento presencial exige confirmação administrativa auditável; não há baixa parcial.
+- Pix Prêmio: Mercado Pago para entrada das compras e Asaas para transferência dos prêmios.
+- Super Sena: preservar os provedores e fluxos definidos em sua especificação funcional.
 
 ## Estrutura técnica
 
 - `src/app`: páginas e rotas HTTP.
-- `src/components/admin`: administração geral.
-- `src/components/store`: administração da loja.
-- `src/components/cashier`: interface operacional.
-- `src/modules/benefits`: emissão, filas, lotes, apuração e regras.
-- `src/modules/payments`: cobranças e transferências Pix.
-- `android-app`: APK Kotlin nativo.
+- `src/components`: interfaces públicas, administrativas, de cambista e participante.
+- `src/modules`: serviços de domínio e integrações financeiras.
+- `android-app`: APK Kotlin nativo, WebView e impressão Bluetooth.
 - `prisma/schema.prisma`: modelo PostgreSQL.
-- `prisma/migrations`: histórico de alterações.
+- `prisma/migrations`: histórico de evolução do banco.
+- `scripts`: processos internos e agendadores.
 
-## Operação e pagamentos
+## Exclusões explícitas
 
-A plataforma é responsável por executar e conciliar os pagamentos Pix. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos financeiros independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
+Não faz parte desta plataforma um módulo independente de eventos, com cadastro de eventos/prêmios, operadores vinculados a eventos, filas por prêmio, grupos independentes, banco ou autenticação separados. Não criar modelos, rotas, telas, migrations ou jobs para esse domínio.
 
-## Manutenção e limites
+O nome institucional “Assessoria de Promoção e Eventos” e os registros técnicos genéricos de auditoria não representam esse módulo e permanecem válidos.
 
-- Código, telas e documentos legados que contrariem a seção “Regra vigente do produto” devem ser atualizados; não são fonte de regra.
-- Não executar deploy, alterações de infraestrutura, migrações em produção, transferências Pix reais ou geração de APK sem autorização expressa.
+## Regras de manutenção
+
+- As especificações em `docs/` são a referência normativa para implementação.
+- Código legado divergente deve ser adaptado após análise de consumidores, compatibilidade e preservação histórica.
+- Não remover migrations ou registros históricos sem plano explícito.
+- Não executar deploy, alterações de infraestrutura, migrations em produção, transferências reais ou geração de APK sem autorização expressa.
+- A auditoria inicial está registrada em `docs/AUDITORIA_BASE_LIMPA_VS_ESPECIFICACAO.md`.
