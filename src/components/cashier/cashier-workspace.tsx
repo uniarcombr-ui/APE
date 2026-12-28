@@ -8,7 +8,6 @@ import { CashierSaleForm } from "@/components/cashier/cashier-sale-form";
 import { CashierRemittances } from "@/components/cashier/cashier-remittances";
 
 type Product = "SUPER SENA" | "PIX PRÊMIO";
-type PaymentMethod = "PIX" | "DINHEIRO";
 type Screen = "home" | "product" | "cashier-menu";
 
 const buttonStyle: CSSProperties = {
@@ -41,7 +40,6 @@ const backButtonStyle: CSSProperties = {
 export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
   const [screen, setScreen] = useState<Screen>("home");
   const [product, setProduct] = useState<Product | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [cashierSection, setCashierSection] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,7 +53,6 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       const nextScreen = state?.apeCashierScreen ?? "home";
       setScreen(nextScreen);
       setProduct(nextScreen === "product" ? state?.product ?? null : null);
-      setPaymentMethod(null);
       setCashierSection(null);
 
       // Keep the cashier at the operational home screen. Pressing Android Back
@@ -82,7 +79,6 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       );
     }
     setProduct(nextProduct);
-    setPaymentMethod(null);
     setScreen("product");
   };
 
