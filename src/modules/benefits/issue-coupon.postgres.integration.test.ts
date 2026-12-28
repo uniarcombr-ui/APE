@@ -167,7 +167,9 @@ suite("PostgreSQL global coupon draw queue", () => {
       results.push(...wave);
     }
 
-    const drawn = results[0]!;
+    const drawnResults = results.filter((result) => result.batch?.status === "DRAWN");
+    expect(drawnResults).toHaveLength(1);
+    const drawn = drawnResults[0]!;
     expect(drawn.batch?.status).toBe("DRAWN");
     expect(drawn.batch?.batchSize).toBe(200);
     expect(drawn.batch?.winnersPerBatch).toBe(1);
