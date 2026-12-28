@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <application
         android:allowBackup="false"
-        android:label="MEU VALE PIX"
+        android:label="APE — Cambista"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false"
