@@ -126,7 +126,7 @@ export async function confirmPixPayment(
           const ruleSnapshot = intent.ruleSnapshot as Prisma.InputJsonValue;
           const allocationValues = [allocation.tensCents, allocation.hundredsCents, allocation.milharCents, allocation.quinaCents, allocation.senaCents];
           const stakeCents = allocationValues.reduce((sum, value) => sum + value, 0);
-          if (numbers.length !== 1 || numbers.some((number) => typeof number !== "string" || !/^\\d{6}$/.test(number)) ||
+          if (numbers.length !== 1 || numbers.some((number) => typeof number !== "string" || !/^\d{6}$/.test(number)) ||
               allocationValues.some((value) => !Number.isSafeInteger(value) || value < 0) || stakeCents !== 500) {
             throw new Error("Persisted numeric purchase intent is invalid");
           }
