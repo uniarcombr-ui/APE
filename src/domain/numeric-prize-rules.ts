@@ -3,10 +3,11 @@ export const NUMERIC_PRIZE_CATEGORIES = ["tens", "hundreds", "milhar", "quina", 
 export type NumericPrizeCategory = (typeof NUMERIC_PRIZE_CATEGORIES)[number];
 export type NumericPrizeMultipliers = Record<NumericPrizeCategory, number>;
 
-export const NUMERIC_PRIZE_RULE_VERSION = "numeric-six-digit-five-prizes-v3";
+export const NUMERIC_PRIZE_RULE_VERSION = "numeric-six-digit-five-prizes-v4";
+export const LEGACY_NUMERIC_PRIZE_RULE_VERSION = "numeric-six-digit-five-prizes-v3";
 
 export const DEFAULT_NUMERIC_PRIZE_MULTIPLIERS: NumericPrizeMultipliers = {
-  tens: 20, hundreds: 200, milhar: 2_000, quina: 20_000, sena: 200_000,
+  tens: 10, hundreds: 100, milhar: 1_000, quina: 10_000, sena: 100_000,
 };
 
 export const APPROVED_NUMERIC_PRIZE_MULTIPLIERS = DEFAULT_NUMERIC_PRIZE_MULTIPLIERS;
@@ -28,7 +29,7 @@ export function createNumericPrizeRuleSnapshot(multipliers: NumericPrizeMultipli
 }
 
 export function readNumericPrizeMultipliers(ruleVersion: string, snapshot: unknown): NumericPrizeMultipliers | null {
-  if (ruleVersion !== NUMERIC_PRIZE_RULE_VERSION || snapshot === null ||
+  if (![NUMERIC_PRIZE_RULE_VERSION, LEGACY_NUMERIC_PRIZE_RULE_VERSION].includes(ruleVersion) || snapshot === null ||
       typeof snapshot !== "object" || Array.isArray(snapshot)) return null;
   const value = snapshot as Record<string, unknown>;
   if (value.version !== ruleVersion) return null;
