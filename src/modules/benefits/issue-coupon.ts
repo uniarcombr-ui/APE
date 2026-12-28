@@ -197,7 +197,7 @@ async function issueSharedCoupon(
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
     const winnerIds = winners.map((winner) => winner.id);
     const now = new Date();
-    const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const deadline = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const marked = await tx.coupon.updateMany({
       where: { id: { in: winnerIds }, batchId: currentBatch.id, status: "ACTIVE" },
       data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
@@ -350,7 +350,7 @@ export async function updateGlobalCouponDrawConfig(input: {
       );
       const winnerIds = chooseDistinct(members, input.winnersPerBatch).map((member) => member.id);
       const now = new Date();
-      const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const deadline = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
       const marked = await tx.coupon.updateMany({
         where: { id: { in: winnerIds }, batchId: batch.id, status: "ACTIVE" },
         data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
