@@ -89,7 +89,7 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 
 ## 9. Fronteiras de domínio, nomenclatura e dados
 
-- A nomenclatura comercial oficial é **Pix Prêmio** (não “Meu Vale Pix” nem “Pix Prêmio”) e **Super Sena**.
+- A nomenclatura comercial oficial dos produtos é **Pix Prêmio** e **Super Sena**. “Meu Vale Pix” é o nome do repositório/base histórica, não o nome comercial do produto.
 - Os dois produtos emitem **Títulos de Capitalização**. Não usar “cupom”, “bilhete”, “aposta” ou “comprovante” para nomear o documento entregue ao participante.
 - O Título de Capitalização do Pix Prêmio exibe **Nº DO GRUPO** e **Nº DA SORTE**. O Título de Capitalização do Super Sena exibe somente **Nº DA SORTE**, com seis algarismos.
 - APE — Assessoria de Promoção e Eventos é a mantenedora e aparece no rodapé, não como nome principal do produto.
