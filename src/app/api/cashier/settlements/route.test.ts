@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
-  SESSION_COOKIE: "ape_session",
+  SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: {
     cashierSettlement: {
       count: mocks.settlementCount,
@@ -24,7 +24,7 @@ function request(page = "1", product?: string) {
   const query = new URLSearchParams({ page });
   if (product) query.set("product", product);
   return new NextRequest("https://example.test/api/cashier/settlements?" + query.toString(), {
-    headers: { cookie: "ape_session=session-token" },
+    headers: { cookie: "meu_vale_pix_session=session-token" },
   });
 }
 
