@@ -187,7 +187,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 1. **Largura exata da numeração:** confirmar quantos dígitos terá a máscara com zeros à esquerda para os 200 números do grupo.
 2. **Publicação do resultado:** definir apenas os detalhes de apresentação/publicação do resultado, mantendo o sorteio automático no servidor e seu registro auditável.
-4. **Detalhes técnicos da integração de prêmio:** contas, credenciais, APIs, webhooks, variáveis de ambiente e fluxo técnico de transferência devem ser auditados na implementação, preservando o provedor aprovado (Asaas), sem migração ou reconfiguração nesta fase.
+4. **Detalhes técnicos das integrações:** compra dos títulos via Mercado Pago e transferência do prêmio ao ganhador via Asaas; contas, credenciais, APIs, webhooks, variáveis de ambiente e reconciliação devem ser auditados na implementação, sem misturar os dois fluxos.
 5. **Tratamento operacional de falha técnica:** definir procedimento administrativo quando ocorrer indisponibilidade durante confirmação, alocação ou execução do sorteio, sem invalidar pagamentos confirmados.
 
 ## 11. Regras aprovadas — resumo operacional
@@ -206,7 +206,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
 - Prêmio em dinheiro, resgatável via Pix pela leitura do QR Code e informação da chave Pix.
 - Fechamento do acerto individual de cada cambista a cada 24 horas, às 18h; cobrança, bloqueio, quitação e desbloqueio seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
-- Provedor de pagamento do Pix Prêmio: Asaas, preservado sem migração, substituição ou reconfiguração nesta fase.
+- Provedor de recebimento das compras do Pix Prêmio: Mercado Pago. Provedor de transferência dos prêmios aos ganhadores: Asaas.
 
 ## 12. Manutenção desta especificação
 

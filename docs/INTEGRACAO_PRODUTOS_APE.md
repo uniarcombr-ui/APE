@@ -120,7 +120,7 @@ Antes de implementar:
 - As pendências e bloqueios são independentes por produto.
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
-- As integrações Asaas e Mercado Pago permanecem sem alteração nesta fase.
+- No Pix Prêmio, Mercado Pago é o provedor de recebimento das compras e Asaas é o provedor de transferência dos prêmios. No Super Sena, preservar os fluxos próprios definidos em seu documento funcional.
 - Código legado só é removido após auditoria de uso e preservação histórica.
 
 ## 12. Limites e autorização
