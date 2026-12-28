@@ -123,6 +123,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
         const receiptCode = allocatedNow ? "SQ-" + randomBytes(8).toString("hex").toUpperCase() : null;
         const created = await tx.purchase.create({
           data: {
+            productCode: "SUPER_SENA",
             playerId: input.playerId ?? null, cashierId: input.cashierId ?? null, customerId: input.customerId ?? null,
             status: allocatedNow ? "CONFIRMED" : "PENDING_PAYMENT", paymentMethod, totalCents, currency: "BRL",
             receiptCode, confirmedAt: allocatedNow ? decisionTime : null, idempotencyKey: input.idempotencyKey,
