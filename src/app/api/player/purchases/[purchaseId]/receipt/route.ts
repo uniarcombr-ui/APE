@@ -53,11 +53,19 @@ export async function GET(request: NextRequest, context: RouteContext) {
       hundredsCents: line.hundredsCents, milharCents: line.milharCents,
       quinaCents: line.quinaCents, senaCents: line.senaCents,
     })));
+    // A Super Sena purchase is one title with one six-digit lucky number.
+    // Fail closed if historical or malformed data violates that contract.
+    if (entries.length !== 1 || !/^[0-9]{6}$/.test(entries[0]!.numberValue)) {
+      return NextResponse.json({ error: "Os dados do Título de Capitalização não passaram na validação." }, { status: 409, headers });
+    }
+    const luckyNumber = entries[0]!.numberValue;
+    const qrPayload = `https://loteriasupersena.com.br/verificar-recibo/${encodeURIComponent(purchase.receiptCode)}`;
     return NextResponse.json({ receipt: {
       purchaseId: purchase.id, receiptCode: purchase.receiptCode, paymentStatus: "CONFIRMED",
       issuedAt: purchase.confirmedAt.toISOString(), paymentMethod: purchase.paymentMethod,
       totalCents: purchase.totalCents, currency: purchase.currency, customerLabel: purchase.customer?.name ?? null,
       cashierLabel: purchase.cashier ? (purchase.cashier.fullName?.trim() || purchase.cashier.username) : null, entries,
+      title: { productName: "SUPER SENA", documentType: "TÍTULO DE CAPITALIZAÇÃO", luckyNumber, qrPayload },
     } }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível carregar o recibo agora." }, { status: 500, headers });
