@@ -21,7 +21,23 @@ data class PrinterDevice(val address: String, val name: String)
 
 class BluetoothPrinterManager(context: Context) {
     private val appContext = context.applicationContext
-    private val preferences = appContext.getSharedPreferences("super_sena_printer", Context.MODE_PRIVATE)
+    // A impressora pertence ao ambiente APE, não a um produto específico.
+    // Migra a seleção já salva pela versão anterior para não exigir novo pareamento.
+    private val preferences = appContext.getSharedPreferences("ape_printer", Context.MODE_PRIVATE)
+    private val legacyPreferences = appContext.getSharedPreferences("super_sena_printer", Context.MODE_PRIVATE)
+
+    init {
+        if (!preferences.contains("printer_mac")) {
+            val legacyAddress = legacyPreferences.getString("printer_mac", null)
+            val legacyName = legacyPreferences.getString("printer_name", null)
+            val legacyColumns = legacyPreferences.getInt("paper_columns", 32)
+            preferences.edit().apply {
+                if (!legacyAddress.isNullOrBlank()) putString("printer_mac", legacyAddress)
+                if (!legacyName.isNullOrBlank()) putString("printer_name", legacyName)
+                putInt("paper_columns", legacyColumns)
+            }.apply()
+        }
+    }
     private val mutex = Mutex()
     private val sppUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private var socket: BluetoothSocket? = null
@@ -145,7 +161,7 @@ class BluetoothPrinterManager(context: Context) {
 
     fun savedPrinterName(): String? = preferences.getString("printer_name", null)
 
-    /** The Cambista Super Sena app is exclusively configured for 58 mm paper. */
+    /** Shared APE printer profile: both product titles use the same 58 mm transport width. */
     fun setPaperColumns(columns: Int) {
         require(columns == 32) { "Este aplicativo utiliza exclusivamente papel de 58 mm." }
         preferences.edit().putInt("paper_columns", 32).apply()
