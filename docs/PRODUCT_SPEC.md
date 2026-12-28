@@ -68,7 +68,7 @@ Cada aposta paga somente a categoria de maior precisão acertada; os prêmios da
 
 ## 8. Segurança e operação
 - Autorização e propriedade dos registros são verificadas no servidor.
-- Eventos financeiros, alterações administrativas e reconciliações devem ser auditáveis.
+- Lançamentos financeiros, alterações administrativas e reconciliações devem ser auditáveis.
 - Não expor segredos em código, documentação ou logs.
 - Não importar usuários, apostas, vendas, sorteios, resultados, prêmios, saldos ou comissões de outro sistema.
 - A especificação define o comportamento esperado; não prova que cada requisito esteja testado. O estado implementado deve ser verificado nos módulos, rotas e testes existentes antes de qualquer alteração.
