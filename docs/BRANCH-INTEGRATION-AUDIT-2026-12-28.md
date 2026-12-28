@@ -86,8 +86,11 @@ Implementado na branch de integração, em commits separados:
 - Endpoint autenticado de carteira e solicitação de saque consolidado.
 - Histórico de fechamentos com filtro explícito por produto.
 - Módulos de cálculo do fechamento Super Sena, fechamento automático diário às 18h de Brasília e reconciliação de cobranças de repasse Mercado Pago.
+- Fluxo de venda do Super Sena na maquininha: bilhete único de R$ 5,00, número de seis algarismos gerado pelo sistema, Pix Mercado Pago ou dinheiro, consulta de status e recibo oficial.
+- Webhook autenticado do Mercado Pago e rotinas de confirmação/reconciliação do pagamento, alocação posterior de vendas em dinheiro e ciclo automático de rodadas de 15 minutos (96 por dia), em endpoint separado da manutenção do Pix Prêmio.
 - Worker interno protegido por segredo próprio `CASHIER_SETTLEMENT_SECRET`.
-- Interfaces de carteira e histórico conectadas ao Menu do Cambista.
+- Interfaces de carteira, histórico de fechamentos e cobranças Pix conectadas ao Menu do Cambista.
+- Painel do Administrador Geral para acompanhar repasses pendentes e confirmar recebimento presencial integral, sem baixa parcial.
 - Testes unitários para cálculo de fechamento, quitação de repasse, histórico por produto e autenticação do worker.
 
 Ainda pendente:
