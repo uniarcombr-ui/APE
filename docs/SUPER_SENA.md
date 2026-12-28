@@ -81,25 +81,25 @@ Todos os valores monetários devem ser representados e calculados em centavos in
 - Cada título recebe um único número de seis algarismos gerado automaticamente pelo servidor.
 - Cada título participa de uma única rodada.
 - Para realizar outra jogada, o jogador ou cambista deve iniciar uma nova operação independente.
-- Não existe compra de vários bilhetes na mesma operação.
-- Não existem carrinho, seleção de quantidade de bilhetes, quantidade de jogadas, repetição automática ou contratação de múltiplas rodadas em uma mesma operação.
+- Não existe compra de vários títulos na mesma operação.
+- Não existem carrinho, seleção de quantidade de títulos, quantidade de jogadas, repetição automática ou contratação de múltiplas rodadas em uma mesma operação.
 - Cada título possui seu próprio registro de venda, pagamento, número, rodada, título e eventual premiação.
 - O servidor valida o valor fixo, a geração do número e os dados da operação. O total de uma operação é sempre R$ 5,00.
-- A intenção de compra e o registro definitivo devem preservar o snapshot das regras aplicadas ao bilhete.
+- A intenção de compra e o registro definitivo devem preservar o snapshot das regras aplicadas ao título.
 
 ## 6. Rodadas, sorteio e apuração
 
 - Cada rodada possui um único resultado numérico de seis algarismos.
 - O agendador deve manter a programação de sorteios para uma janela operacional contínua de **24 horas**, com um sorteio a cada **15 minutos**, totalizando **96 sorteios por dia**.
-- A programação deve ser contínua e antecipada; o sistema deve repor horários ausentes para manter a janela de 24 horas. A transição entre sorteios não pode interromper a alocação de bilhetes.
+- A programação deve ser contínua e antecipada; o sistema deve repor horários ausentes para manter a janela de 24 horas. A transição entre sorteios não pode interromper a alocação de títulos.
 - Fuso operacional: UTC−03:00 (`Etc/GMT+3`).
-- O sistema seleciona automaticamente a rodada válida para o bilhete. Jogador e cambista não escolhem códigos nem horários de rodadas.
+- O sistema seleciona automaticamente a rodada válida para o título. Jogador e cambista não escolhem códigos nem horários de rodadas.
 - O fechamento da rodada, a realização do sorteio e a apuração são etapas distintas.
 - **A programação e a execução dos sorteios são independentes do fechamento financeiro do caixa dos cambistas.** Os sorteios continuam ocorrendo a cada 15 minutos, inclusive durante ou após o fechamento diário das 18h, sem serem pausados, adiantados, atrasados, cancelados ou condicionados à quitação de cobranças, ao crédito/liberação de comissão ou ao bloqueio financeiro de um cambista. O fechamento de caixa não fecha rodadas nem altera a programação do sorteio.
 - O sorteio deve ser uniforme no intervalo de `000000` a `999999`, preservando zeros à esquerda.
 - Rodadas fechadas ou sorteadas não podem receber participações retroativas.
-- Cada bilhete é vinculado a uma única rodada; não pode ser replicado para rodadas seguintes.
-- A apuração considera somente bilhetes com participação confirmada e utiliza o snapshot de regras registrado no bilhete.
+- Cada título é vinculado a uma única rodada; não pode ser replicado para rodadas seguintes.
+- A apuração considera somente títulos com participação confirmada e utiliza o snapshot de regras registrado no título.
 - Não declarar um título como não premiado antes da publicação do resultado e da apuração oficial.
 - Créditos ou registros de prêmios devem ser transacionais e idempotentes.
 
@@ -109,24 +109,24 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 ### 7.1 Pix
 
-- A cobrança de cada bilhete é sempre de **R$ 5,00**.
-- O bilhete só tem participação confirmada depois da confirmação efetiva do pagamento.
+- A cobrança de cada título é sempre de **R$ 5,00**.
+- O título só tem participação confirmada depois da confirmação efetiva do pagamento.
 - QR Code Pix não é recibo nem prova suficiente de pagamento.
 - A confirmação deve validar autenticamente o estado e os dados da cobrança junto ao provedor de pagamento.
 - Webhook, consulta de status e reconciliação devem convergir para um único processo central, transacional e idempotente.
-- Notificações repetidas, atrasadas ou fora de ordem não podem duplicar pagamento, bilhete, participação, recibo, comissão ou prêmio.
+- Notificações repetidas, atrasadas ou fora de ordem não podem duplicar pagamento, título, participação, recibo, comissão ou prêmio.
 - Enquanto o pagamento não estiver efetivamente confirmado, a operação permanece pendente e não gera participação válida nem Título de Capitalização oficial.
 
 ### 7.2 Dinheiro em espécie
 
 - No fluxo de cambista, o cliente entrega exatamente **R$ 5,00** em dinheiro ao cambista.
-- O cambista registra a venda como recebida em dinheiro e o sistema confirma a emissão do bilhete conforme o fluxo operacional.
+- O cambista registra a venda como recebida em dinheiro e o sistema confirma a emissão do título conforme o fluxo operacional.
 - O valor recebido em espécie permanece no caixa do cambista até o fechamento do período.
 - Cada venda deve permanecer rastreável no registro da compra, com cambista, operação, título, rodada, recibo, valor e modalidade de pagamento.
 - **Não criar débito individual ou acumulado das vendas em espécie na carteira/ledger do cambista.** A obrigação de repasse é apurada no fechamento, por meio de cobrança própria.
 - A venda em dinheiro não pode ser confundida com venda Pix nem gerar confirmação de Pix.
 
-### 7.3 Emissão, alocação e recibo
+### 7.3 Emissão, alocação e Título de Capitalização
 
 - Uma operação Pix pendente não recebe participação válida nem Título de Capitalização oficial antes da confirmação financeira.
 - Após a confirmação do Pix, o sistema conclui a emissão do título e o vincula automaticamente a uma rodada futura válida.
@@ -140,17 +140,17 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 ### 7.4 Título de Capitalização impresso
 
 - A impressão do Super Sena seguirá o mesmo modelo institucional de Título de Capitalização já definido para o Pix Premium: fundo preto, moldura fina arredondada, QR Code central, instruções de consulta e identificação da mantenedora no rodapé.
-- O cabeçalho deve identificar o produto como **SUPER SENA**, seguido de **TÍTULO DE CAPITALIZAÇÃO**. Não usar “APE” como nome principal do produto. O documento entregue ao participante é o próprio Título de Capitalização, não um bilhete, comprovante ou recibo.
-- No Super Sena, imprimir somente o campo **Nº DA SORTE**, correspondente ao número individual de seis algarismos do bilhete.
+- O cabeçalho deve identificar o produto como **SUPER SENA**, seguido de **TÍTULO DE CAPITALIZAÇÃO**. Não usar “APE” como nome principal do produto. O documento entregue ao participante é sempre o próprio Título de Capitalização.
+- No Super Sena, imprimir somente o campo **Nº DA SORTE**, correspondente ao número individual de seis algarismos do título.
 - **Não imprimir Nº DO GRUPO** no título do Super Sena, pois o produto não utiliza grupo.
 - O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável.
-- O QR Code é o código interno do título para consulta/autenticação do bilhete; não confundir com QR Code de cobrança Pix.
+- O QR Code é o código interno do Título de Capitalização para consulta/autenticação; não confundir com QR Code de cobrança Pix.
 - O modelo visual de Título de Capitalização já existente será reaproveitado, mantendo os campos próprios de cada produto: no Super Sena, somente Nº DA SORTE; no Pix Premium, Nº DO GRUPO e Nº DA SORTE.
 
 ## 8. Comissão dos cambistas
 
 - A comissão do cambista é fixa em **20% da arrecadação bruta elegível de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro (CASH) e Pix.
-- Para cada bilhete de R$ 5,00 vendido pelo cambista, a comissão correspondente é de R$ 1,00.
+- Para cada título de R$ 5,00 vendido pelo cambista, a comissão correspondente é de R$ 1,00.
 - Não existem condições variáveis de comissão por fornecimento de material. Remover a regra antiga de 10%/20% e os campos de configuração exclusivos dessa regra (incluindo `suppliesMaterial` e taxa configurável, quando aplicáveis), preservando os dados históricos.
 - A comissão é calculada em centavos inteiros e registrada de forma transacional e idempotente.
 - A comissão é apurada separadamente do valor devido pelas vendas em dinheiro. **Não descontar nem compensar comissão na cobrança de repasse.**
@@ -201,7 +201,7 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 - O bloqueio acompanha a identidade/login, não uma maquininha específica: todas as maquininhas e sessões vinculadas ao mesmo login devem bloquear novas emissões do Super Sena.
 - O Pix Premium continua disponível se estiver regular. Uma pendência financeira do Pix Premium bloqueia somente o Pix Premium.
 - Os produtos mantêm fechamentos, apurações, cobranças, obrigações e estados de bloqueio independentes. A carteira digital e o fluxo de saque são únicos por cambista e compartilhados entre todos os produtos APE.
-- O bloqueio deve ser validado obrigatoriamente no backend em toda rota/caso de uso que emita bilhete. Ocultar ou desabilitar botão na interface não é suficiente.
+- O bloqueio deve ser validado obrigatoriamente no backend em toda rota/caso de uso que emita título. Ocultar ou desabilitar botão na interface não é suficiente.
 
 ### 9.5 Carteira digital e histórico
 
@@ -237,7 +237,7 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 - O número da sorte do título, o preço, a modalidade de pagamento, a rodada e os cálculos financeiros não podem ser definidos ou alterados livremente pelo cliente.
 - Eventos financeiros, alterações administrativas, confirmações de pagamento, comissões, obrigações e reconciliações devem ser auditáveis.
 - Operações financeiras e de emissão devem ser transacionais e idempotentes.
-- Webhooks e retentativas não podem gerar duplicidade de bilhetes, pagamentos, participações, títulos, comissões, obrigações, baixas ou prêmios.
+- Webhooks e retentativas não podem gerar duplicidade de títulos, pagamentos, participações, títulos, comissões, obrigações, baixas ou prêmios.
 - Não expor segredos em código, documentação ou logs.
 - Não importar usuários, apostas, vendas, sorteios, resultados, prêmios, saldos ou comissões de outro sistema.
 - Esta especificação define o comportamento esperado; não prova que cada requisito esteja implementado ou testado. Antes de qualquer alteração de código, o estado implementado deve ser verificado nos módulos, rotas, modelos e testes existentes.
@@ -246,7 +246,7 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 
 As regras comerciais e operacionais já confirmadas foram incorporadas às seções correspondentes. Permanecem em aberto apenas os pontos abaixo:
 
-1. **Falha ou indisponibilidade de rodadas:** definir o procedimento operacional e administrativo quando o pagamento já foi recebido, mas a alocação do bilhete não consegue ser concluída. A venda e o pagamento devem permanecer registrados; não descartar a operação nem emitir recibo definitivo antes da alocação.
+1. **Falha ou indisponibilidade de rodadas:** definir o procedimento operacional e administrativo quando o pagamento já foi recebido, mas a alocação do título não consegue ser concluída. A venda e o pagamento devem permanecer registrados; não descartar a operação nem emitir recibo definitivo antes da alocação.
 2. **Saldo divergente na quitação manual:** definir o procedimento quando o valor entregue pelo cambista não corresponder ao valor integral da cobrança. Não permitir baixa parcial.
 3. **Períodos e relatórios financeiros:** definir filtros, períodos de consulta e retenção dos históricos, sem apagar registros contábeis.
 
