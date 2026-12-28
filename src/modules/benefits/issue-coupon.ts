@@ -21,21 +21,21 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
-export function calculatePrizeAllocationCents(totalCommissionCents: bigint, winnersCount: number) {
-  if (typeof totalCommissionCents !== "bigint" || totalCommissionCents < 0n
-    || !Number.isSafeInteger(winnersCount) || winnersCount < 1) {
+export function calculatePrizeAllocationCents(totalGrossCents: bigint, winnersCount: number) {
+  if (typeof totalGrossCents !== "bigint" || totalGrossCents <= 0n
+    || !Number.isSafeInteger(winnersCount) || winnersCount !== 1) {
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
-  const prizePoolCents = totalCommissionCents;
-  const platformShareCents = 0n;
-  const prizePerWinner = prizePoolCents / BigInt(winnersCount + 1);
-  if (prizePerWinner < 1n || prizePerWinner > BigInt(MAX_INT)) {
+  const prizePoolCents = (totalGrossCents * 5_000n) / 10_000n;
+  const platformShareCents = (totalGrossCents * 3_000n) / 10_000n;
+  const totalCommissionCents = totalGrossCents - prizePoolCents - platformShareCents;
+  const bankReservedCents = 0n;
+  const prizePerWinner = prizePoolCents;
+  if (prizePerWinner < 1n || prizePerWinner > BigInt(MAX_INT)
+    || totalCommissionCents < 0n || platformShareCents < 0n) {
     throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   }
-  // The bank is a guaranteed reserve, not a coupon or a draw participant.
-  // It receives the same base share as each winner plus all division remainder.
-  const bankReservedCents = prizePoolCents - prizePerWinner * BigInt(winnersCount);
-  return { totalCommissionCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePerWinner) };
+  return { totalGrossCents, totalCommissionCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePerWinner) };
 }
 
 export function resolveStoreCommissionRate(amountCents: number, rateBasisPoints: number) {
@@ -63,7 +63,7 @@ const GLOBAL_DRAW_CONFIG_ID = "global";
 
 async function issueSharedCoupon(
   tx: Prisma.TransactionClient,
-  input: { idempotencyKey: string; purchaseAmountCents: number },
+  input: { idempotencyKey: string; purchaseAmountCents: number; purchaseId: string },
   actor: { id: string },
   store: { id: string },
   commissionRateBasisPoints: number,
@@ -77,6 +77,7 @@ async function issueSharedCoupon(
   `;
   const config = configs[0];
   if (!config) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
+  if (config.batchSize !== 200 || config.winnersPerBatch !== 1) throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
@@ -130,7 +131,8 @@ async function issueSharedCoupon(
     where: { id: currentBatchId },
     select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN"
+    || currentBatch.batchSize !== 200 || currentBatch.winnersPerBatch !== 1) {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
@@ -166,9 +168,11 @@ async function issueSharedCoupon(
       storeId: store.id,
       issuedById: actor.id,
       batchId: currentBatch.id,
+      purchaseId: input.purchaseId,
       purchaseAmountCents: input.purchaseAmountCents,
       commissionRateBasisPoints,
       platformFeeCents,
+      prizeContributionCents: 250,
     },
   });
 
@@ -187,13 +191,27 @@ async function issueSharedCoupon(
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, platformFeeCents: true },
+      select: {
+        id: true, purchaseAmountCents: true, commissionRateBasisPoints: true,
+        platformFeeCents: true, prizeContributionCents: true,
+      },
     });
-    if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
+    if (members.length !== 200 || members.some((member) => member.purchaseAmountCents !== 500
+      || member.commissionRateBasisPoints !== 2000 || member.platformFeeCents !== 150
+      || member.prizeContributionCents !== 250)) {
+      throw new Error("COUPON_BATCH_DISTRIBUTION_SNAPSHOT_INVALID");
+    }
     const allocation = calculatePrizeAllocationCents(
-      members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
-      currentBatch.winnersPerBatch,
+      members.reduce((sum, member) => sum + BigInt(member.purchaseAmountCents), 0n),
+      1,
     );
+    const savedPrize = members.reduce((sum, member) => sum + BigInt(member.prizeContributionCents ?? 0), 0n);
+    const savedPlatform = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
+    const savedCommission = members.reduce((sum, member) => sum + (BigInt(member.purchaseAmountCents) * BigInt(member.commissionRateBasisPoints) / 10_000n), 0n);
+    if (savedPrize !== allocation.prizePoolCents || savedPlatform !== allocation.platformShareCents
+      || savedCommission !== allocation.totalCommissionCents) {
+      throw new Error("COUPON_BATCH_DISTRIBUTION_TOTAL_MISMATCH");
+    }
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
     const winnerIds = winners.map((winner) => winner.id);
     const now = new Date();
@@ -214,7 +232,7 @@ async function issueSharedCoupon(
         platformShareCents: allocation.platformShareCents,
         bankReservedCents: allocation.bankReservedCents,
         prizePerWinnerCents: allocation.prizePerWinnerCents,
-        prizeRuleVersion: 2,
+        prizeRuleVersion: 3,
       },
     });
     const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
@@ -275,10 +293,8 @@ export async function updateGlobalCouponDrawConfig(input: {
   winnersPerBatch: number;
   actorId: string;
 }) {
-  if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000
-    || !Number.isSafeInteger(input.winnersPerBatch) || input.winnersPerBatch < 1
-    || input.winnersPerBatch > input.batchSize) {
-    throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
+  if (input.batchSize !== 200 || input.winnersPerBatch !== 1) {
+    throw new Error("COUPON_SHARED_DRAW_CONFIG_FIXED");
   }
 
   const result = await authPrisma.$transaction(async (tx) => {
@@ -341,13 +357,27 @@ export async function updateGlobalCouponDrawConfig(input: {
     } else if (actualCount >= input.batchSize) {
       const members = await tx.coupon.findMany({
         where: { batchId: batch.id },
-        select: { id: true, platformFeeCents: true },
+        select: {
+          id: true, purchaseAmountCents: true, commissionRateBasisPoints: true,
+          platformFeeCents: true, prizeContributionCents: true,
+        },
       });
-      if (members.length !== actualCount) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
+      if (members.length !== 200 || members.some((member) => member.purchaseAmountCents !== 500
+        || member.commissionRateBasisPoints !== 2000 || member.platformFeeCents !== 150
+        || member.prizeContributionCents !== 250)) {
+        throw new Error("COUPON_BATCH_DISTRIBUTION_SNAPSHOT_INVALID");
+      }
       const allocation = calculatePrizeAllocationCents(
-        members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
-        input.winnersPerBatch,
+        members.reduce((sum, member) => sum + BigInt(member.purchaseAmountCents), 0n),
+        1,
       );
+      const savedPrize = members.reduce((sum, member) => sum + BigInt(member.prizeContributionCents ?? 0), 0n);
+      const savedPlatform = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
+      const savedCommission = members.reduce((sum, member) => sum + (BigInt(member.purchaseAmountCents) * BigInt(member.commissionRateBasisPoints) / 10_000n), 0n);
+      if (savedPrize !== allocation.prizePoolCents || savedPlatform !== allocation.platformShareCents
+        || savedCommission !== allocation.totalCommissionCents) {
+        throw new Error("COUPON_BATCH_DISTRIBUTION_TOTAL_MISMATCH");
+      }
       const winnerIds = chooseDistinct(members, input.winnersPerBatch).map((member) => member.id);
       const now = new Date();
       const deadline = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -438,116 +468,78 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
 }
 
+async function issueConfirmedCouponPurchase(tx: Prisma.TransactionClient, purchaseId: string) {
+  const purchase = await tx.purchase.findUnique({
+    where: { id: purchaseId },
+    select: {
+      id: true, productCode: true, status: true, paymentMethod: true, totalCents: true,
+      idempotencyKey: true, cashierId: true, confirmedAt: true,
+      payment: { select: { status: true, provider: true } },
+    },
+  });
+  if (!purchase || purchase.productCode !== "PIX_PREMIO" || purchase.status !== "CONFIRMED"
+    || purchase.totalCents !== 500 || !purchase.cashierId
+    || (purchase.paymentMethod !== "PIX" && purchase.paymentMethod !== "CASH")
+    || (purchase.paymentMethod === "PIX" && (purchase.payment?.status !== "CONFIRMED" || purchase.payment.provider !== "MERCADO_PAGO"))
+    || (purchase.paymentMethod === "CASH" && !purchase.confirmedAt)) {
+    throw new Error("COUPON_PURCHASE_NOT_CONFIRMED");
+  }
+
+  const actor = await tx.user.findUnique({
+    where: { id: purchase.cashierId },
+    select: { id: true, role: true, status: true, storeId: true },
+  });
+  if (!actor || actor.status !== "ACTIVE" || actor.role !== "CASHIER" || !actor.storeId) {
+    throw new Error("COUPON_ISSUER_FORBIDDEN");
+  }
+
+  await tx.$queryRaw\`SELECT "id" FROM "Store" WHERE "id" = \${actor.storeId} FOR UPDATE\`;
+  const store = await tx.store.findUnique({
+    where: { id: actor.storeId },
+    select: { id: true, status: true },
+  });
+  if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
+
+  const existing = await tx.coupon.findUnique({ where: { purchaseId: purchase.id } });
+  if (existing) {
+    const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
+    return { coupon: existing, batch, replayed: true };
+  }
+
+  return issueSharedCoupon(
+    tx,
+    { idempotencyKey: purchase.idempotencyKey, purchaseAmountCents: 500, purchaseId: purchase.id },
+    actor,
+    store,
+    2000,
+    150,
+  );
+}
+
+export async function issueCouponForConfirmedPurchase(tx: Prisma.TransactionClient, purchaseId: string) {
+  return issueConfirmedCouponPurchase(tx, purchaseId);
+}
+
 export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
   purchaseAmountCents: number;
+  purchaseId: string;
 }) {
-  if (!input.issuedById.trim()
-    || input.idempotencyKey.length < 16
-    || input.idempotencyKey.length > 200
-    || !Number.isSafeInteger(input.purchaseAmountCents)
-    || input.purchaseAmountCents < 1
-    || input.purchaseAmountCents > MAX_INT) {
+  if (!input.issuedById.trim() || !input.purchaseId.trim()
+    || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200
+    || input.purchaseAmountCents !== 500) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
-
-  try {
-    return await authPrisma.$transaction(async (tx) => {
-      const actor = await tx.user.findUnique({
-        where: { id: input.issuedById },
-        select: { id: true, role: true, status: true, storeId: true },
-      });
-      if (!actor || actor.status !== "ACTIVE" || actor.role !== "CASHIER" || !actor.storeId) {
-        throw new Error("COUPON_ISSUER_FORBIDDEN");
-      }
-
-      // Serialize this store only before reading its mutable rules. Other stores remain independent.
-      await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${actor.storeId} FOR UPDATE`;
-      const store = await tx.store.findUnique({
-        where: { id: actor.storeId },
-        select: {
-          id: true,
-          status: true,
-          couponDrawMode: true,
-          commissionRateBasisPoints: true,
-          couponLimit: true,
-          couponBatchSize: true,
-          couponWinnersPerBatch: true,
-          couponDrawRuleVersion: true,
-        },
-      });
-      if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
-      const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (existing) {
-        if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
-          throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
-        }
-        const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
-        return { coupon: existing, batch, replayed: true };
-      }
-
-      if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
-
-      const commissionRateBasisPoints = resolveStoreCommissionRate(
-        input.purchaseAmountCents,
-        store.commissionRateBasisPoints,
-      );
-      const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
-      if (platformFeeCents > 0) {
-        // Enforce the cap in the database statement itself. Comparing the two
-        // columns avoids relying on a previously-read limit/counter snapshot and
-        // makes concurrent terminal reservations atomic under PostgreSQL.
-        const reserved = await tx.$queryRaw<Array<{ id: string }>>`
-          UPDATE "Store"
-          SET "outstandingCouponCount" = "outstandingCouponCount" + 1
-          WHERE "id" = ${store.id}
-            AND "status" = 'ACTIVE'
-            AND "outstandingCouponCount" < "couponLimit"
-          RETURNING "id"
-        `;
-        if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
-      }
-
-      const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (raced) {
-        if (raced.storeId !== store.id || raced.issuedById !== actor.id) {
-          throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
-        }
-        if (platformFeeCents > 0) {
-          const released = await tx.store.updateMany({
-            where: { id: store.id, outstandingCouponCount: { gte: 1 } },
-            data: { outstandingCouponCount: { decrement: 1 } },
-          });
-          if (released.count !== 1) throw new Error("COUPON_STORE_COUNTER_INVARIANT");
-        }
-        const batch = await tx.couponBatch.findUnique({ where: { id: raced.batchId } });
-        return { coupon: raced, batch, replayed: true };
-      }
-
-      // All stores join one continuous global draw queue; store-level modes are legacy metadata.
-      return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
-
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("COUPON_QUEUE_COUNTER_DIVERGENCE:")) {
-      const [, batchId, expected, actual] = error.message.split(":");
-      await authPrisma.auditEvent.create({ data: {
-        action: "COUPON_QUEUE_COUNTER_DIVERGENCE", entityType: "CouponBatch", entityId: batchId,
-        metadata: { queueCounter: Number(expected), databaseMemberCount: Number(actual), source: "coupon-issuance" },
-      } });
-      throw new Error("COUPON_QUEUE_COUNTER_DIVERGENCE");
-    }
-    const existing = await authPrisma.coupon.findUnique({
-      where: { idempotencyKey: input.idempotencyKey },
+  return authPrisma.$transaction(async (tx) => {
+    const purchase = await tx.purchase.findUnique({
+      where: { id: input.purchaseId },
+      select: { cashierId: true, idempotencyKey: true, totalCents: true },
     });
-    if (existing) {
-      if (existing.issuedById !== input.issuedById) {
-        throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
-      }
-      const batch = await authPrisma.couponBatch.findUnique({ where: { id: existing.batchId } });
-      return { coupon: existing, batch, replayed: true };
+    if (!purchase || purchase.cashierId !== input.issuedById
+      || purchase.idempotencyKey !== input.idempotencyKey || purchase.totalCents !== 500) {
+      throw new Error("COUPON_PURCHASE_MISMATCH");
     }
-    throw error;
-  }
+    return issueConfirmedCouponPurchase(tx, input.purchaseId);
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
 }
