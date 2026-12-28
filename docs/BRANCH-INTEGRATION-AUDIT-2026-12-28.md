@@ -94,9 +94,10 @@ Ainda pendente:
 
 - Executar `prisma validate`, geração do client, typecheck, lint e suíte Vitest em ambiente de CI.
 - Revisar e executar os testes de concorrência com PostgreSQL.
-- Integrar os componentes e endpoints completos de venda Super Sena e impressão.
-- Conectar a geração/consulta e quitação das cobranças no Menu do Cambista.
+- Integrar a gestão administrativa completa de rodadas, regras e prêmios Super Sena à interface do Administrador Geral.
+- Integrar e auditar a ponte de impressão web/APK; o APK APE já expõe `imprimirSuperSenaReciboJson`, e o recibo web já usa esse evento nativo, mas o ciclo completo de impressão ainda precisa de teste físico.
 - Implementar a apuração própria do Pix Prêmio no financeiro do cambista, sem reutilizar a apuração Super Sena.
+- Conectar a situação Liberado/Bloqueado dos produtos na tela principal da maquininha.
 - Revisar jobs, webhooks e reconciliação em ambiente de homologação.
 
 Não houve merge entre as branches, alteração de `main`, deploy, migração em produção ou ativação de pagamento real.
