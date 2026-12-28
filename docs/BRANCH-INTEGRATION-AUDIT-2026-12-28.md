@@ -98,8 +98,8 @@ Implementado na branch de integração, em commits separados:
 
 Ainda pendente:
 
-- Executar `prisma validate`, geração do client, typecheck, lint e suíte Vitest em ambiente de CI.
-- Revisar e executar os testes de concorrência com PostgreSQL.
+- Executar com sucesso `prisma validate`, geração do client, typecheck, lint e suíte Vitest em ambiente de CI. O workflow foi habilitado para esta branch; a primeira execução parou na auditoria de identificadores legados, que foi corrigida antes de uma nova validação completa.
+- Revisar e executar os testes de concorrência com PostgreSQL; os testes importados foram ajustados para usar o banco de teste APE `meuvalepix_test`.
 - Integrar à administração a consulta e o fluxo completo de resgate/transferência de prêmios ao ganhador via Pix, respeitando as regras de taxa e a solicitação pelo QR Code do Título.
 - Integrar e auditar a ponte de impressão web/APK; o APK APE já expõe `imprimirSuperSenaReciboJson`, e o recibo web já usa esse evento nativo, mas o ciclo completo de impressão ainda precisa de teste físico.
 - Implementar a apuração própria do Pix Prêmio no financeiro do cambista, sem reutilizar a apuração Super Sena.
