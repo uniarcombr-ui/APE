@@ -422,8 +422,8 @@ model LedgerEntry {
   user             User            @relation(fields: [userId], references: [id], onDelete: Restrict)
   purchase         Purchase?       @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   participation    PurchaseParticipation? @relation(fields: [participationId], references: [id], onDelete: Restrict)
-  withdrawal       Withdrawal?     @relatio
-  settlement       CashierSettlement? @relation(fields: [settlementId], references: [id], onDelete: Restrict)n(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  withdrawal       Withdrawal?     @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  settlement       CashierSettlement? @relation(fields: [settlementId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
   @@index([purchaseId])
