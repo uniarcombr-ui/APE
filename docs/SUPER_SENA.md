@@ -139,13 +139,13 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 ### 7.4 Título de Capitalização impresso
 
-- A impressão do Super Sena seguirá o mesmo modelo institucional de Título de Capitalização já definido para o Pix Premium: fundo preto, moldura fina arredondada, QR Code central, instruções de consulta e identificação da mantenedora no rodapé.
+- A impressão do Super Sena seguirá o mesmo modelo institucional de Título de Capitalização já definido para o Pix Prêmio: fundo preto, moldura fina arredondada, QR Code central, instruções de consulta e identificação da mantenedora no rodapé.
 - O cabeçalho deve identificar o produto como **SUPER SENA**, seguido de **TÍTULO DE CAPITALIZAÇÃO**. Não usar “APE” como nome principal do produto. O documento entregue ao participante é sempre o próprio Título de Capitalização.
 - No Super Sena, imprimir somente o campo **Nº DA SORTE**, correspondente ao número individual de seis algarismos do título.
 - **Não imprimir Nº DO GRUPO** no título do Super Sena, pois o produto não utiliza grupo.
 - O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável.
 - O QR Code é o código interno do Título de Capitalização para consulta/autenticação; não confundir com QR Code de cobrança Pix.
-- O modelo visual de Título de Capitalização já existente será reaproveitado, mantendo os campos próprios de cada produto: no Super Sena, somente Nº DA SORTE; no Pix Premium, Nº DO GRUPO e Nº DA SORTE.
+- O modelo visual de Título de Capitalização já existente será reaproveitado, mantendo os campos próprios de cada produto: no Super Sena, somente Nº DA SORTE; no Pix Prêmio, Nº DO GRUPO e Nº DA SORTE.
 
 ## 8. Comissão dos cambistas
 
@@ -156,11 +156,11 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 - A comissão é apurada separadamente do valor devido pelas vendas em dinheiro. **Não descontar nem compensar comissão na cobrança de repasse.**
 - No fechamento automático diário das 18h, o sistema lança a comissão calculada na **carteira digital única do cambista**, compartilhada com os demais produtos APE. O lançamento fica imediatamente visível, identificado como originário do Super Sena, mas permanece **bloqueado para saque** enquanto a cobrança de repasse do Super Sena correspondente estiver pendente.
 - Após a quitação integral da cobrança, o sistema libera para saque o saldo de comissão já lançado no fechamento. A quitação não gera novo crédito nem duplica a comissão.
-- Não aplicar ao Super Sena os percentuais de distribuição ou regras financeiras do Pix Premium.
+- Não aplicar ao Super Sena os percentuais de distribuição ou regras financeiras do Pix Prêmio.
 
 ## 9. Fechamento, repasse do cambista e carteira digital
 
-O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
+O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro recebido dos clientes em vendas `CASH` permanece no caixa do cambista até o fechamento. A comissão é apurada separadamente e não reduz o valor a repassar.
 
 ### 9.1 Fechamento automático individual a cada 24 horas, às 18h
 
@@ -199,7 +199,7 @@ O acerto financeiro do Super Sena é independente do Pix Premium. O dinheiro rec
 
 - A pendência do fechamento bloqueia somente o produto **Super Sena** para o login do cambista.
 - O bloqueio acompanha a identidade/login, não uma maquininha específica: todas as maquininhas e sessões vinculadas ao mesmo login devem bloquear novas emissões do Super Sena.
-- O Pix Premium continua disponível se estiver regular. Uma pendência financeira do Pix Premium bloqueia somente o Pix Premium.
+- O Pix Prêmio continua disponível se estiver regular. Uma pendência financeira do Pix Prêmio bloqueia somente o Pix Prêmio.
 - Os produtos mantêm fechamentos, apurações, cobranças, obrigações e estados de bloqueio independentes. A carteira digital e o fluxo de saque são únicos por cambista e compartilhados entre todos os produtos APE.
 - O bloqueio deve ser validado obrigatoriamente no backend em toda rota/caso de uso que emita título. Ocultar ou desabilitar botão na interface não é suficiente.
 
@@ -261,12 +261,12 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 - A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro, sem desconto da comissão.
 - Pagamento da cobrança por Pix: confirmação efetiva pelo servidor, quitação, liberação da comissão já creditada e desbloqueio automático do Super Sena.
 - Pagamento presencial: confirmação integral pelo Administrador Geral; o servidor executa automaticamente quitação, liberação da comissão já creditada e desbloqueio.
-- Bloqueio do Super Sena por login/cambista, abrangendo todas as maquininhas, sem bloquear o Pix Premium.
+- Bloqueio do Super Sena por login/cambista, abrangendo todas as maquininhas, sem bloquear o Pix Prêmio.
 
 ## 13. Identidade institucional e portfólio
 
 - A mantenedora da plataforma é **APE — Assessoria de Promoção e Eventos**.
-- Os produtos atuais da plataforma são **Pix Premium** e **Super Sena**. Ambos emitem **Títulos de Capitalização**.
+- Os produtos atuais da plataforma são **Pix Prêmio** e **Super Sena**. Ambos emitem **Títulos de Capitalização**.
 - APE é a identidade institucional da plataforma e deve aparecer no rodapé dos títulos/títulos; o cabeçalho deve identificar o produto específico.
 
 ## 14. Manutenção da especificação
@@ -278,7 +278,7 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 
 ## Interface administrativa compacta do cambista
 
-A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Premium e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
+A administração do cambista deve ser uma tela única, compacta e predominantemente visual, sem textos explicativos longos. Pix Prêmio e Super Sena podem aparecer na mesma tela, em blocos pequenos e claramente separados.
 
 No bloco do Super Sena, exibir somente:
 - total das vendas do fechamento;
@@ -288,4 +288,4 @@ No bloco do Super Sena, exibir somente:
 
 A comissão exibida durante a pendência é informativa e não reduz o valor integral a repassar. Após a confirmação efetiva da quitação pelo servidor, o crédito de comissão já lançado no fechamento é liberado na carteira única e fica imediatamente disponível para saque, sem gerar novo crédito.
 
-Não misturar esses valores com os do Pix Premium. O bloqueio e a cobrança permanecem próprios do Super Sena.
+Não misturar esses valores com os do Pix Prêmio. O bloqueio e a cobrança permanecem próprios do Super Sena.

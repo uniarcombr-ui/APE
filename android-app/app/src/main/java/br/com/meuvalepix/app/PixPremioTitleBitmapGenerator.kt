@@ -11,7 +11,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import org.json.JSONObject
 
 /**
- * Renderizador exclusivo do Título de Capitalização Pix Premium.
+ * Renderizador exclusivo do Título de Capitalização Pix Prêmio.
  * O QR Code é de consulta/autenticação do título, nunca uma cobrança Pix.
  */
 object PixPremioTitleBitmapGenerator {
@@ -63,7 +63,7 @@ object PixPremioTitleBitmapGenerator {
         canvas.drawRoundRect(RectF(5f, 5f, WIDTH - 5f, height - 5f), 18f, 18f, border)
 
         paint.textSize = 32f
-        canvas.drawText("PIX PREMIUM", WIDTH / 2f, 52f, paint)
+        canvas.drawText("PIX PRÊMIO", WIDTH / 2f, 52f, paint)
         paint.textSize = 22f
         canvas.drawText("TÍTULO DE CAPITALIZAÇÃO", WIDTH / 2f, 86f, paint)
 
