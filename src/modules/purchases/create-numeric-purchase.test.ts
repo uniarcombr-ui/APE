@@ -25,7 +25,7 @@ describe("createNumericPurchase", () => {
     expect(data.totalCents).toBe(500);
     expect(data.numericIntent.create.roundCount).toBe(1);
     expect(data.numericIntent.create.numbers).toHaveLength(1);
-    expect(data.numericIntent.create.numbers[0]).toMatch(/^\\d{6}$/);
+    expect(data.numericIntent.create.numbers[0]).toMatch(/^\d{6}$/);
     expect(Object.values(data.numericIntent.create.allocation as Record<string, number>).reduce((sum, value) => sum + value, 0)).toBe(500);
     expect(data.numericIntent.create.ruleSnapshot).toEqual({
       version: "numeric-six-digit-five-prizes-v3", multipliers: configured,
@@ -66,7 +66,7 @@ describe("createNumericPurchase", () => {
     expect(data.totalCents).toBe(500);
     expect(data.numericIntent.create.roundCount).toBe(1);
     expect(data.numericIntent.create.numbers).toHaveLength(1);
-    expect(data.numericIntent.create.numbers[0]).toMatch(/^\\d{6}$/);
+    expect(data.numericIntent.create.numbers[0]).toMatch(/^\d{6}$/);
     expect(data).not.toHaveProperty("payment");
     expect(commissionCreate).toHaveBeenCalledWith({ data: expect.objectContaining({
       rateBasisPoints: 2000, amountCents: 100,
