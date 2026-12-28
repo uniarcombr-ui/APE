@@ -16,7 +16,7 @@ O APK deve ser extremamente simples: poucas ações, navegação direta e nenhum
 Exibir somente a identificação APE e três botões:
 
 1. **SUPER SENA**
-2. **PIX PREMIUM**
+2. **PIX PRÊMIO**
 3. **MENU DO CAMBISTA**
 
 Não exibir cards informativos, indicadores, textos promocionais, instruções comerciais ou atalhos adicionais nessa tela.
@@ -29,7 +29,7 @@ Ao selecionar **SUPER SENA**, exibir somente:
 - **DINHEIRO**
 - **VOLTAR**
 
-Ao selecionar **PIX PREMIUM**, exibir somente:
+Ao selecionar **PIX PRÊMIO**, exibir somente:
 
 - **PIX**
 - **DINHEIRO**
@@ -39,7 +39,7 @@ O botão **VOLTAR** retorna à tela principal. Todas as telas internas devem ofe
 
 ## 4. Fluxos de pagamento
 
-Os dois produtos têm fluxos financeiros independentes. Não compartilhar identificadores operacionais, estados de pagamento, cobranças, confirmações ou emissão de títulos entre Super Sena e Pix Premium.
+Os dois produtos têm fluxos financeiros independentes. Não compartilhar identificadores operacionais, estados de pagamento, cobranças, confirmações ou emissão de títulos entre Super Sena e Pix Prêmio.
 
 | Ação | Comportamento obrigatório |
 |---|---|
@@ -67,7 +67,7 @@ A confirmação em dinheiro deve ser uma ação explícita do operador, autentic
 ## 6. Login único
 
 - Manter uma única autenticação do cambista para acessar os três botões.
-- A navegação entre Super Sena, Pix Premium e Menu do Cambista não deve exigir novo login.
+- A navegação entre Super Sena, Pix Prêmio e Menu do Cambista não deve exigir novo login.
 - O servidor continua responsável pela sessão, autenticação, autorização e validação do perfil CASHIER.
 - Não armazenar credenciais ou segredos de provedores de pagamento no APK.
 
@@ -103,7 +103,7 @@ O APK deve consumir os contratos e endpoints reais do backend. Não criar simula
 
 ## 10. Ordem obrigatória de implementação
 
-1. Auditar a navegação atual do APK, as rotas CASHIER permitidas e as telas/endpoints existentes para Super Sena, Pix Premium e Menu do Cambista.
+1. Auditar a navegação atual do APK, as rotas CASHIER permitidas e as telas/endpoints existentes para Super Sena, Pix Prêmio e Menu do Cambista.
 2. Implementar a estrutura de navegação: tela principal com três botões, telas de produto com PIX/DINHEIRO/VOLTAR e destino do Menu do Cambista.
 3. Manter login único e restringir toda a navegação ao domínio e às rotas autorizadas da operação.
 4. Conectar PIX e DINHEIRO aos fluxos reais e independentes de cada produto, sem misturar pagamentos ou estados.
@@ -115,7 +115,7 @@ O APK deve consumir os contratos e endpoints reais do backend. Não criar simula
 
 ## 11. Critérios de aceite
 
-- [ ] A tela inicial apresenta APE e exatamente três botões: SUPER SENA, PIX PREMIUM e MENU DO CAMBISTA.
+- [ ] A tela inicial apresenta APE e exatamente três botões: SUPER SENA, PIX PRÊMIO e MENU DO CAMBISTA.
 - [ ] Cada produto apresenta exatamente PIX, DINHEIRO e VOLTAR como ações principais.
 - [ ] Voltar funciona em todas as telas internas.
 - [ ] Um único login permite navegar entre os três destinos.
