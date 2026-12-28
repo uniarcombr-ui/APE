@@ -1,0 +1,125 @@
+import { createHash } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { createPixOrder, getPixOrder } from "@/modules/payments/mercado-pago";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "no-store, private" };
+const schema = z.object({ idempotencyKey: z.string().trim().min(16).max(200) }).strict();
+
+function validOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (!origin || !host) return false;
+  try {
+    const parsed = new URL(origin);
+    return ["http:", "https:"].includes(parsed.protocol) && parsed.host.toLowerCase() === host.toLowerCase();
+  } catch { return false; }
+}
+
+export async function POST(request: NextRequest) {
+  if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
+  if (user.role !== "CASHIER" || user.mustChangePassword) {
+    return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+  }
+
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Informe uma chave de idempotência válida." }, { status: 400, headers });
+
+  try {
+    const paymentKey = "pix-premio-payment-" + createHash("sha256").update(parsed.data.idempotencyKey).digest("hex");
+    const purchase = await authPrisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} AND "role" = 'CASHIER' FOR UPDATE`;
+      const existing = await tx.purchase.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+        include: { payment: true },
+      });
+      if (existing) {
+        if (existing.cashierId !== user.id || existing.paymentMethod !== "PIX" || existing.totalCents !== 500) {
+          throw new Error("PIX_PREMIO_PURCHASE_IDEMPOTENCY_CONFLICT");
+        }
+        if (!existing.payment || existing.payment.provider !== "MERCADO_PAGO" || existing.payment.amountCents !== 500) {
+          throw new Error("PIX_PREMIO_PURCHASE_PAYMENT_INVARIANT");
+        }
+        return existing;
+      }
+      const cashier = await tx.user.findUnique({
+        where: { id: user.id }, select: { id: true, role: true, status: true, storeId: true },
+      });
+      if (!cashier || cashier.role !== "CASHIER" || cashier.status !== "ACTIVE" || !cashier.storeId) {
+        throw new Error("PIX_PREMIO_CASHIER_NOT_ELIGIBLE");
+      }
+      return tx.purchase.create({
+        data: {
+          cashierId: user.id,
+          status: "PENDING_PAYMENT",
+          paymentMethod: "PIX",
+          totalCents: 500,
+          currency: "BRL",
+          idempotencyKey: parsed.data.idempotencyKey,
+          payment: { create: {
+            provider: "MERCADO_PAGO",
+            idempotencyKey: paymentKey,
+            status: "PENDING",
+            amountCents: 500,
+            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          } },
+        },
+        include: { payment: true },
+      });
+    }, { isolationLevel: "Serializable" });
+
+    if (purchase.status === "CONFIRMED" && purchase.payment?.status === "CONFIRMED") {
+      return NextResponse.json({ purchase: { id: purchase.id, status: purchase.status, totalCents: 500 }, paymentActionRequired: false }, { status: 200, headers });
+    }
+    const payment = purchase.payment;
+    if (!payment) throw new Error("PIX_PREMIO_PURCHASE_PAYMENT_INVARIANT");
+    const checkout = payment.providerPaymentId
+      ? await getPixOrder(payment.providerPaymentId)
+      : await createPixOrder({
+          purchaseId: purchase.id,
+          paymentIdempotencyKey: payment.idempotencyKey,
+          playerId: user.id,
+          amountCents: 500,
+          productCode: "PIX_PREMIO",
+        });
+    if (!checkout) return NextResponse.json({
+      error: "O Mercado Pago não está configurado para gerar a cobrança.",
+      code: "PIX_CHECKOUT_UNAVAILABLE", purchaseId: purchase.id,
+    }, { status: 503, headers });
+    const saved = await authPrisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        providerPaymentId: checkout.orderId,
+        pixCopyPaste: checkout.qrCode,
+        pixQrCodeBase64: checkout.qrCodeBase64,
+        pixTicketUrl: checkout.ticketUrl,
+        providerStatus: checkout.status,
+        providerStatusDetail: checkout.statusDetail,
+      },
+      select: { pixCopyPaste: true, pixQrCodeBase64: true, pixTicketUrl: true },
+    });
+    if (!saved.pixCopyPaste) return NextResponse.json({
+      error: "O Mercado Pago ainda não disponibilizou o QR Code. Tente novamente com a mesma chave de idempotência.",
+      code: "PIX_QR_NOT_READY", purchaseId: purchase.id,
+    }, { status: 502, headers });
+    return NextResponse.json({
+      purchase: { id: purchase.id, status: purchase.status, totalCents: 500, currency: "BRL" },
+      pixCheckout: { copyPaste: saved.pixCopyPaste, qrCodeBase64: saved.pixQrCodeBase64, ticketUrl: saved.pixTicketUrl },
+      paymentActionRequired: true,
+      message: "Cobrança Pix de R$ 5,00 criada. O título só será emitido após confirmação efetiva do Mercado Pago.",
+    }, { status: 201, headers });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "PIX_PREMIO_PURCHASE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave de idempotência já foi usada em outra operação.", code }, { status: 409, headers });
+    if (code === "PIX_PREMIO_CASHIER_NOT_ELIGIBLE") return NextResponse.json({ error: "O operador não está habilitado para emitir títulos.", code }, { status: 403, headers });
+    return NextResponse.json({ error: "Não foi possível preparar a cobrança Pix agora. Tente novamente com a mesma chave de idempotência." }, { status: 502, headers });
+  }
+}

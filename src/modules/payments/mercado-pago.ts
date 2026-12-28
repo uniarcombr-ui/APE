@@ -183,6 +183,7 @@ export async function createPixOrder(input: {
   paymentIdempotencyKey: string;
   playerId: string;
   amountCents: number;
+  productCode?: "SUPER_SENA" | "PIX_PREMIO";
 }): Promise<PixCheckout | null> {
   const token = getAccessToken();
   if (!token) return null;
@@ -202,7 +203,7 @@ export async function createPixOrder(input: {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
-      external_reference: `superquina_purchase_${input.purchaseId}`,
+      external_reference: `${input.productCode === "PIX_PREMIO" ? "ape_pix_premio_purchase" : "superquina_purchase"}_${input.purchaseId}`,
       payer: { email: syntheticPayerEmail(input.playerId) },
       transactions: {
         payments: [{
