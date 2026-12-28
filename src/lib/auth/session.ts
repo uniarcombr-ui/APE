@@ -45,8 +45,6 @@ export async function getSessionUser(token: string | undefined) {
         administeredStore: { select: { status: true } },
       } } },
   });
-  // PLAYER belongs to the retired numeric-game product. Keep historical rows,
-  // but do not issue or honor interactive sessions for that legacy role.
   if (!session || session.user.status !== "ACTIVE") return null;
   if (session.user.role === "CASHIER" && session.user.storeId && session.user.store?.status !== "ACTIVE") return null;
   if (session.user.role === "STORE_ADMIN" && session.user.administeredStore?.status !== "ACTIVE") return null;
