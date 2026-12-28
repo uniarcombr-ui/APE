@@ -33,9 +33,7 @@ export default async function CashierProductsPage({
           <span className="cashier-product-action">Em preparação</span>
         </article>
       </section>
-      <footer className="cashier-products-footer">
-        <Link href="/cashier/wallet?app=1">Carteira do cambista</Link>
-      </footer>
+      
     </main>
   );
 }
