@@ -106,14 +106,11 @@ describe("Mercado Pago order parsing", () => {
     expect(order.paymentAmountCents).toBeNull();
   });
 
-  it("uses a deterministic synthetic payer email without asking for a real address", () => {
+  it("requires an explicitly configured synthetic payer email domain", () => {
     const originalDomain = process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     try {
-      const first = syntheticPayerEmail("player-123");
-      expect(first).toBe(syntheticPayerEmail("player-123"));
-      expect(first).toMatch(/^jogador-[a-f0-9]{20}@superquina\.com$/);
-      expect(first).not.toContain("player-123");
+      expect(() => syntheticPayerEmail("player-123")).toThrow("MERCADOPAGO_PAYER_EMAIL_DOMAIN_MISSING");
     } finally {
       if (originalDomain === undefined) delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
       else process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN = originalDomain;
@@ -229,7 +226,7 @@ describe("Mercado Pago cashier remittance order creation", () => {
       external_reference: "super_sena_cashier_remittance_settlement-123",
       transactions: { payments: [{ amount: "125.00", payment_method: { id: "pix", type: "bank_transfer" } }] },
     });
-    expect(body.payer.email).toMatch(/^jogador-[a-f0-9]{20}@superquina\.com$/);
+    expect(body.payer.email).toMatch(/^jogador-[a-f0-9]{20}@ape\.invalid$/);
   });
 
   it("rejects zero-value or malformed remittance requests before contacting Mercado Pago", async () => {
