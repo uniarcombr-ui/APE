@@ -41,6 +41,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
   const [screen, setScreen] = useState<Screen>("home");
   const [product, setProduct] = useState<Product | null>(null);
   const [cashierSection, setCashierSection] = useState<string | null>(null);
+  const [superSenaBlocked, setSuperSenaBlocked] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!appMode) return;
@@ -69,6 +70,34 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
     window.addEventListener("popstate", restoreScreen);
     return () => window.removeEventListener("popstate", restoreScreen);
   }, [appMode]);
+
+  useEffect(() => {
+    let active = true;
+    const loadProductStatus = async () => {
+      try {
+        const response = await fetch("/api/cashier/remittances?page=1", { cache: "no-store" });
+        const body = await response.json();
+        if (active && response.ok) setSuperSenaBlocked(Boolean(body.superSenaBlocked));
+      } catch {
+        if (active) setSuperSenaBlocked(null);
+      }
+    };
+    void loadProductStatus();
+    const interval = window.setInterval(() => { void loadProductStatus(); }, 30000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, []);
+
+  const openCashierRemittances = () => {
+    if (appMode) {
+      window.history.pushState(
+        { apeCashierScreen: "cashier-menu" },
+        "",
+        window.location.href,
+      );
+    }
+    setCashierSection("COBRANÇAS");
+    setScreen("cashier-menu");
+  };
 
   const openProduct = (nextProduct: Product) => {
     if (appMode) {
@@ -138,12 +167,27 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       <section style={contentStyle} aria-label="Navegação da maquininha APE">
         {screen === "home" && (
           <>
-            <button type="button" style={buttonStyle} onClick={() => openProduct("SUPER SENA")}>
-              SUPER SENA
-            </button>
-            <button type="button" style={buttonStyle} onClick={() => openProduct("PIX PRÊMIO")}>
-              PIX PRÊMIO
-            </button>
+            <div style={{ display: "grid", gap: 7 }}>
+              <button type="button" style={buttonStyle} onClick={() => openProduct("SUPER SENA")}>
+                SUPER SENA
+              </button>
+              <small style={{ textAlign: "center", fontWeight: 800, color: superSenaBlocked ? "#b91c1c" : "#166534" }}>
+                {superSenaBlocked === null ? "CONSULTANDO SITUAÇÃO" : superSenaBlocked ? "BLOQUEADO PARA PAGAMENTO" : "LIBERADO"}
+              </small>
+              {superSenaBlocked && (
+                <button type="button" style={selectedButtonStyle} onClick={openCashierRemittances}>
+                  PAGAR E LIBERAR
+                </button>
+              )}
+            </div>
+            <div style={{ display: "grid", gap: 7 }}>
+              <button type="button" style={buttonStyle} onClick={() => openProduct("PIX PRÊMIO")}>
+                PIX PRÊMIO
+              </button>
+              <small style={{ textAlign: "center", color: "#64748b", fontSize: 12 }}>
+                Situação financeira integrada em etapa posterior.
+              </small>
+            </div>
             <button type="button" style={buttonStyle} onClick={openCashierMenu}>
               MENU DO CAMBISTA
             </button>
