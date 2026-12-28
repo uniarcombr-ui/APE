@@ -331,6 +331,39 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun imprimirTituloPixPremioJson(json: String, requestId: String) {
+            val safeRequestId = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
+            runOnUiThread {
+                if (json.isBlank() || json.length > 10_000 || safeRequestId.isBlank()) {
+                    toast("Dados do Título Pix Prêmio inválidos.")
+                    return@runOnUiThread
+                }
+                lifecycleScope.launch {
+                    var bitmap: android.graphics.Bitmap? = null
+                    var success = false
+                    var failure = "Falha ao gerar ou imprimir o Título Pix Prêmio."
+                    try {
+                        bitmap = PixPremioTitleBitmapGenerator.fromJson(json)
+                        val sent = printer.printBitmap(bitmap, 384)
+                        success = true
+                        toast("Título Pix Prêmio enviado à impressora ($sent bytes).")
+                    } catch (error: Exception) {
+                        failure = error.message ?: failure
+                        toast(failure)
+                    } finally {
+                        bitmap?.recycle()
+                        val successLiteral = if (success) "true" else "false"
+                        val errorLiteral = org.json.JSONObject.quote(failure)
+                        webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('ape:pix-premio-print-result',{detail:{requestId:'$safeRequestId',success:$successLiteral,error:$errorLiteral}}));",
+                            null
+                        )
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun colunas(): Int = printer.paperColumns()
 
         @JavascriptInterface
