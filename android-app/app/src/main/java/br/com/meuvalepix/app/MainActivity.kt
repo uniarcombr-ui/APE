@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 if (webView.canGoBack() && current?.let(::isAllowedUrl) == true) {
                     webView.goBack()
                 } else {
-                    toast("O Meu Vale Pix permanece na área operacional.")
+                    toast("A maquininha APE permanece na área operacional.")
                 }
             }
         })
