@@ -38,7 +38,10 @@ export function AdminCashierRemittances() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function confirm(charge: Charge) {
     if (!confirmed.includes(charge.id) || workingId) return;
