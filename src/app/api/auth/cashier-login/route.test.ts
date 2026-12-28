@@ -61,7 +61,7 @@ describe("POST /api/auth/cashier-login", () => {
   });
 
   it("rejects a cashier whose store is blocked", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "BLOCKED" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", storeId: "store-1", store: { status: "BLOCKED" } } as never);
     passwordVerify.mockResolvedValue(true);
     const response = await POST(request({ username: "cashier", password: "secret" }));
     expect(response.status).toBe(401);
@@ -69,7 +69,7 @@ describe("POST /api/auth/cashier-login", () => {
   });
 
   it("allows the same cashier account to open independent simultaneous sessions on multiple machines", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", storeId: "store-1", store: { status: "ACTIVE" } } as never);
     passwordVerify.mockResolvedValue(true);
     sessionCreate
       .mockResolvedValueOnce({ token: "machine-one-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") })
@@ -84,6 +84,14 @@ describe("POST /api/auth/cashier-login", () => {
     expect(sessionCreate).toHaveBeenNthCalledWith(2, "cashier-1");
     expect(first.headers.get("set-cookie")).toContain("hashed-machine-one-token");
     expect(second.headers.get("set-cookie")).toContain("hashed-machine-two-token");
+  });
+
+  it("allows a shared CASHIER account without a store assignment for Super Sena", async () => {
+    userLookup.mockResolvedValue({ id: "cashier-global", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", storeId: null, store: null } as never);
+    passwordVerify.mockResolvedValue(true);
+    const response = await POST(request({ username: "cashier-global", password: "secret" }));
+    expect(response.status).toBe(200);
+    expect(sessionCreate).toHaveBeenCalledWith("cashier-global");
   });
 
   it("creates a session for an active CASHIER only", async () => {
