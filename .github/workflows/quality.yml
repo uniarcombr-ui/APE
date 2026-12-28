@@ -8,6 +8,7 @@ on:
       - main
       - work/nova-plataforma-beneficios
       - work/benefits-platform-cleanup
+      - feature/meu-vale-pix-base-limpa
   pull_request:
     branches:
       - main
@@ -43,10 +44,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Audit former product branding
+      - name: Audit excluded events module and retired product names
         run: |
-          if grep -RniE --exclude-dir=.git 'super[[:space:]_-]*sena|super[[:space:]_-]*quina|loteriasupersena|loteriasuperquina' src android-app public scripts docs prisma .env.example README.md package.json package-lock.json Dockerfile; then
-            echo "Former product branding remains in active repository files."
+          if grep -RniE --exclude-dir=.git 'EVENTS_PRIZES_INDEPENDENT_QUEUES_DESIGN|EventPrize|EventQueue|EventOccurrence|EventOperator|EventOrganizer|event-prize|event-queue|event-group|Pix[[:space:]_-]*Premium|Super[[:space:]_-]*Quina|loteriasuperquina' src android-app public scripts docs prisma .env.example README.md package.json package-lock.json Dockerfile; then
+            echo "Excluded event module or retired product branding remains in active files."
             exit 1
           fi
 
