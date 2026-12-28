@@ -5,18 +5,18 @@ const retryMs = 15_000;
 const maxFetchAttempts = 3;
 
 const jobs = [
+  { name: "mercadopago-payment-reconciliation", path: "/api/internal/mercadopago/payments/reconcile", token: process.env.MERCADOPAGO_RECONCILIATION_TOKEN?.trim() },
   { name: "asaas-store-billing-reconciliation", path: "/api/internal/asaas/billing/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
   { name: "asaas-coupon-payout-reconciliation", path: "/api/internal/asaas/transfers/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
-  // Keep this path aligned with src/app/api/internal/round-scheduler/route.ts.
-  { name: "coupon-maintenance", path: "/api/internal/round-scheduler", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
+  { name: "round-scheduler-and-product-maintenance", path: "/api/internal/round-scheduler", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
 ];
 
 const enabledJobs = jobs.filter((job) => {
   if (job.token && job.token.length >= 32) return true;
   const message = `[internal-scheduler-worker] ${job.name}: segredo ausente ou menor que 32 caracteres.`;
   // Payment reconciliation is optional until its independent secret is configured.
-  // The coupon maintenance remains a mandatory startup dependency.
-  if (job.name === "coupon-maintenance") {
+  // The shared round scheduler and product maintenance remain mandatory startup dependencies.
+  if (job.name === "round-scheduler-and-product-maintenance") {
     console.error(message);
     process.exit(1);
   }
