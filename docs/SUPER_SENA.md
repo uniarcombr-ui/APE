@@ -235,7 +235,7 @@ O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro rec
 
 - Autorização e propriedade dos registros são verificadas no servidor.
 - O número do bilhete, o preço, a modalidade de pagamento, a rodada e os cálculos financeiros não podem ser definidos ou alterados livremente pelo cliente.
-- Eventos financeiros, alterações administrativas, confirmações de pagamento, comissões, obrigações e reconciliações devem ser auditáveis.
+- Lançamentos financeiros, alterações administrativas, confirmações de pagamento, comissões, obrigações e reconciliações devem ser auditáveis.
 - Operações financeiras e de emissão devem ser transacionais e idempotentes.
 - Webhooks e retentativas não podem gerar duplicidade de bilhetes, pagamentos, participações, recibos, comissões, obrigações, baixas ou prêmios.
 - Não expor segredos em código, documentação ou logs.
