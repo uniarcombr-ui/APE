@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   settleNumericRoundPrizes: vi.fn(),
   paymentFindMany: vi.fn(),
   paymentUpdateMany: vi.fn(),
+  numericParticipationLineUpdateMany: vi.fn(),
   reconcilePixPaymentFromProvider: vi.fn(),
   allocatePaidPurchases: vi.fn(),
 }));
@@ -54,10 +55,11 @@ describe("POST /api/internal/round-scheduler", () => {
     mocks.queryRaw.mockResolvedValue([]);
     mocks.settleNumericRoundPrizes.mockResolvedValue({ status: "settled", creditedLines: 0 });
     mocks.paymentUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.numericParticipationLineUpdateMany.mockResolvedValue({ count: 0 });
     mocks.reconcilePixPaymentFromProvider.mockResolvedValue("still_pending");
     mocks.allocatePaidPurchases.mockResolvedValue({ checked: 0, allocated: 0, waiting: 0, failures: 0, errorDetails: [] });
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
-      callback({ round: { create: mocks.createRound }, auditEvent: { create: mocks.createAuditEvent } }),
+      callback({ round: { create: mocks.createRound }, auditEvent: { create: mocks.createAuditEvent }, numericParticipationLine: { updateMany: mocks.numericParticipationLineUpdateMany } }),
     );
   });
 
