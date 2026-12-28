@@ -7,7 +7,7 @@ O APK é exclusivo para a operação das maquininhas. A autenticação do cambis
 A tela principal apresenta somente:
 
 1. **SUPER SENA**
-2. **PIX PREMIUM**
+2. **PIX PRÊMIO**
 3. **MENU DO CAMBISTA**
 
 Cada produto apresenta **PIX**, **DINHEIRO** e **VOLTAR**. O Menu do Cambista contempla carteira, comissões, fechamentos, cobranças, pagamentos e histórico.
