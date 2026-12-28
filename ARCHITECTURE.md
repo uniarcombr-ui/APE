@@ -39,12 +39,6 @@ Os produtos compartilham a aplicação, identidade do cambista, autenticação, 
 - `prisma/migrations`: histórico de evolução do banco.
 - `scripts`: processos internos e agendadores.
 
-## Exclusões explícitas
-
-Não faz parte desta plataforma um módulo independente de eventos, com cadastro de eventos/prêmios, operadores vinculados a eventos, filas por prêmio, grupos independentes, banco ou autenticação separados. Não criar modelos, rotas, telas, migrations ou jobs para esse domínio.
-
-O nome institucional “Assessoria de Promoção e Eventos” e os registros técnicos genéricos de auditoria não representam esse módulo e permanecem válidos.
-
 ## Regras de manutenção
 
 - As especificações em `docs/` são a referência normativa para implementação.
