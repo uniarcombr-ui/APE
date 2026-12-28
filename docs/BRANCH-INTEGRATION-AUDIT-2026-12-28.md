@@ -78,4 +78,25 @@ A integração será feita em fatias auditáveis, preservando os dois produtos:
 
 ## 6. Estado desta auditoria
 
-A navegação APE inicial e o comportamento de retorno à tela principal foram implementados na branch de integração. A reconciliação das branches e a incorporação das funcionalidades de backend do Super Sena ainda não foram executadas. Não houve merge entre as branches, alteração de `main`, deploy, migração em produção ou ativação de pagamento real.
+Implementado na branch de integração, em commits separados:
+
+- Navegação APE inicial e comportamento de retorno à tela principal do APK.
+- Extensão aditiva do schema Prisma para carteira consolidada, lançamentos de comissão bloqueados por produto, períodos de fechamento e cobrança de repasse.
+- Cópia das migrations de fechamento/cobrança e isolamento por produto, mantendo as tabelas e modelos exclusivos de lojas/cupons/eventos já existentes nesta branch.
+- Endpoint autenticado de carteira e solicitação de saque consolidado.
+- Histórico de fechamentos com filtro explícito por produto.
+- Módulos de cálculo do fechamento Super Sena, fechamento automático diário às 18h de Brasília e reconciliação de cobranças de repasse Mercado Pago.
+- Worker interno protegido por segredo próprio `CASHIER_SETTLEMENT_SECRET`.
+- Interfaces de carteira e histórico conectadas ao Menu do Cambista.
+- Testes unitários para cálculo de fechamento, quitação de repasse, histórico por produto e autenticação do worker.
+
+Ainda pendente:
+
+- Executar `prisma validate`, geração do client, typecheck, lint e suíte Vitest em ambiente de CI.
+- Revisar e executar os testes de concorrência com PostgreSQL.
+- Integrar os componentes e endpoints completos de venda Super Sena e impressão.
+- Conectar a geração/consulta e quitação das cobranças no Menu do Cambista.
+- Implementar a apuração própria do Pix Prêmio no financeiro do cambista, sem reutilizar a apuração Super Sena.
+- Revisar jobs, webhooks e reconciliação em ambiente de homologação.
+
+Não houve merge entre as branches, alteração de `main`, deploy, migração em produção ou ativação de pagamento real.
