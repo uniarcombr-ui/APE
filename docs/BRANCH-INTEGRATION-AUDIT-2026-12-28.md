@@ -49,7 +49,7 @@ As duas branches alteraram, entre outros, arquivos centrais:
 
 Não fazer merge automático sem revisar esses conflitos. Em especial, não substituir o pacote Android APE por `br.com.loteriasupersena.app`, não descartar renderizadores já existentes e não sobrescrever migrations sem verificar a sequência e a compatibilidade do banco.
 
-## 4. Estratégia de integração aprovada para a implementação
+## 4. Estratégia de integração para a implementação
 
 A branch `feature/meu-vale-pix-desenvolvimento` permanece como linha de trabalho da navegação APE e do APK unificado. A branch `feature/super-sena-desenvolvimento` deve ser tratada como fonte de funcionalidades do Super Sena e do financeiro comum já desenvolvido.
 
