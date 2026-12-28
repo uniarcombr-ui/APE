@@ -141,6 +141,7 @@ export function syntheticPayerEmail(playerId: string): string {
   const domain = (process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN || "")
     .trim()
     .toLowerCase();
+  if (!domain) throw new Error("MERCADOPAGO_PAYER_EMAIL_DOMAIN_MISSING");
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) {
     throw new Error("MERCADOPAGO_PAYER_EMAIL_DOMAIN is invalid");
   }
