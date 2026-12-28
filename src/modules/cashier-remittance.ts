@@ -55,7 +55,7 @@ export async function settleCashierRemittance(
     const released = await tx.ledgerEntry.updateMany({
       where: {
         settlementId: charge.settlementId,
-        productCode: "SUPER_SENA",
+        productCode: charge.productCode,
         type: "CASHIER_COMMISSION_CREDIT",
         availableAt: { not: null },
       },
@@ -96,7 +96,7 @@ export async function reconcileCashierRemittanceFromProvider(
     where: { id: chargeId },
     select: {
       id: true, provider: true, providerOrderId: true, amountCents: true,
-      status: true, settlementId: true,
+      status: true, settlementId: true, productCode: true,
     },
   });
   if (!charge || charge.provider !== "MERCADO_PAGO" || !charge.providerOrderId) return "not_pending" as const;
@@ -107,7 +107,7 @@ export async function reconcileCashierRemittanceFromProvider(
   const status = classifyPixOrderStatus(canonical);
   if (
     canonical.orderId !== charge.providerOrderId ||
-    canonical.externalReference !== `super_sena_cashier_remittance_${charge.settlementId}` ||
+    canonical.externalReference !== `${charge.productCode === "PIX_PREMIO" ? "pix_premio" : "super_sena"}_cashier_remittance_${charge.settlementId}` ||
     canonical.currency !== "BRL" ||
     canonical.amountCents !== charge.amountCents ||
     canonical.paymentMethodId?.toLowerCase() !== "pix" ||
