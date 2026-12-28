@@ -36,7 +36,7 @@ export function LoginForm({ allowedRole, cashierApp = false }: { allowedRole?: U
         return;
       }
       const appSuffix = cashierApp ? "?app=1" : "";
-      window.location.assign(session.user.mustChangePassword ? `/change-password${appSuffix}` : cashierApp ? "/cashier?app=1" : destinationByRole[session.user.role]);
+      window.location.assign(session.user.mustChangePassword ? `/change-password${appSuffix}` : cashierApp ? "/cashier/products?app=1" : destinationByRole[session.user.role]);
     } catch {
       setError("Falha de conexão. Verifique sua internet e tente novamente.");
     } finally {
