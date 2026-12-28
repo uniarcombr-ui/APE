@@ -22,7 +22,7 @@
 - Um jogo pode conter um ou vários números de seis algarismos, respeitando os limites técnicos da aplicação.
 - **Repetições** representam quantas vezes o jogo completo será realizado em rodadas consecutivas/próximas rodadas válidas. O jogador escolhe de 1 a 10 repetições.
 - Em cada repetição, todos os números do jogo são mantidos. Exemplo: um jogo com seis números e dez repetições gera dez participações em rodadas distintas, cada uma contendo os mesmos seis números.
-- **Rodada** é o evento de sorteio ao qual uma repetição é vinculada. A seleção das rodadas é automática pelo sistema; o jogador e o cambista não escolhem rodadas.
+- **Rodada** é a unidade de sorteio à qual uma repetição é vinculada. A seleção das rodadas é automática pelo sistema; o jogador e o cambista não escolhem rodadas.
 - O sistema mantém uma fila móvel de **48 rodadas futuras**, com sorteios de 30 em 30 minutos, cobrindo as próximas 24 horas. A cada execução do scheduler, horários ausentes são repostos para preservar essa janela.
 - **Categorias de premiação** são unidade, dezena, centena, milhar, quina e sena. Elas não são números nem jogos.
 
