@@ -10,6 +10,7 @@ const jobs = [
   // Keep this path aligned with src/app/api/internal/round-scheduler/route.ts.
   { name: "coupon-maintenance", path: "/api/internal/round-scheduler", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
   { name: "cashier-daily-settlement", path: "/api/internal/cashier-settlement", token: process.env.CASHIER_SETTLEMENT_SECRET?.trim() },
+  { name: "super-sena-round-scheduler", path: "/api/internal/super-sena-round-scheduler", token: process.env.SUPER_SENA_ROUND_SCHEDULER_SECRET?.trim() },
 ];
 
 const enabledJobs = jobs.filter((job) => {
