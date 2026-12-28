@@ -123,12 +123,11 @@ async function issueSharedCoupon(
     });
   }
 
-  const currentBatch = await tx.couponBatch.findUnique({
+  let currentBatch = await tx.couponBatch.findUnique({
     where: { id: currentBatchId },
     select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN"
-    || currentBatch.batchSize !== PIX_PREMIO_BATCH_SIZE || currentBatch.winnersPerBatch !== PIX_PREMIO_WINNERS) {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
@@ -148,8 +147,15 @@ async function issueSharedCoupon(
     } });
     throw new Error(`COUPON_QUEUE_COUNTER_DIVERGENCE:${currentBatch.id}:${currentBatchCount}:${actualMemberCount}`);
   }
-  if (actualMemberCount >= currentBatch.batchSize) {
-    throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+  if (actualMemberCount >= PIX_PREMIO_BATCH_SIZE) {
+    throw new Error("COUPON_QUEUE_REQUIRES_DRAW_RECONCILIATION");
+  }
+  if (currentBatch.batchSize !== PIX_PREMIO_BATCH_SIZE || currentBatch.winnersPerBatch !== PIX_PREMIO_WINNERS) {
+    currentBatch = await tx.couponBatch.update({
+      where: { id: currentBatch.id },
+      data: { batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, ruleVersion: PIX_PREMIO_RULE_VERSION },
+      select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
+    });
   }
 
   const slotCount = actualMemberCount + 1;
