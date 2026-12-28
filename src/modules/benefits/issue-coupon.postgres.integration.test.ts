@@ -41,7 +41,14 @@ suite("PostgreSQL global coupon draw queue", () => {
       data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" },
     });
     const store = await authPrisma.store.create({
-      data: { name: `Global Queue ${label} ${suffix}`, adminUserId: adminId, commissionRateBasisPoints: rate },
+      data: {
+        name: `Global Queue ${label} ${suffix}`,
+        adminUserId: adminId,
+        commissionRateBasisPoints: rate,
+        // The test issues 100 titles per store, then performs additional
+        // reconciliation checks against the first store.
+        couponLimit: 500,
+      },
     });
     storeIds.push(store.id);
     await authPrisma.user.create({
