@@ -5947,3 +5947,17 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   flex: 0 0 auto !important;
   min-height: 50px !important;
 }
+
+
+/* Seletor compacto de produtos da maquininha APE. */
+.cashier-products-page{width:min(100%,760px);min-height:100vh;margin:0 auto;padding:clamp(20px,5vw,36px);display:flex;flex-direction:column;justify-content:center;gap:24px}
+.cashier-products-header h1{font-size:clamp(2rem,7vw,3rem)}
+.cashier-products-header>p:last-child{margin:10px 0 0;color:var(--muted)}
+.cashier-products-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cashier-product-card{display:flex;min-height:190px;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);text-decoration:none}
+.cashier-product-card strong{font-size:1.35rem}
+.cashier-product-card>span:not(.cashier-product-status){color:var(--muted);font-size:.92rem}
+.cashier-product-status{font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.cashier-product-action{margin-top:auto;font-weight:700;color:var(--accent)!important}
+.cashier-product-pending{opacity:.72}
+@media(max-width:560px){.cashier-products-grid{grid-template-columns:1fr}.cashier-product-card{min-height:150px}}
