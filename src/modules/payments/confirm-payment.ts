@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateCommissionCents } from "../../domain/cashier-commission";
 import { selectNextValidRounds } from "./select-next-valid-rounds";
+import { issueCouponForConfirmedPurchase } from "@/modules/benefits/issue-coupon";
 
 export type ConfirmPaymentResult =
   | { outcome: "confirmed"; receiptCode: string }
@@ -20,8 +21,8 @@ export async function confirmPixPayment(
         const paymentRow = await tx.payment.findUnique({
           where: { id: input.paymentId },
           select: {
-            id: true, purchaseId: true, status: true, amountCents: true,
-            purchase: { select: { status: true, totalCents: true, receiptCode: true, cashierId: true,
+            id: true, purchaseId: true, status: true, amountCents: true, provider: true,
+            purchase: { select: { status: true, totalCents: true, receiptCode: true, cashierId: true, productCode: true, paymentMethod: true, playerId: true,
               numericIntent: { select: { roundCount: true, numbers: true, allocation: true, ruleVersion: true, ruleSnapshot: true } },
             } },
           },
@@ -36,6 +37,53 @@ export async function confirmPixPayment(
           await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${paymentRow.purchase.cashierId} AND "role" = 'CASHIER' FOR UPDATE`;
         }
         if (paymentRow.amountCents !== paymentRow.purchase.totalCents) throw new Error("Persisted payment and purchase totals do not match");
+
+        if (paymentRow.purchase.productCode === "PIX_PREMIO") {
+          if (paymentRow.purchase.paymentMethod !== "PIX" || paymentRow.provider !== "MERCADO_PAGO"
+            || paymentRow.purchase.totalCents !== 500 || !paymentRow.purchase.cashierId
+            || paymentRow.purchase.playerId || paymentRow.purchase.numericIntent) {
+            throw new Error("Persisted Pix Premio purchase is invalid");
+          }
+          const participationCount = await tx.purchaseParticipation.count({ where: { purchaseId: paymentRow.purchaseId } });
+          if (participationCount !== 0) throw new Error("Pix Premio purchase cannot contain numeric participations");
+          const decisionTime = (await tx.$queryRaw<Array<{ decisionTime: Date }>>\`
+            SELECT clock_timestamp() AS "decisionTime"
+          \`)[0]!.decisionTime;
+          const receiptCode = "PP-" + randomBytes(8).toString("hex").toUpperCase();
+          await tx.payment.update({
+            where: { id: paymentRow.id },
+            data: { status: "CONFIRMED", providerStatus: input.providerStatus, providerStatusDetail: input.providerStatusDetail, confirmedAt: decisionTime },
+          });
+          await tx.purchase.update({
+            where: { id: paymentRow.purchaseId },
+            data: { status: "CONFIRMED", confirmedAt: decisionTime, receiptCode },
+          });
+          await tx.cashierCommission.create({
+            data: {
+              purchaseId: paymentRow.purchaseId,
+              cashierId: paymentRow.purchase.cashierId,
+              rateBasisPoints: 2000,
+              amountCents: calculateCommissionCents(500, 2000),
+            },
+          });
+          const issued = await issueCouponForConfirmedPurchase(tx, paymentRow.purchaseId);
+          await tx.auditEvent.create({
+            data: {
+              action: "PIX_PREMIO_PAYMENT_CONFIRMED",
+              entityType: "Purchase",
+              entityId: paymentRow.purchaseId,
+              metadata: {
+                paymentId: paymentRow.id,
+                receiptCode,
+                couponCode: issued.coupon.publicCode,
+                amountCents: 500,
+                providerStatus: input.providerStatus,
+                decisionTime: decisionTime.toISOString(),
+              },
+            },
+          });
+          return { outcome: "confirmed", receiptCode } as const;
+        }
 
         const participations = await tx.purchaseParticipation.findMany({
           where: { purchaseId: paymentRow.purchaseId, status: "PENDING" },
