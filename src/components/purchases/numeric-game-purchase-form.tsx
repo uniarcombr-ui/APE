@@ -41,7 +41,6 @@ export function NumericGamePurchaseForm() {
           setPurchase(null);
           setPixCheckout(null);
           setPixModalOpen(false);
-          setMessage("");
           idempotency.current = null;
         } else if (body.paymentTerminal || ["FAILED", "CANCELLED", "EXPIRED"].includes(body.paymentStatus ?? "") || body.purchaseStatus === "CANCELLED") {
           setPurchase(null);
@@ -115,16 +114,14 @@ export function NumericGamePurchaseForm() {
           <strong>{money(500)}</strong>
           <small>Um número de seis algarismos será gerado automaticamente pelo sistema.</small>
         </div>
-        {(
-          <fieldset className="round-repeat-fieldset round-payment-fieldset" disabled={Boolean(purchase) || submitting}>
+        <fieldset className="round-repeat-fieldset round-payment-fieldset" disabled={Boolean(purchase) || submitting}>
             <legend>Forma de recebimento</legend>
             <label><input type="radio" name="numeric-payment" checked={paymentMethod === "PIX"} onChange={() => setPaymentMethod("PIX")} /> Pix</label>
             <label><input type="radio" name="numeric-payment" checked={paymentMethod === "CASH"} onChange={() => setPaymentMethod("CASH")} /> Dinheiro</label>
-          </fieldset>
-        )}
+        </fieldset>
         {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         <button type="submit" disabled={submitting || Boolean(purchase)}>
-          {submitting ? "Registrando…" : mode === "CASHIER" && paymentMethod === "CASH" ? "Confirmar recebimento e emitir bilhete" : "Comprar bilhete — R$ 5,00"}
+          {submitting ? "Registrando…" : paymentMethod === "CASH" ? "Confirmar recebimento e emitir bilhete" : "Comprar bilhete — R$ 5,00"}
         </button>
       </form>
 
