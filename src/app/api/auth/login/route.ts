@@ -50,14 +50,14 @@ export async function POST(request: NextRequest) {
   const user = await authPrisma.user.findUnique({
     where: { username: parsed.data.username },
     select: {
-      id: true, passwordHash: true, status: true, role: true,
+      id: true, passwordHash: true, status: true, role: true, storeId: true,
       store: { select: { status: true } },
       administeredStore: { select: { status: true } },
     },
   });
   const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
-  if (!user || user.status !== "ACTIVE" || user.role === "PLAYER"
-    || (user.role === "CASHIER" && user.store?.status !== "ACTIVE")
+  if (!user || user.status !== "ACTIVE"
+    || (user.role === "CASHIER" && user.storeId && user.store?.status !== "ACTIVE")
     || (user.role === "STORE_ADMIN" && user.administeredStore?.status !== "ACTIVE")
     || !validPassword) {
     const failure = await recordLoginFailure(authPrisma, parsed.data.username);
