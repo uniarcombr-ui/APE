@@ -75,13 +75,13 @@ describe("POST /api/auth/login", () => {
     expect(sessionCreate).not.toHaveBeenCalled();
   });
 
-  it("rejects retired PLAYER accounts even when their password is valid", async () => {
-    userLookup.mockResolvedValue({ id: "legacy-player", passwordHash: "encoded", status: "ACTIVE", role: "PLAYER" } as never);
+  it("allows an active PLAYER account to access Super Sena online", async () => {
+    userLookup.mockResolvedValue({ id: "player-1", passwordHash: "encoded", status: "ACTIVE", role: "PLAYER" } as never);
     passwordVerify.mockResolvedValue(true);
-    const response = await POST(request({ username: "legacy-player", password: "some-password" }));
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: "Usuário ou senha inválidos." });
-    expect(sessionCreate).not.toHaveBeenCalled();
+    sessionCreate.mockResolvedValue({ token: "player-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") });
+    const response = await POST(request({ username: "player", password: "some-password" }));
+    expect(response.status).toBe(200);
+    expect(sessionCreate).toHaveBeenCalledWith("player-1");
   });
 
   it("creates a session only after a valid active-user password", async () => {
