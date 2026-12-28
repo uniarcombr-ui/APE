@@ -329,6 +329,19 @@ export async function updateGlobalCouponDrawConfig(input: {
       });
       if (!batch || batch.storeId !== null || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
       actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
+      if (actualCount > 0) {
+        const legacyCount = await tx.coupon.count({
+          where: {
+            batchId: batch.id,
+            OR: [
+              { purchaseId: null }, { purchaseAmountCents: { not: 500 } },
+              { commissionRateBasisPoints: { not: 2000 } }, { platformFeeCents: { not: 150 } },
+              { prizeContributionCents: null }, { prizeContributionCents: { not: 250 } },
+            ],
+          },
+        });
+        if (legacyCount > 0) throw new Error("COUPON_BATCH_LEGACY_RULES_NEED_DRAIN");
+      }
       if (actualCount !== queue.currentBatchCount) {
         await tx.auditEvent.create({ data: {
           actorId: input.actorId, action: "COUPON_QUEUE_COUNTER_DIVERGENCE",
@@ -391,7 +404,7 @@ export async function updateGlobalCouponDrawConfig(input: {
         winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
         totalCommissionCents: allocation.totalCommissionCents, prizePoolCents: allocation.prizePoolCents,
         platformShareCents: allocation.platformShareCents, bankReservedCents: allocation.bankReservedCents,
-        prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 2,
+        prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 3,
       } });
       const next = await tx.couponBatch.create({ data: {
         storeId: null, sequenceNumber: queue.nextBatchSequence,
