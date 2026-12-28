@@ -183,6 +183,7 @@ export async function createPixOrder(input: {
   paymentIdempotencyKey: string;
   playerId: string;
   amountCents: number;
+  productCode?: "PIX_PREMIO" | "SUPER_SENA";
 }): Promise<PixCheckout | null> {
   const token = getAccessToken();
   if (!token) return null;
@@ -202,7 +203,7 @@ export async function createPixOrder(input: {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
-      external_reference: `super_sena_purchase_${input.purchaseId}`,
+      external_reference: `${input.productCode === "PIX_PREMIO" ? "pix_premio" : "super_sena"}_purchase_${input.purchaseId}`,
       payer: { email: syntheticPayerEmail(input.playerId) },
       transactions: {
         payments: [{
@@ -239,6 +240,7 @@ export async function createCashierRemittancePixOrder(input: {
   cashierId: string;
   idempotencyKey: string;
   amountCents: number;
+  productCode?: "PIX_PREMIO" | "SUPER_SENA";
 }): Promise<PixCheckout | null> {
   const token = getAccessToken();
   if (!token) return null;
@@ -260,7 +262,7 @@ export async function createCashierRemittancePixOrder(input: {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
-      external_reference: `super_sena_cashier_remittance_${input.settlementId}`,
+      external_reference: `${input.productCode === "PIX_PREMIO" ? "pix_premio" : "super_sena"}_cashier_remittance_${input.settlementId}`,
       payer: { email: syntheticPayerEmail(input.cashierId) },
       transactions: {
         payments: [{
