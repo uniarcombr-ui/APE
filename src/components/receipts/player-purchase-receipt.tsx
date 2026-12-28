@@ -42,6 +42,8 @@ export function PlayerPurchaseReceipt({ purchaseId, autoOpen = false, onClose }:
   const loadingRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
   const printRequestRef = useRef<string | null>(null);
+  const printTimeoutRef = useRef<number | null>(null);
+  const printHandlerRef = useRef<EventListener | null>(null);
 
   async function loadReceipt(isManualRetry = false) {
     if (loadingRef.current) return;
@@ -81,6 +83,11 @@ export function PlayerPurchaseReceipt({ purchaseId, autoOpen = false, onClose }:
       requestRef.current?.abort();
       requestRef.current = null;
       loadingRef.current = false;
+      if (printTimeoutRef.current !== null) window.clearTimeout(printTimeoutRef.current);
+      if (printHandlerRef.current) window.removeEventListener("ape:super-sena-print-result", printHandlerRef.current);
+      printTimeoutRef.current = null;
+      printHandlerRef.current = null;
+      printRequestRef.current = null;
     };
     // The purchase ID is stable for this mounted receipt component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,11 +107,23 @@ export function PlayerPurchaseReceipt({ purchaseId, autoOpen = false, onClose }:
       const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
       if (!detail || detail.requestId !== requestId) return;
       window.removeEventListener("ape:super-sena-print-result", handleResult);
+      if (printTimeoutRef.current !== null) window.clearTimeout(printTimeoutRef.current);
+      printTimeoutRef.current = null;
+      printHandlerRef.current = null;
       printRequestRef.current = null;
       setPrinting(false);
       setPrintMessage(detail.success ? "Título de Capitalização enviado à impressora." : (detail.error || "Não foi possível imprimir o Título."));
     };
+    printHandlerRef.current = handleResult;
     window.addEventListener("ape:super-sena-print-result", handleResult);
+    printTimeoutRef.current = window.setTimeout(() => {
+      window.removeEventListener("ape:super-sena-print-result", handleResult);
+      printTimeoutRef.current = null;
+      printHandlerRef.current = null;
+      printRequestRef.current = null;
+      setPrinting(false);
+      setPrintMessage("A impressora não confirmou o resultado. Confira o papel e a conexão antes de tentar novamente.");
+    }, 20_000);
     try {
       nativePrint(JSON.stringify({
         luckyNumber: receipt.data.title.luckyNumber,
@@ -112,6 +131,9 @@ export function PlayerPurchaseReceipt({ purchaseId, autoOpen = false, onClose }:
       }), requestId);
     } catch {
       window.removeEventListener("ape:super-sena-print-result", handleResult);
+      if (printTimeoutRef.current !== null) window.clearTimeout(printTimeoutRef.current);
+      printTimeoutRef.current = null;
+      printHandlerRef.current = null;
       printRequestRef.current = null;
       setPrinting(false);
       setPrintMessage("Não foi possível iniciar a impressão. Verifique o aplicativo APE e a impressora.");
