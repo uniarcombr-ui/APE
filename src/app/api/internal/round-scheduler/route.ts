@@ -8,7 +8,7 @@ import { drawRoundResults } from "@/modules/rounds/draw-round-results";
 import { settleNumericRoundPrizes } from "@/modules/rounds/settle-numeric-round-prizes";
 import { reconcilePixPaymentFromProvider } from "@/modules/payments/reconcile-pix-payment";
 import { allocatePaidPurchases } from "@/modules/purchases/allocate-paid-purchases";
-import { processDueSuperSenaCashierClosures, processSuperSenaRemittanceCharges } from "@/modules/automatic-cashier-settlement";
+import { processDueSuperSenaCashierClosures, processCashierRemittanceCharges } from "@/modules/automatic-cashier-settlement";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
