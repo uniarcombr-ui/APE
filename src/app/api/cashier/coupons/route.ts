@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { createPixPremioPurchase } from "@/modules/benefits/create-pix-premio-purchase";
 
 export const runtime = "nodejs";
@@ -45,18 +45,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await createPixPremioPurchase({
-      } as never, {
+    const result = await createPixPremioPurchase(authPrisma, {
       cashierId: user.id,
       idempotencyKey: parsed.data.idempotencyKey,
       paymentMethod: parsed.data.paymentMethod,
     });
     if (result.coupon) {
-      const store = await result.coupon.storeId
-        ? (await import("@/lib/auth/session")).authPrisma.store.findUnique({
-            where: { id: result.coupon.storeId }, select: { name: true },
-          })
-        : null;
+      const store = await authPrisma.store.findUnique({
+        where: { id: result.coupon.storeId }, select: { name: true },
+      });
       return NextResponse.json({
         purchaseId: result.purchase.id,
         purchaseStatus: result.purchase.status,
