@@ -6056,3 +6056,25 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
     flex-wrap: wrap;
   }
 }
+
+
+.cashier-remittance-qr {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+.cashier-remittance-qr img {
+  max-width: min(220px, 100%);
+  height: auto;
+  image-rendering: pixelated;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+.cashier-remittances a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #142d70;
+  font-weight: 700;
+  text-decoration: underline;
+}
