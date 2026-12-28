@@ -155,12 +155,19 @@ suite("PostgreSQL global coupon draw queue", () => {
     });
 
     const results = [];
-    for (let index = 0; index < 200; index += 1) {
-      const origin = index % 2 === 0 ? first : second;
-      results.push(await issue(origin.cashierId, `fixed-${index}`));
+    // Exercise concurrent issuance from different stores while preserving the
+    // one-global-queue invariant. Each wave is small enough to keep the test
+    // deterministic without weakening the database transaction isolation.
+    for (let offset = 0; offset < 200; offset += 5) {
+      const wave = await Promise.all(Array.from({ length: 5 }, (_, position) => {
+        const index = offset + position;
+        const origin = index % 2 === 0 ? first : second;
+        return issue(origin.cashierId, `fixed-${index}`);
+      }));
+      results.push(...wave);
     }
 
-    const drawn = results[199]!;
+    const drawn = results[0]!;
     expect(drawn.batch?.status).toBe("DRAWN");
     expect(drawn.batch?.batchSize).toBe(200);
     expect(drawn.batch?.winnersPerBatch).toBe(1);
@@ -187,5 +194,35 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(next.storeId).toBeNull();
     expect(next.batchSize).toBe(200);
     expect(next.winnersPerBatch).toBe(1);
+
+    // Verify repair of a divergent queue counter changes no coupon membership.
+    const firstRepairCoupon = await issue(first.cashierId, "reconcile-first");
+    await issue(second.cashierId, "reconcile-second");
+    const beforeRepair = await currentGlobalBatch();
+    expect(beforeRepair.batch.id).toBe(firstRepairCoupon.batch?.id);
+    expect(beforeRepair.queue.currentBatchCount).toBe(2);
+    await authPrisma.couponQueueState.update({
+      where: { id: "global" },
+      data: { currentBatchCount: 1 },
+    });
+
+    await expect(issue(first.cashierId, "reconcile-blocked"))
+      .rejects.toThrow("COUPON_QUEUE_COUNTER_DIVERGENCE");
+    const reconciled = await reconcileGlobalCouponQueueCounter(first.adminId);
+    expect(reconciled).toEqual({
+      batchId: beforeRepair.batch.id,
+      previousCount: 1,
+      reconciledCount: 2,
+    });
+    expect(await authPrisma.coupon.count({ where: { batchId: beforeRepair.batch.id } })).toBe(2);
+    expect(await authPrisma.auditEvent.count({
+      where: {
+        action: "COUPON_QUEUE_COUNTER_RECONCILED",
+        entityId: beforeRepair.batch.id,
+        actorId: first.adminId,
+      },
+    })).toBe(1);
+    await issue(second.cashierId, "reconcile-after-repair");
+    expect((await currentGlobalBatch()).queue.currentBatchCount).toBe(3);
   });
 });
