@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 
-type Product = "SUPER SENA" | "PIX PREMIUM";
+type Product = "SUPER SENA" | "PIX PRÊMIO";
 type PaymentMethod = "PIX" | "DINHEIRO";
 type Screen = "home" | "product" | "cashier-menu";
 
@@ -94,8 +94,8 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
             <button type="button" style={buttonStyle} onClick={() => openProduct("SUPER SENA")}>
               SUPER SENA
             </button>
-            <button type="button" style={buttonStyle} onClick={() => openProduct("PIX PREMIUM")}>
-              PIX PREMIUM
+            <button type="button" style={buttonStyle} onClick={() => openProduct("PIX PRÊMIO")}>
+              PIX PRÊMIO
             </button>
             <button type="button" style={buttonStyle} onClick={openCashierMenu}>
               MENU DO CAMBISTA
