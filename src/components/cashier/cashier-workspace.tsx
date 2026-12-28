@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 
 type Product = "SUPER SENA" | "PIX PRÊMIO";
@@ -40,19 +40,56 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [cashierSection, setCashierSection] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!appMode) return;
+
+    window.history.replaceState({ apeCashierScreen: "home" }, "", window.location.href);
+    window.history.pushState({ apeCashierScreen: "home" }, "", window.location.href);
+
+    const restoreScreen = (event: PopStateEvent) => {
+      const state = event.state as { apeCashierScreen?: Screen; product?: Product } | null;
+      const nextScreen = state?.apeCashierScreen ?? "home";
+      setScreen(nextScreen);
+      setProduct(nextScreen === "product" ? state?.product ?? null : null);
+      setPaymentMethod(null);
+      setCashierSection(null);
+    };
+
+    window.addEventListener("popstate", restoreScreen);
+    return () => window.removeEventListener("popstate", restoreScreen);
+  }, [appMode]);
+
   const openProduct = (nextProduct: Product) => {
+    if (appMode) {
+      window.history.pushState(
+        { apeCashierScreen: "product", product: nextProduct },
+        "",
+        window.location.href,
+      );
+    }
     setProduct(nextProduct);
     setPaymentMethod(null);
     setScreen("product");
   };
 
   const goHome = () => {
+    if (appMode && screen !== "home") {
+      window.history.back();
+      return;
+    }
     setPaymentMethod(null);
     setCashierSection(null);
     setScreen("home");
   };
 
   const openCashierMenu = () => {
+    if (appMode) {
+      window.history.pushState(
+        { apeCashierScreen: "cashier-menu" },
+        "",
+        window.location.href,
+      );
+    }
     setCashierSection(null);
     setScreen("cashier-menu");
   };
