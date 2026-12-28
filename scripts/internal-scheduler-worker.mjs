@@ -9,6 +9,7 @@ const jobs = [
   { name: "asaas-coupon-payout-reconciliation", path: "/api/internal/asaas/transfers/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
   // Keep this path aligned with src/app/api/internal/round-scheduler/route.ts.
   { name: "coupon-maintenance", path: "/api/internal/round-scheduler", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
+  { name: "cashier-daily-settlement", path: "/api/internal/cashier-settlement", token: process.env.CASHIER_SETTLEMENT_SECRET?.trim() },
 ];
 
 const enabledJobs = jobs.filter((job) => {
