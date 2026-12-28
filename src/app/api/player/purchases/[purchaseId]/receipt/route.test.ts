@@ -13,8 +13,7 @@ const confirmedPurchase = () => ({
   participations: [{
     round: { code: "JN-20261101-1230", resultAt: new Date("2026-11-01T12:30:00.000Z") },
     numericLines: [
-      { numberValue: "000007", tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 },
-      { numberValue: "012345", tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 },
+      { numberValue: "000007", tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 },
     ],
   }],
 });
@@ -48,8 +47,16 @@ describe("GET purchase receipt", () => {
     const response = await GET(request(), context);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store, private");
-    expect(await response.json()).toMatchObject({ receipt: { receiptCode: "SQ-12345678", totalCents: 200, entries: [
-      { numberValue: "000007", stakeCents: 100 }, { numberValue: "012345", stakeCents: 100 },
-    ] } });
+    expect(await response.json()).toMatchObject({ receipt: {
+      receiptCode: "SQ-12345678",
+      totalCents: 200,
+      entries: [{ numberValue: "000007", stakeCents: 500 }],
+      title: {
+        productName: "SUPER SENA",
+        documentType: "TÍTULO DE CAPITALIZAÇÃO",
+        luckyNumber: "000007",
+        qrPayload: "https://loteriasupersena.com.br/verificar-recibo/SQ-12345678",
+      },
+    } });
   });
 });
