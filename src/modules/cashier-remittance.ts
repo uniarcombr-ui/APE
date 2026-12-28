@@ -65,9 +65,7 @@ export async function settleCashierRemittance(
     await tx.auditEvent.create({
       data: {
         actorId: confirmation.source === "MANUAL" ? confirmation.adminId : null,
-        action: confirmation.source === "MANUAL"
-          ? "SUPER_SENA_CASHIER_REMITTANCE_CONFIRMED_MANUALLY"
-          : "SUPER_SENA_CASHIER_REMITTANCE_CONFIRMED_BY_PROVIDER",
+        action: `${charge.productCode === "PIX_PREMIO" ? "PIX_PREMIO" : "SUPER_SENA"}_CASHIER_REMITTANCE_CONFIRMED_${confirmation.source === "MANUAL" ? "MANUALLY" : "BY_PROVIDER"}`,
         entityType: "CashierRemittanceCharge",
         entityId: charge.id,
         metadata: {
