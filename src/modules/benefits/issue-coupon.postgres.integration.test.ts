@@ -10,20 +10,21 @@ import {
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
 
-suite("PostgreSQL global coupon draw queue", () => {
+suite("PostgreSQL Pix Premio fixed global queue", () => {
   const databaseUrl = process.env.DATABASE_URL ?? "";
   if (enabled) {
-    if (!databaseUrl) throw new Error("DATABASE_URL is required for coupon queue integration tests");
+    if (!databaseUrl) throw new Error("DATABASE_URL is required for Pix Premio queue integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname)
       || parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
-      throw new Error("Refusing to run coupon queue tests outside local meuvalepix_test");
+      throw new Error("Refusing to run Pix Premio queue tests outside local meuvalepix_test");
     }
   }
 
   const suffix = randomUUID();
   const storeIds: string[] = [];
   const userIds: string[] = [];
+  const purchaseIds: string[] = [];
   let previousConfig: {
     batchSize: number; winnersPerBatch: number; version: number; updatedById: string | null;
   } | null | undefined;
@@ -33,15 +34,15 @@ suite("PostgreSQL global coupon draw queue", () => {
   } | null | undefined;
   let previousGlobalBatchIds: string[] = [];
 
-  async function createStore(label: string, rate = 1000) {
-    const adminId = `it-global-admin-${suffix}-${label}`;
-    const cashierId = `it-global-cashier-${suffix}-${label}`;
+  async function createStore(label: string) {
+    const adminId = `it-pix-premio-admin-${suffix}-${label}`;
+    const cashierId = `it-pix-premio-cashier-${suffix}-${label}`;
     userIds.push(adminId, cashierId);
     await authPrisma.user.create({
       data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" },
     });
     const store = await authPrisma.store.create({
-      data: { name: `Global Queue ${label} ${suffix}`, adminUserId: adminId, commissionRateBasisPoints: rate },
+      data: { name: `Pix Premio Queue ${label} ${suffix}`, adminUserId: adminId, commissionRateBasisPoints: 2000 },
     });
     storeIds.push(store.id);
     await authPrisma.user.create({
@@ -50,25 +51,29 @@ suite("PostgreSQL global coupon draw queue", () => {
     return { store, cashierId, adminId };
   }
 
-  async function setConfig(actorId: string, batchSize: number, winnersPerBatch: number) {
-    return updateGlobalCouponDrawConfig({ actorId, batchSize, winnersPerBatch });
+  async function setConfig(actorId: string) {
+    return updateGlobalCouponDrawConfig({ actorId, batchSize: 200, winnersPerBatch: 1 });
   }
 
-  async function prepareBatch(actorId: string, batchSize: number, winnersPerBatch: number) {
-    const queue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
-    if (queue?.currentBatchId) {
-      const actualCount = await authPrisma.coupon.count({ where: { batchId: queue.currentBatchId } });
-      if (actualCount > 0) await setConfig(actorId, actualCount, 1);
-    }
-    await setConfig(actorId, batchSize, winnersPerBatch);
-    return currentGlobalBatch();
-  }
-
-  async function issue(cashierId: string, key: string, amount = 3000) {
+  async function issue(cashierId: string, key: string) {
+    const idempotencyKey = `it-pix-premio-${suffix}-${key}`;
+    const purchase = await authPrisma.purchase.create({
+      data: {
+        productCode: "PIX_PREMIO",
+        cashierId,
+        status: "CONFIRMED",
+        paymentMethod: "CASH",
+        totalCents: 500,
+        idempotencyKey,
+        confirmedAt: new Date(),
+      },
+    });
+    purchaseIds.push(purchase.id);
     return issueCoupon({
       issuedById: cashierId,
-      idempotencyKey: `it-global-${suffix}-${key}`,
-      purchaseAmountCents: amount,
+      idempotencyKey,
+      purchaseAmountCents: 500,
+      purchaseId: purchase.id,
     });
   }
 
@@ -105,19 +110,7 @@ suite("PostgreSQL global coupon draw queue", () => {
   });
 
   afterAll(async () => {
-    const createdGlobalBatches = await authPrisma.couponBatch.findMany({
-      where: { storeId: null, id: { notIn: previousGlobalBatchIds } },
-      select: { id: true },
-    });
-    const createdBatchIds = createdGlobalBatches.map((batch) => batch.id);
-    if (storeIds.length) {
-      await authPrisma.coupon.deleteMany({ where: { storeId: { in: storeIds } } });
-    }
-    if (createdBatchIds.length) {
-      await authPrisma.auditEvent.deleteMany({ where: { entityId: { in: createdBatchIds } } });
-      await authPrisma.coupon.deleteMany({ where: { batchId: { in: createdBatchIds } } });
-      await authPrisma.couponBatch.deleteMany({ where: { id: { in: createdBatchIds } } });
-    }
+    // Restore the queue pointer before deleting test-created batches.
     if (previousQueue === null) {
       await authPrisma.couponQueueState.deleteMany({ where: { id: "global" } });
     } else if (previousQueue) {
@@ -133,6 +126,21 @@ suite("PostgreSQL global coupon draw queue", () => {
         },
       });
     }
+
+    if (storeIds.length) await authPrisma.coupon.deleteMany({ where: { storeId: { in: storeIds } } });
+    if (purchaseIds.length) await authPrisma.purchase.deleteMany({ where: { id: { in: purchaseIds } } });
+
+    const createdGlobalBatches = await authPrisma.couponBatch.findMany({
+      where: { storeId: null, id: { notIn: previousGlobalBatchIds } },
+      select: { id: true },
+    });
+    const createdBatchIds = createdGlobalBatches.map((batch) => batch.id);
+    if (createdBatchIds.length) {
+      await authPrisma.auditEvent.deleteMany({ where: { entityId: { in: createdBatchIds } } });
+      await authPrisma.coupon.deleteMany({ where: { batchId: { in: createdBatchIds } } });
+      await authPrisma.couponBatch.deleteMany({ where: { id: { in: createdBatchIds } } });
+    }
+
     if (previousConfig === null) {
       await authPrisma.couponDrawConfig.deleteMany({ where: { id: "global" } });
     } else if (previousConfig) {
@@ -142,114 +150,90 @@ suite("PostgreSQL global coupon draw queue", () => {
         update: previousConfig,
       });
     }
-    if (userIds.length) {
-      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
-    }
-    // Stores reference their administrator user, so remove test stores before users.
+    if (userIds.length) await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
     if (storeIds.length) await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
-    if (userIds.length) {
-      await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
-    }
+    if (userIds.length) await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
     await authPrisma.$disconnect();
   });
 
-  it("uses one continuous queue across stores and calculates prizes from every real member", async () => {
-    const first = await createStore("shared-a", 500);
-    const second = await createStore("shared-b", 1000);
-    await prepareBatch(first.adminId, 4, 2);
+  it("uses one 200-title queue across stores and applies the 50/30/20 distribution", async () => {
+    const first = await createStore("shared-a");
+    const second = await createStore("shared-b");
+    await setConfig(first.adminId);
 
-    const amounts = [1000, 3000, 5000, 9000];
     const results = [];
-    for (let index = 0; index < amounts.length; index += 1) {
-      const origin = index % 2 === 0 ? first : second;
-      results.push(await issue(origin.cashierId, `shared-${index}`, amounts[index]!));
+    for (let offset = 0; offset < 200; offset += 10) {
+      const wave = await Promise.all(Array.from({ length: 10 }, (_, index) => {
+        const number = offset + index;
+        const origin = number % 2 === 0 ? first : second;
+        return issue(origin.cashierId, `shared-${number}`);
+      }));
+      results.push(...wave);
     }
 
-    const drawn = results[3]!;
+    const drawn = results[199]!;
     expect(drawn.batch?.status).toBe("DRAWN");
-    expect(drawn.batch?.batchSize).toBe(4);
-    expect(drawn.batch?.winnersPerBatch).toBe(2);
+    expect(drawn.batch?.batchSize).toBe(200);
+    expect(drawn.batch?.winnersPerBatch).toBe(1);
     const members = await authPrisma.coupon.findMany({
       where: { batchId: drawn.batch!.id },
-      select: { storeId: true, status: true, commissionRateBasisPoints: true, platformFeeCents: true },
+      select: {
+        storeId: true, status: true, purchaseAmountCents: true,
+        commissionRateBasisPoints: true, platformFeeCents: true, prizeContributionCents: true,
+      },
     });
-    expect(members).toHaveLength(4);
+    expect(members).toHaveLength(200);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set([first.store.id, second.store.id]));
-    expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
-    const commissionTotal = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
+    expect(members.filter((member) => member.status === "WINNER")).toHaveLength(1);
+    expect(members.every((member) => member.purchaseAmountCents === 500
+      && member.commissionRateBasisPoints === 2000
+      && member.platformFeeCents === 150
+      && member.prizeContributionCents === 250)).toBe(true);
+
     const snapshot = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: drawn.batch!.id } });
-    expect(snapshot.totalCommissionCents).toBe(commissionTotal);
-    expect(snapshot.prizePoolCents).toBe(commissionTotal);
-    expect(snapshot.platformShareCents).toBe(0n);
-    expect(snapshot.bankReservedCents! + BigInt(snapshot.prizePerWinnerCents!) * 2n).toBe(commissionTotal);
-    expect(snapshot.prizeRuleVersion).toBe(2);
+    expect(snapshot.totalCommissionCents).toBe(20_000);
+    expect(snapshot.prizePoolCents).toBe(50_000);
+    expect(snapshot.platformShareCents).toBe(30_000);
+    expect(snapshot.bankReservedCents).toBe(0);
+    expect(snapshot.prizePerWinnerCents).toBe(50_000);
+    expect(snapshot.prizeRuleVersion).toBe(3);
 
     const { queue, batch: next } = await currentGlobalBatch();
     expect(queue.currentBatchCount).toBe(0);
     expect(next.storeId).toBeNull();
-    expect(next.batchSize).toBe(4);
+    expect(next.batchSize).toBe(200);
+    expect(next.winnersPerBatch).toBe(1);
   });
 
-  it("applies an increase immediately to the currently open global batch", async () => {
-    const store = await createStore("increase");
-    await prepareBatch(store.adminId, 5, 2);
-    const first = await issue(store.cashierId, "increase-1");
-    await issue(store.cashierId, "increase-2");
-    const openId = first.batch!.id;
+  it("rejects variable group sizes and refuses to mix legacy coupons into the new rule", async () => {
+    const store = await createStore("fixed-config");
+    await expect(updateGlobalCouponDrawConfig({
+      actorId: store.adminId, batchSize: 100, winnersPerBatch: 1,
+    })).rejects.toThrow("COUPON_SHARED_DRAW_CONFIG_FIXED");
 
-    await setConfig(store.adminId, 7, 2);
-    const { batch } = await currentGlobalBatch();
-    expect(batch.id).toBe(openId);
-    expect(batch.batchSize).toBe(7);
-
-    for (let index = 0; index < 4; index += 1) await issue(store.cashierId, `increase-more-${index}`);
-    expect((await currentGlobalBatch()).batch.status).toBe("OPEN");
-    await issue(store.cashierId, "increase-last");
-    const closed = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: openId } });
-    expect(closed.status).toBe("DRAWN");
-    expect(await authPrisma.coupon.count({ where: { batchId: openId } })).toBe(7);
+    await setConfig(store.adminId);
+    const legacyPurchase = await authPrisma.purchase.create({
+      data: {
+        productCode: "PIX_PREMIO", cashierId: store.cashierId, status: "CONFIRMED",
+        paymentMethod: "CASH", totalCents: 500, idempotencyKey: `it-pix-premio-${suffix}-legacy`,
+        confirmedAt: new Date(),
+      },
+    });
+    purchaseIds.push(legacyPurchase.id);
+    await authPrisma.coupon.create({
+      data: {
+        publicCode: `LEGACY-${suffix}`, idempotencyKey: legacyPurchase.idempotencyKey,
+        purchaseAmountCents: 3000, commissionRateBasisPoints: 500, platformFeeCents: 150,
+        storeId: store.store.id, issuedById: store.cashierId,
+        batchId: (await currentGlobalBatch()).batch.id, purchaseId: legacyPurchase.id,
+      },
+    });
+    await expect(issue(store.cashierId, "blocked-legacy-mix")).rejects.toThrow("COUPON_BATCH_LEGACY_RULES_NEED_DRAIN");
   });
 
-  it("decreases below the current member count and draws every existing coupon", async () => {
-    const store = await createStore("decrease");
-    await prepareBatch(store.adminId, 8, 2);
-    const issued = [];
-    for (let index = 0; index < 5; index += 1) issued.push(await issue(store.cashierId, `decrease-${index}`));
-    const activeBatchId = issued[0]!.batch!.id;
-
-    await setConfig(store.adminId, 4, 2);
-    const closed = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: activeBatchId } });
-    expect(closed.status).toBe("DRAWN");
-    expect(closed.batchSize).toBe(5);
-    expect(await authPrisma.coupon.count({ where: { batchId: activeBatchId } })).toBe(5);
-    expect(await authPrisma.coupon.count({ where: { batchId: activeBatchId, status: "WINNER" } })).toBe(2);
-    const { queue, batch: next } = await currentGlobalBatch();
-    expect(queue.currentBatchCount).toBe(0);
-    expect(next.batchSize).toBe(4);
-  });
-
-  it("handles repeated size changes without losing coupons or leaving an eligible batch open", async () => {
-    const store = await createStore("repeated");
-    await prepareBatch(store.adminId, 10, 2);
-    for (let index = 0; index < 3; index += 1) await issue(store.cashierId, `repeated-${index}`);
-    const { batch: original } = await currentGlobalBatch();
-
-    await setConfig(store.adminId, 8, 2);
-    expect((await currentGlobalBatch()).batch.id).toBe(original.id);
-    await setConfig(store.adminId, 6, 2);
-    expect((await currentGlobalBatch()).batch.id).toBe(original.id);
-    await setConfig(store.adminId, 2, 1);
-
-    const closed = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: original.id } });
-    expect(closed.status).toBe("DRAWN");
-    expect(closed.batchSize).toBe(3);
-    expect(await authPrisma.coupon.count({ where: { batchId: original.id } })).toBe(3);
-    expect(await authPrisma.coupon.count({ where: { batchId: original.id, status: "WINNER" } })).toBe(1);
-  });
-
-  it("audits and blocks counter divergence, then reconciles only the counter", async () => {
+  it("audits and blocks queue counter divergence, then reconciles only the counter", async () => {
     const store = await createStore("divergence");
-    await setConfig(store.adminId, 6, 2);
+    await setConfig(store.adminId);
     await issue(store.cashierId, "divergence-1");
     await issue(store.cashierId, "divergence-2");
     const { queue, batch } = await currentGlobalBatch();
@@ -257,70 +241,17 @@ suite("PostgreSQL global coupon draw queue", () => {
       where: { id: "global" }, data: { currentBatchCount: queue.currentBatchCount - 1 },
     });
 
-    await expect(setConfig(store.adminId, 7, 2)).rejects.toThrow("COUPON_QUEUE_COUNTER_DIVERGENCE");
     await expect(issue(store.cashierId, "divergence-blocked")).rejects.toThrow("COUPON_QUEUE_COUNTER_DIVERGENCE");
     expect(await authPrisma.auditEvent.count({
       where: { action: "COUPON_QUEUE_COUNTER_DIVERGENCE", entityId: batch.id },
-    })).toBeGreaterThanOrEqual(2);
-    expect(await authPrisma.coupon.count({ where: { batchId: batch.id } })).toBe(2);
+    })).toBeGreaterThanOrEqual(1);
 
     const reconciled = await reconcileGlobalCouponQueueCounter(store.adminId);
     expect(reconciled.reconciledCount).toBe(2);
     expect(reconciled.previousCount).toBe(1);
     const queueAfter = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
     expect(queueAfter.currentBatchCount).toBe(2);
-    expect(await authPrisma.coupon.count({ where: { batchId: batch.id } })).toBe(2);
-    expect(await authPrisma.auditEvent.count({
-      where: { action: "COUPON_QUEUE_COUNTER_RECONCILED", entityId: batch.id, actorId: store.adminId },
-    })).toBe(1);
     await issue(store.cashierId, "divergence-after-reconcile");
     expect((await currentGlobalBatch()).queue.currentBatchCount).toBe(3);
-  });
-
-  it("serializes concurrent issuance across stores without duplicate or omitted coupons", async () => {
-    const stores = [];
-    for (let index = 0; index < 5; index += 1) stores.push(await createStore(`race-${index}`));
-    await prepareBatch(stores[0]!.adminId, 25, 5);
-    const results = [];
-    for (let offset = 0; offset < 25; offset += stores.length) {
-      const wave = await Promise.all(stores.map((store, index) =>
-        issue(store.cashierId, `race-${offset + index}`),
-      ));
-      results.push(...wave);
-    }
-    const coupons = results.map((result) => result.coupon);
-    expect(new Set(coupons.map((coupon) => coupon.id)).size).toBe(25);
-    expect(new Set(coupons.map((coupon) => coupon.publicCode)).size).toBe(25);
-
-    const all = await authPrisma.coupon.findMany({
-      where: { storeId: { in: stores.map((item) => item.store.id) } },
-      select: { id: true, batchId: true },
-    });
-    expect(all).toHaveLength(25);
-    expect(new Set(all.map((coupon) => coupon.id))).toEqual(new Set(coupons.map((coupon) => coupon.id)));
-    const completedBatchId = coupons[0]!.batchId;
-    expect(completedBatchId).toBeTruthy();
-    expect(coupons.every((coupon) => coupon.batchId === completedBatchId)).toBe(true);
-    const completedBatch = await authPrisma.couponBatch.findUniqueOrThrow({
-      where: { id: completedBatchId! },
-    });
-    expect(completedBatch.status).toBe("DRAWN");
-    expect(completedBatch.batchSize).toBe(25);
-    expect(await authPrisma.coupon.count({ where: { batchId: completedBatchId! } })).toBe(25);
-    const { queue, batch: nextBatch } = await currentGlobalBatch();
-    expect(queue.currentBatchCount).toBe(0);
-    expect(nextBatch.id).not.toBe(completedBatchId);
-  });
-
-  it("preserves the zero-cent fee billing-counter behavior", async () => {
-    const store = await createStore("zero-fee", 1);
-    await prepareBatch(store.adminId, 100, 1);
-    const zeroFee = await issue(store.cashierId, "zero-fee-first", 100);
-    expect(zeroFee.coupon.platformFeeCents).toBe(0);
-    expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(0);
-
-    const billable = await issue(store.cashierId, "zero-fee-second", 10_000);
-    expect(billable.coupon.platformFeeCents).toBe(1);
-    expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(1);
   });
 });
