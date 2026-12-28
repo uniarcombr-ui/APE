@@ -21,7 +21,33 @@ data class PrinterDevice(val address: String, val name: String)
 
 class BluetoothPrinterManager(context: Context) {
     private val appContext = context.applicationContext
-    private val preferences = appContext.getSharedPreferences("meu_vale_pix_printer", Context.MODE_PRIVATE)
+    private val preferences = appContext.getSharedPreferences("ape_printer", Context.MODE_PRIVATE)
+
+    init {
+        migratePrinterPreferences("meu_vale_pix_printer")
+        migratePrinterPreferences("super_sena_printer")
+    }
+
+    private fun migratePrinterPreferences(legacyName: String) {
+        val legacy = appContext.getSharedPreferences(legacyName, Context.MODE_PRIVATE)
+        val current = preferences.edit()
+        var changed = false
+        for (key in listOf("printer_mac", "printer_name", "paper_columns")) {
+            if (!preferences.contains(key) && legacy.contains(key)) {
+                when (key) {
+                    "printer_mac", "printer_name" -> legacy.getString(key, null)?.let {
+                        current.putString(key, it)
+                        changed = true
+                    }
+                    "paper_columns" -> {
+                        current.putInt(key, legacy.getInt(key, 32))
+                        changed = true
+                    }
+                }
+            }
+        }
+        if (changed) current.apply()
+    }
     private val mutex = Mutex()
     private val sppUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private var socket: BluetoothSocket? = null
