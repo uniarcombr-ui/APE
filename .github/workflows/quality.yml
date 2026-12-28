@@ -1,5 +1,5 @@
-name: Meu Vale Pix quality checks
-# Runs application, database and test validation, and packages a downloadable debug APK.
+name: APE quality checks
+# Runs application, database, tests and Android APK validation.
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: meu-vale-pix-quality-${{ github.ref }}
+  group: ape-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,7 +41,6 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meuvalepix_test?schema=public
-      EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ape_events_test
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -68,12 +67,6 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate
 
-      - name: Validate isolated events Prisma schema
-        run: npx prisma validate --config prisma/events/prisma.config.ts
-
-      - name: Generate isolated events Prisma client
-        run: npx prisma generate --config prisma/events/prisma.config.ts
-
       - name: Check TypeScript
         run: npm run typecheck
 
@@ -83,22 +76,13 @@ jobs:
       - name: Check lint
         run: npm run lint
 
-      - name: Create isolated events test database
-        env:
-          PGPASSWORD: postgres
-        run: createdb -h localhost -U postgres ape_events_test
-
       - name: Apply migrations to a clean PostgreSQL database
         run: npm run db:deploy
-
-      - name: Apply isolated events migrations to a clean PostgreSQL schema
-        run: npx prisma migrate deploy --config prisma/events/prisma.config.ts
 
       - name: Run PostgreSQL integration tests
         run: npm run test:postgres
         env:
           RUN_POSTGRES_INTEGRATION: "1"
-          EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ape_events_test
 
       - name: Build production application
         run: npm run build
@@ -136,7 +120,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: meu-vale-pix-debug-apk
+          name: ape-debug-apk
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
