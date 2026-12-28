@@ -18,7 +18,8 @@ type Charge = {
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
-export function AdminCashierRemittances() {
+export function AdminCashierRemittances({ productCode = "SUPER_SENA" }: { productCode?: "PIX_PREMIO" | "SUPER_SENA" }) {
+  const productLabel = productCode === "PIX_PREMIO" ? "Pix Prêmio" : "Super Sena";
   const [charges, setCharges] = useState<Charge[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -27,7 +28,7 @@ export function AdminCashierRemittances() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/admin/cashier-remittances", { cache: "no-store" });
+      const response = await fetch("/api/admin/cashier-remittances?productCode=" + productCode, { cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível consultar os repasses.");
       setCharges(body.charges as Charge[]);
@@ -37,7 +38,7 @@ export function AdminCashierRemittances() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [productCode]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -58,7 +59,7 @@ export function AdminCashierRemittances() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível confirmar o recebimento.");
-      setNotice("Recebimento integral confirmado. A comissão vinculada foi liberada e o Super Sena desbloqueado.");
+      setNotice("Recebimento integral confirmado. A comissão vinculada foi liberada e o produto desbloqueado.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao confirmar recebimento.");
@@ -67,9 +68,9 @@ export function AdminCashierRemittances() {
     }
   }
 
-  return <section className="admin-cashier-remittances" aria-label="Repasses pendentes do Super Sena">
-    <h2>Repasses pendentes — Super Sena</h2>
-    <p>Confirme somente quando o valor integral tiver sido recebido presencialmente. A confirmação libera a comissão vinculada e desbloqueia o Super Sena daquele cambista.</p>
+  return <section className="admin-cashier-remittances" aria-label={"Repasses pendentes do " + productLabel}>
+    <h2>Repasses pendentes — {productLabel}</h2>
+    <p>Confirme somente quando o valor integral tiver sido recebido presencialmente. A confirmação libera a comissão vinculada e desbloqueia somente o produto correspondente daquele cambista.</p>
     {loading && <p>Carregando cobranças…</p>}
     {error && <p role="alert" className="note-inline">{error}</p>}
     {notice && <p role="status" className="note-inline">{notice}</p>}
