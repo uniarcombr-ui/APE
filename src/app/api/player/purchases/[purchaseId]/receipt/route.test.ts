@@ -43,6 +43,18 @@ describe("GET purchase receipt", () => {
     mocks.purchaseFindFirst.mockResolvedValue({ ...confirmedPurchase(), createdAt: new Date(Date.now() - 8 * 86400000) });
     expect((await GET(request(), context)).status).toBe(410);
   });
+  it("rejects title issuance data when the purchase has more than one lucky number", async () => {
+    const purchase = confirmedPurchase();
+    purchase.participations[0]!.numericLines.push({
+      numberValue: "123456", tensCents: 0, hundredsCents: 0, milharCents: 0, quinaCents: 0, senaCents: 500,
+    });
+    mocks.purchaseFindFirst.mockResolvedValue(purchase);
+    const response = await GET(request(), context);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      error: "Os dados do Título de Capitalização não passaram na validação.",
+    });
+  });
   it("returns only numeric entries for a confirmed purchase", async () => {
     const response = await GET(request(), context);
     expect(response.status).toBe(200);
