@@ -1,0 +1,81 @@
+# Auditoria de integração das branches de desenvolvimento APE
+
+**Data:** 2026-12-28  
+**Branch de integração em andamento:** `feature/meu-vale-pix-desenvolvimento`  
+**Branch doadora de funcionalidades Super Sena:** `feature/super-sena-desenvolvimento`  
+**Repositório:** `uniarcombr-ui/APE`
+
+## 1. Estado Git confirmado
+
+- `feature/meu-vale-pix-desenvolvimento`: HEAD `68eb091f03ed57f2718d3e6a7f96e349c66d1d42`.
+- `feature/super-sena-desenvolvimento`: HEAD `57c704a4b585a36487c51d6aae5b353fa816d209`.
+- Ancestral comum identificado na comparação: `338b1e1a9617099382a0888bbf0ba34855191b5a`.
+- A comparação informa 39 commits exclusivos da branch Pix Prêmio e 95 commits exclusivos da branch Super Sena.
+- Portanto, as branches divergiram; nenhuma contém integralmente o trabalho exclusivo da outra.
+- A branch `main` permanece no ancestral comum consultado e não foi alterada por este trabalho.
+
+## 2. Conteúdo identificado em cada linha
+
+### Branch `feature/meu-vale-pix-desenvolvimento`
+
+- Navegação inicial APE do APK com SUPER SENA, PIX PRÊMIO e MENU DO CAMBISTA.
+- Aplicativo Android no namespace/pacote `br.com.meuvalepix.app`.
+- Ponte Android de impressão e renderizadores `PixPremioTitleBitmapGenerator` e `SuperSenaReceiptBitmapGenerator`.
+- Estrutura e documentação do produto Pix Prêmio, incluindo as decisões atuais de entrada via Mercado Pago e saída via Asaas.
+- Fluxos antigos de cupons/benefícios ainda presentes; eles não devem ser confundidos com o novo fluxo de Título de Capitalização definido em `docs/PIX_PREMIO.md`.
+
+### Branch `feature/super-sena-desenvolvimento`
+
+- Fluxo de venda do Super Sena com endpoints de compra Pix e dinheiro.
+- Rotas de consulta de rodadas e prêmios do cambista.
+- Componentes de venda, resumo de vendas, carteira, histórico de fechamento e pagamento de prêmios.
+- Rotas de carteira consolidada, fechamentos e repasses do cambista.
+- Serviços de compra numérica, cálculo, sorteio e fechamento.
+- Migrations de carteira de repasses do Super Sena e de fechamentos com escopo por produto.
+- Rotas administrativas para cambistas, cobranças de repasse, rodadas, prêmios e saques.
+- O código Android dessa branch usa outro namespace de pacote (`br.com.loteriasupersena.app`), portanto não deve substituir automaticamente o APK APE existente.
+
+## 3. Arquivos compartilhados que exigem reconciliação manual
+
+As duas branches alteraram, entre outros, arquivos centrais:
+
+- `prisma/schema.prisma` e migrations históricas;
+- `package.json`, `package-lock.json`, configuração Next.js e ESLint;
+- `src/app/api/auth/*`, autenticação, sessão e autorização;
+- `src/app/cashier/page.tsx`, login e alteração de senha;
+- `src/app/globals.css`, layout, cabeçalho e identidade visual;
+- `android-app/app/build.gradle.kts`, Manifest, layout e estilos Android;
+- `android-app/README.md`, `docs/INTEGRACAO_PRODUTOS_APE.md`, `docs/PIX_PREMIO.md` e `docs/SUPER_SENA.md`.
+
+Não fazer merge automático sem revisar esses conflitos. Em especial, não substituir o pacote Android APE por `br.com.loteriasupersena.app`, não descartar renderizadores já existentes e não sobrescrever migrations sem verificar a sequência e a compatibilidade do banco.
+
+## 4. Estratégia de integração aprovada para a implementação
+
+A branch `feature/meu-vale-pix-desenvolvimento` permanece como linha de trabalho da navegação APE e do APK unificado. A branch `feature/super-sena-desenvolvimento` deve ser tratada como fonte de funcionalidades do Super Sena e do financeiro comum já desenvolvido.
+
+A integração será feita em fatias auditáveis, preservando os dois produtos:
+
+1. Comparar e reconciliar o schema Prisma e a sequência de migrations, preservando histórico e identificadores.
+2. Incorporar os serviços de domínio e APIs do Super Sena, incluindo compra Pix via Mercado Pago, confirmação por webhook, dinheiro, emissão de recibo/título e idempotência.
+3. Incorporar os fechamentos e repasses por produto e a carteira consolidada única do cambista, mantendo créditos identificados pela origem e bloqueios independentes por produto.
+4. Implementar as rotas reais do novo fluxo Pix Prêmio conforme `docs/PIX_PREMIO.md`; não reutilizar a API antiga de cupons como substituta.
+5. Conectar os componentes de venda e financeiro à navegação APE.
+6. Adaptar a ponte Android e os renderizadores existentes ao contrato de impressão de cada produto, mantendo o pacote APE.
+7. Executar testes unitários, de rotas, PostgreSQL, typecheck, lint e compilação Android antes de considerar a integração pronta.
+
+## 5. Regras de separação que não podem ser quebradas
+
+- Uma única autenticação CASHIER e um único APK APE.
+- Dois produtos independentes: Pix Prêmio e Super Sena.
+- Cada produto mantém regras, compras, pagamentos, títulos/recibos, filas ou rodadas, apuração e obrigações próprios.
+- Carteira e saque do cambista são únicos e consolidados; cada crédito mantém origem por produto.
+- Fechamentos, cobranças, repasses e bloqueios são separados por produto.
+- Pix Prêmio: compra do título via Mercado Pago; transferência do prêmio ao ganhador via Asaas.
+- Super Sena: preservar o fluxo de entrada via Mercado Pago e as regras de saída de prêmio definidas em `docs/SUPER_SENA.md`.
+- QR Code de cobrança não confirma pagamento. A confirmação Pix é feita no servidor por webhook validado e/ou reconciliação canônica.
+- Dinheiro exige confirmação explícita do operador e registro no servidor.
+- A `main` permanece intacta até integração, testes e revisão concluídos.
+
+## 6. Estado desta auditoria
+
+A navegação APE inicial e o comportamento de retorno à tela principal foram implementados na branch de integração. A reconciliação das branches e a incorporação das funcionalidades de backend do Super Sena ainda não foram executadas. Não houve merge entre as branches, alteração de `main`, deploy, migração em produção ou ativação de pagamento real.
