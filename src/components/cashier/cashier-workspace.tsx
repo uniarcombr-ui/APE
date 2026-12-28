@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { CashierWallet } from "@/components/cashier/cashier-wallet";
+import { CashierSettlementHistory } from "@/components/cashier/cashier-settlement-history";
 
 type Product = "SUPER SENA" | "PIX PRÊMIO";
 type PaymentMethod = "PIX" | "DINHEIRO";
@@ -193,6 +195,17 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
                 {item}
               </button>
             ))}
+            {cashierSection === "CARTEIRA" || cashierSection === "COMISSÕES" ? (
+              <CashierWallet />
+            ) : null}
+            {cashierSection === "FECHAMENTOS" || cashierSection === "HISTÓRICO" ? (
+              <CashierSettlementHistory product="SUPER_SENA" />
+            ) : null}
+            {cashierSection === "COBRANÇAS" || cashierSection === "PAGAMENTOS" ? (
+              <p role="status" style={{ textAlign: "center", fontSize: 14 }}>
+                Consulta e quitação de cobranças serão conectadas na próxima etapa.
+              </p>
+            ) : null}
             <button type="button" style={backButtonStyle} onClick={goHome}>
               VOLTAR
             </button>
