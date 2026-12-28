@@ -72,13 +72,13 @@ suite("PostgreSQL paid purchase allocation concurrency", () => {
       data: {
         status: PurchaseStatus.PENDING_PAYMENT,
         paymentMethod: PaymentMethod.CASH,
-        totalCents: 100,
+        totalCents: 500,
         idempotencyKey: `it-alloc-race-${suffix}`,
         numericIntent: {
           create: {
             roundCount: 1,
             numbers: ["123456"],
-            allocation: { tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 },
+            allocation: { tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 },
             ruleVersion: NUMERIC_PRIZE_RULE_VERSION,
             ruleSnapshot: createNumericPrizeRuleSnapshot(),
           },
@@ -126,12 +126,12 @@ suite("PostgreSQL paid purchase allocation concurrency", () => {
     roundIds.push(round.id);
     const ruleSnapshot = createNumericPrizeRuleSnapshot();
     const allocation = {
-      tensCents: 20, hundredsCents: 20,
-      milharCents: 20, quinaCents: 20, senaCents: 20,
+      tensCents: 100, hundredsCents: 100,
+      milharCents: 100, quinaCents: 100, senaCents: 100,
     };
     const purchase = await prisma.purchase.create({
       data: {
-        status: PurchaseStatus.PENDING_PAYMENT, paymentMethod: PaymentMethod.CASH, totalCents: 100,
+        status: PurchaseStatus.PENDING_PAYMENT, paymentMethod: PaymentMethod.CASH, totalCents: 500,
         idempotencyKey: `it-alloc-snapshot-${suffix}`,
         numericIntent: { create: {
           roundCount: 1, numbers: ["123456"], allocation,
@@ -158,13 +158,13 @@ suite("PostgreSQL paid purchase allocation concurrency", () => {
       data: {
         status: PurchaseStatus.PENDING_PAYMENT,
         paymentMethod: PaymentMethod.CASH,
-        totalCents: 100,
+        totalCents: 500,
         idempotencyKey: `it-alloc-cursor-race-${suffix}-${index}`,
         numericIntent: {
           create: {
             roundCount: 1,
             numbers: ["123456"],
-            allocation: { tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 },
+            allocation: { tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 },
             ruleVersion: NUMERIC_PRIZE_RULE_VERSION,
             ruleSnapshot: createNumericPrizeRuleSnapshot(),
           },
