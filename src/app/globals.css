@@ -6078,3 +6078,41 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   font-weight: 700;
   text-decoration: underline;
 }
+
+
+.admin-cashier-remittances > p {
+  line-height: 1.5;
+}
+.admin-cashier-remittance-reference,
+.admin-cashier-remittance-confirm {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.admin-cashier-remittance-reference {
+  flex-direction: column;
+}
+.admin-cashier-remittance-reference input {
+  min-height: 40px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.admin-cashier-remittance-confirm {
+  align-items: flex-start;
+}
+.admin-cashier-remittances button {
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: #142d70;
+  color: #fff;
+  font-weight: 700;
+}
+.admin-cashier-remittances button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
