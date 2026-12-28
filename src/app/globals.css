@@ -5961,3 +5961,98 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
 .cashier-product-action{margin-top:auto;font-weight:700;color:var(--accent)!important}
 .cashier-product-pending{opacity:.72}
 @media(max-width:560px){.cashier-products-grid{grid-template-columns:1fr}.cashier-product-card{min-height:150px}}
+
+
+/* APE cashier wallet, settlement history and Super Sena ticket flow */
+.cashier-wallet,
+.cashier-settlement-history {
+  margin-top: 12px;
+  width: 100%;
+}
+.cashier-wallet-form {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--border, #dbe3f0);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.cashier-wallet-form h3,
+.cashier-settlement-history-item h3 {
+  margin: 0 0 6px;
+}
+.cashier-wallet-form label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.cashier-wallet-form input,
+.cashier-wallet-form select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: #fff;
+  color: #172554;
+}
+.cashier-wallet-form button,
+.admin-cashier-pagination button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 14px;
+  background: #142d70;
+  color: #fff;
+  font-weight: 700;
+}
+.cashier-wallet-form button:disabled,
+.admin-cashier-pagination button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.cashier-wallet-form small {
+  color: #64748b;
+  line-height: 1.4;
+}
+.cashier-settlement-history-item {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #dbe3f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.cashier-settlement-history-item p {
+  margin: 7px 0;
+}
+.admin-cashier-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.player-purchase-receipt {
+  width: 100%;
+}
+.super-sena-lucky-number {
+  display: block;
+  margin: 12px 0;
+  font-size: clamp(28px, 8vw, 42px);
+  font-weight: 850;
+  letter-spacing: .14em;
+  text-align: center;
+  color: #142d70;
+}
+.numeric-game-purchase .numeric-total-box {
+  margin: 12px 0 16px;
+}
+@media (max-width: 480px) {
+  .cashier-wallet-form,
+  .cashier-settlement-history-item {
+    padding: 11px;
+  }
+  .admin-cashier-pagination {
+    flex-wrap: wrap;
+  }
+}
