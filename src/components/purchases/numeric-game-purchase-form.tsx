@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PlayerPurchaseReceipt } from "@/components/receipts/player-purchase-receipt";
 
-type Mode = "PLAYER" | "CASHIER";
 type PaymentMethod = "PIX" | "CASH";
 type Purchase = { id: string; receiptCode: string | null; status: string; totalCents: number; currency: string };
 type PixCheckout = { copyPaste: string | null; qrCodeBase64: string | null; ticketUrl: string | null };
@@ -12,7 +10,7 @@ function money(cents: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
-export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
+export function NumericGamePurchaseForm() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("PIX");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -21,16 +19,14 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
   const [pixModalOpen, setPixModalOpen] = useState(false);
   const [pixCopied, setPixCopied] = useState(false);
   const [message, setMessage] = useState("");
-  const [receiptPurchaseId, setReceiptPurchaseId] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
   const idempotency = useRef<string | null>(null);
 
   useEffect(() => {
     if (!purchase?.id) return;
     let active = true;
     let checking = false;
-    const endpoint = mode === "PLAYER"
-      ? `/api/player/purchases/${encodeURIComponent(purchase.id)}/status`
-      : `/api/cashier/purchases/${encodeURIComponent(purchase.id)}/status`;
+    const endpoint = `/api/cashier/purchases/${encodeURIComponent(purchase.id)}/status`;
     const check = async () => {
       if (!active || checking) return;
       checking = true;
@@ -40,7 +36,8 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
         const body = await response.json();
         if (!active) return;
         if (body.receiptReady) {
-          setReceiptPurchaseId(purchase.id);
+          setCompleted(true);
+          setMessage("Pagamento confirmado. O bilhete foi emitido.");
           setPurchase(null);
           setPixCheckout(null);
           setPixModalOpen(false);
@@ -63,10 +60,11 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
     void check();
     const timer = window.setInterval(() => { void check(); }, 3000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [mode, purchase?.id]);
+  }, [purchase?.id]);
 
   function reset() {
     setPurchase(null);
+    setCompleted(false);
     setPixCheckout(null);
     setPixModalOpen(false);
     setMessage("");
@@ -82,19 +80,18 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
     try {
       const key = idempotency.current ?? crypto.randomUUID();
       idempotency.current = key;
-      const endpoint = mode === "PLAYER"
-        ? "/api/player/purchases"
-        : paymentMethod === "CASH" ? "/api/cashier/purchases/cash" : "/api/cashier/purchases/create";
+      const endpoint = paymentMethod === "CASH" ? "/api/cashier/purchases/cash" : "/api/cashier/purchases/create";
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: key, ...(mode === "PLAYER" ? { paymentMethod: "PIX" } : {}) }),
+        body: JSON.stringify({ idempotencyKey: key }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível registrar a venda.");
       const created = body.purchase as Purchase;
       if (body.receiptReady) {
-        setReceiptPurchaseId(created.id);
+        setCompleted(true);
+        setMessage("Pagamento confirmado. O bilhete foi emitido.");
         idempotency.current = null;
       } else {
         setPurchase(created);
@@ -118,7 +115,7 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
           <strong>{money(500)}</strong>
           <small>Um número de seis algarismos será gerado automaticamente pelo sistema.</small>
         </div>
-        {mode === "CASHIER" && (
+        {(
           <fieldset className="round-repeat-fieldset round-payment-fieldset" disabled={Boolean(purchase) || submitting}>
             <legend>Forma de recebimento</legend>
             <label><input type="radio" name="numeric-payment" checked={paymentMethod === "PIX"} onChange={() => setPaymentMethod("PIX")} /> Pix</label>
@@ -131,7 +128,7 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
         </button>
       </form>
 
-      {purchase && mode === "CASHIER" && paymentMethod === "CASH" && (
+      {completed && (
         <div role="status" className="note-inline">
           {message || "Recebimento registrado. Aguardando a alocação do bilhete para liberar o recibo."}
           <button type="button" className="secondary-button" onClick={reset}>Nova operação</button>
@@ -160,10 +157,6 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
         </div>
       )}
 
-      {receiptPurchaseId && <PlayerPurchaseReceipt purchaseId={receiptPurchaseId} autoOpen onClose={() => {
-        setReceiptPurchaseId(null);
-        reset();
-      }} />}
     </section>
   );
 }
