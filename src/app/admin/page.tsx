@@ -61,6 +61,16 @@ export default async function AdminPage() {
 
           <details className="admin-accordion">
             <summary>
+              <span>Pix Prêmio — repasses dos cambistas</span>
+              <span className="admin-accordion-description">Cobranças de dinheiro em espécie, confirmação integral e desbloqueio do Pix Prêmio.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminCashierRemittances productCode="PIX_PREMIO" />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
               <span>Pix Prêmio — lojas</span>
               <span className="admin-accordion-description">Cadastro e administração das lojas participantes.</span>
             </summary>
@@ -86,7 +96,7 @@ export default async function AdminPage() {
               <span className="admin-accordion-description">Cobranças Pix, confirmação de repasses e conciliação.</span>
             </summary>
             <div className="admin-accordion-content">
-              <AdminCashierRemittances />
+              <AdminCashierRemittances productCode="SUPER_SENA" />
             </div>
           </details>
 
