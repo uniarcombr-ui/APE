@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ThermalReceipt } from "@/components/receipts/thermal-receipt";
-import type { ThermalReceiptEntry } from "@/components/receipts/thermal-receipt-types";
+import { createReceiptQrDataUrl } from "@/components/receipts/receipt-qr";
 
 type ReceiptData = {
+  purchaseId: string;
   receiptCode: string;
   paymentStatus: "CONFIRMED";
   issuedAt: string;
@@ -13,59 +13,63 @@ type ReceiptData = {
   currency: string;
   customerLabel: string | null;
   cashierLabel: string | null;
-  entries: ThermalReceiptEntry[];
+  entries: Array<{ numberValue: string; roundCode: string; resultAt: string; stakeCents: number }>;
+  title: {
+    productName: "SUPER SENA";
+    documentType: "TÍTULO DE CAPITALIZAÇÃO";
+    luckyNumber: string;
+    qrPayload: string;
+  };
 };
 
-const paymentLabels: Record<string, string> = {
-  PIX: "Venda no Pix",
-  CASH: "Venda em dinheiro",
-  WALLET: "Venda em dinheiro",
-  CARD: "Venda em dinheiro",
-};
+declare global {
+  interface Window {
+    AndroidPrinter?: {
+      imprimirSuperSenaReciboJson?: (json: string, requestId: string) => void;
+    };
+  }
+}
 
 const MAX_MANUAL_RETRIES = 2;
 
 export function PlayerPurchaseReceipt({ purchaseId, autoOpen = false, onClose }: { purchaseId: string; autoOpen?: boolean; onClose?: () => void }) {
   const [receipt, setReceipt] = useState<{ purchaseId: string; data: ReceiptData } | null>(null);
-  const [loadingState, setLoadingState] = useState<{ purchaseId: string; value: boolean } | null>(null);
-  const [errorState, setErrorState] = useState<{ purchaseId: string; value: string } | null>(null);
-  const [retryState, setRetryState] = useState<{ purchaseId: string; value: number } | null>(null);
-  const loading = loadingState?.purchaseId === purchaseId && loadingState.value;
-  const error = errorState?.purchaseId === purchaseId ? errorState.value : "";
-  const manualRetries = retryState?.purchaseId === purchaseId ? retryState.value : 0;
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [manualRetries, setManualRetries] = useState(0);
+  const [printing, setPrinting] = useState(false);
+  const [printMessage, setPrintMessage] = useState("");
   const loadingRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
+  const printRequestRef = useRef<string | null>(null);
 
   async function loadReceipt(isManualRetry = false) {
     if (loadingRef.current) return;
     loadingRef.current = true;
     const controller = new AbortController();
     requestRef.current = controller;
-    setLoadingState({ purchaseId, value: true });
-    setErrorState({ purchaseId, value: "" });
+    setLoading(true);
+    setError("");
     try {
       const response = await fetch(`/api/player/purchases/${encodeURIComponent(purchaseId)}/receipt`, {
         cache: "no-store",
         signal: controller.signal,
       });
       const body = await response.json() as { receipt?: ReceiptData; error?: string };
-      if (!response.ok || !body.receipt) {
-        throw new Error(body.error ?? "Não foi possível carregar o recibo.");
+      if (!response.ok || !body.receipt?.title) {
+        throw new Error(body.error ?? "Título de Capitalização indisponível.");
       }
       if (!controller.signal.aborted && requestRef.current === controller) setReceipt({ purchaseId, data: body.receipt });
     } catch (reason) {
       if (!controller.signal.aborted && requestRef.current === controller) {
-        setErrorState({ purchaseId, value: reason instanceof Error ? reason.message : "Não foi possível carregar o recibo." });
-        if (isManualRetry) setRetryState((current) => ({
-          purchaseId,
-          value: (current?.purchaseId === purchaseId ? current.value : 0) + 1,
-        }));
+        setError(reason instanceof Error ? reason.message : "Não foi possível carregar o Título de Capitalização.");
+        if (isManualRetry) setManualRetries((value) => value + 1);
       }
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
         loadingRef.current = false;
-        setLoadingState({ purchaseId, value: false });
+        setLoading(false);
       }
     }
   }
@@ -82,43 +86,79 @@ export function PlayerPurchaseReceipt({ purchaseId, autoOpen = false, onClose }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpen, purchaseId]);
 
+  async function printTitle() {
+    const nativePrint = window.AndroidPrinter?.imprimirSuperSenaReciboJson;
+    if (!nativePrint || !receipt || printing) {
+      if (!nativePrint) setPrintMessage("A impressão do Título está disponível no aplicativo APE com a impressora conectada.");
+      return;
+    }
+    const requestId = crypto.randomUUID();
+    printRequestRef.current = requestId;
+    setPrinting(true);
+    setPrintMessage("Enviando Título de Capitalização à impressora…");
+    const handleResult = (event: Event) => {
+      const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
+      if (!detail || detail.requestId !== requestId) return;
+      window.removeEventListener("ape:super-sena-print-result", handleResult);
+      printRequestRef.current = null;
+      setPrinting(false);
+      setPrintMessage(detail.success ? "Título de Capitalização enviado à impressora." : (detail.error || "Não foi possível imprimir o Título."));
+    };
+    window.addEventListener("ape:super-sena-print-result", handleResult);
+    try {
+      nativePrint(JSON.stringify({
+        luckyNumber: receipt.data.title.luckyNumber,
+        qrPayload: receipt.data.title.qrPayload,
+      }), requestId);
+    } catch {
+      window.removeEventListener("ape:super-sena-print-result", handleResult);
+      printRequestRef.current = null;
+      setPrinting(false);
+      setPrintMessage("Não foi possível iniciar a impressão. Verifique o aplicativo APE e a impressora.");
+    }
+  }
+
   const canRetry = manualRetries < MAX_MANUAL_RETRIES;
+  const currentReceipt = receipt?.purchaseId === purchaseId ? receipt.data : null;
 
   return (
     <div className="player-purchase-receipt">
-      {!receipt && !autoOpen && (
+      {!currentReceipt && !autoOpen && (
         <button type="button" onClick={() => { void loadReceipt(); }} disabled={loading}>
-          {loading ? "Carregando recibo…" : "Consultar / imprimir recibo oficial"}
+          {loading ? "Carregando Título…" : "Consultar / imprimir Título de Capitalização"}
         </button>
       )}
       {error && (
         <div className="note-inline" role="alert">
           <p>{error}</p>
-          <p>Referência da venda: <strong>{purchaseId}</strong>. Informe esse código à administração se o recibo continuar indisponível.</p>
+          <p>Referência da venda: <strong>{purchaseId}</strong>. Não faça outra venda nem outro pagamento.</p>
           {canRetry ? (
             <button type="button" onClick={() => { void loadReceipt(true); }} disabled={loading}>
-              {loading ? "Consultando…" : `Tentar buscar recibo novamente (${manualRetries + 1}/${MAX_MANUAL_RETRIES})`}
+              {loading ? "Consultando…" : `Tentar novamente (${manualRetries + 1}/${MAX_MANUAL_RETRIES})`}
             </button>
           ) : (
-            <p>As tentativas foram concluídas. Encaminhe a referência acima à administração para recuperar o recibo original. Não faça outra venda nem outro pagamento.</p>
+            <p>As tentativas foram concluídas. Encaminhe a referência à administração para recuperar o título original.</p>
           )}
         </div>
       )}
-      {receipt?.purchaseId === purchaseId && (
+      {currentReceipt && (
         <div className="modal-backdrop" role="presentation">
           <section className="modal-panel receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receipt-heading">
-            <h2 id="receipt-heading">Recibo oficial</h2>
-            <ThermalReceipt
-              receiptCode={receipt.data.receiptCode}
-              paymentStatus={receipt.data.paymentStatus}
-              issuedAt={receipt.data.issuedAt}
-              totalCents={receipt.data.totalCents}
-              entries={receipt.data.entries}
-              customerLabel={receipt.data.customerLabel}
-              cashierLabel={receipt.data.cashierLabel}
-              paymentLabel={paymentLabels[receipt.data.paymentMethod] ?? "Pagamento confirmado"}
-              onClose={() => { setReceipt(null); onClose?.(); }}
-            />
+            <h2 id="receipt-heading">Título de Capitalização</h2>
+            <div className="super-sena-title-preview">
+              <strong>SUPER SENA</strong>
+              <span>TÍTULO DE CAPITALIZAÇÃO</span>
+              <span>Nº DA SORTE</span>
+              <strong className="super-sena-lucky-number">{currentReceipt.title.luckyNumber}</strong>
+              <img src={createReceiptQrDataUrl(currentReceipt.title.qrPayload)} alt="QR Code para consultar e autenticar o Título de Capitalização" width={220} height={220} />
+              <small>Consulte e autentique seu título pelo QR Code.</small>
+              <small>APE — Assessoria de Promoção e Eventos</small>
+            </div>
+            <button type="button" onClick={() => { void printTitle(); }} disabled={printing}>
+              {printing ? "Imprimindo…" : "Imprimir Título"}
+            </button>
+            {printMessage && <p className="note-inline" role="status">{printMessage}</p>}
+            <button type="button" className="secondary-button" onClick={() => { setReceipt(null); onClose?.(); }}>Fechar</button>
           </section>
         </div>
       )}
