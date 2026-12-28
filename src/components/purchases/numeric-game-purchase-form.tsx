@@ -1,0 +1,169 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { PlayerPurchaseReceipt } from "@/components/receipts/player-purchase-receipt";
+
+type Mode = "PLAYER" | "CASHIER";
+type PaymentMethod = "PIX" | "CASH";
+type Purchase = { id: string; receiptCode: string | null; status: string; totalCents: number; currency: string };
+type PixCheckout = { copyPaste: string | null; qrCodeBase64: string | null; ticketUrl: string | null };
+
+function money(cents: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
+}
+
+export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("PIX");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [purchase, setPurchase] = useState<Purchase | null>(null);
+  const [pixCheckout, setPixCheckout] = useState<PixCheckout | null>(null);
+  const [pixModalOpen, setPixModalOpen] = useState(false);
+  const [pixCopied, setPixCopied] = useState(false);
+  const [message, setMessage] = useState("");
+  const [receiptPurchaseId, setReceiptPurchaseId] = useState<string | null>(null);
+  const idempotency = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!purchase?.id) return;
+    let active = true;
+    let checking = false;
+    const endpoint = mode === "PLAYER"
+      ? `/api/player/purchases/${encodeURIComponent(purchase.id)}/status`
+      : `/api/cashier/purchases/${encodeURIComponent(purchase.id)}/status`;
+    const check = async () => {
+      if (!active || checking) return;
+      checking = true;
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        if (!response.ok) return;
+        const body = await response.json();
+        if (!active) return;
+        if (body.receiptReady) {
+          setReceiptPurchaseId(purchase.id);
+          setPurchase(null);
+          setPixCheckout(null);
+          setPixModalOpen(false);
+          setMessage("");
+          idempotency.current = null;
+        } else if (body.paymentTerminal || ["FAILED", "CANCELLED", "EXPIRED"].includes(body.paymentStatus ?? "") || body.purchaseStatus === "CANCELLED") {
+          setPurchase(null);
+          setPixCheckout(null);
+          setPixModalOpen(false);
+          setMessage("");
+          idempotency.current = null;
+          setError(body.message || "Pagamento não concluído. O bilhete não foi emitido.");
+        }
+      } catch {
+        // A consulta pode falhar temporariamente sem alterar o estado da venda.
+      } finally {
+        checking = false;
+      }
+    };
+    void check();
+    const timer = window.setInterval(() => { void check(); }, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [mode, purchase?.id]);
+
+  function reset() {
+    setPurchase(null);
+    setPixCheckout(null);
+    setPixModalOpen(false);
+    setMessage("");
+    setError("");
+    setPixCopied(false);
+    idempotency.current = null;
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const key = idempotency.current ?? crypto.randomUUID();
+      idempotency.current = key;
+      const endpoint = mode === "PLAYER"
+        ? "/api/player/purchases"
+        : paymentMethod === "CASH" ? "/api/cashier/purchases/cash" : "/api/cashier/purchases/create";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idempotencyKey: key, ...(mode === "PLAYER" ? { paymentMethod: "PIX" } : {}) }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível registrar a venda.");
+      const created = body.purchase as Purchase;
+      if (body.receiptReady) {
+        setReceiptPurchaseId(created.id);
+        idempotency.current = null;
+      } else {
+        setPurchase(created);
+        setMessage(typeof body.message === "string" ? body.message : "Aguardando confirmação.");
+        setPixCheckout((body.pixCheckout as PixCheckout | null) ?? null);
+        setPixModalOpen(paymentMethod === "PIX");
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível concluir a operação.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="feature-card numeric-game-purchase">
+      <div className="feature-label numeric-game-heading">NOVO JOGO</div>
+      <form onSubmit={submit}>
+        <div className="numeric-total-box" aria-live="polite">
+          <span>Um bilhete por operação</span>
+          <strong>{money(500)}</strong>
+          <small>Um número de seis algarismos será gerado automaticamente pelo sistema.</small>
+        </div>
+        {mode === "CASHIER" && (
+          <fieldset className="round-repeat-fieldset round-payment-fieldset" disabled={Boolean(purchase) || submitting}>
+            <legend>Forma de recebimento</legend>
+            <label><input type="radio" name="numeric-payment" checked={paymentMethod === "PIX"} onChange={() => setPaymentMethod("PIX")} /> Pix</label>
+            <label><input type="radio" name="numeric-payment" checked={paymentMethod === "CASH"} onChange={() => setPaymentMethod("CASH")} /> Dinheiro</label>
+          </fieldset>
+        )}
+        {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
+        <button type="submit" disabled={submitting || Boolean(purchase)}>
+          {submitting ? "Registrando…" : mode === "CASHIER" && paymentMethod === "CASH" ? "Confirmar recebimento e emitir bilhete" : "Comprar bilhete — R$ 5,00"}
+        </button>
+      </form>
+
+      {purchase && mode === "CASHIER" && paymentMethod === "CASH" && (
+        <div role="status" className="note-inline">
+          {message || "Recebimento registrado. Aguardando a alocação do bilhete para liberar o recibo."}
+          <button type="button" className="secondary-button" onClick={reset}>Nova operação</button>
+        </div>
+      )}
+
+      {purchase && pixModalOpen && (
+        <div className="modal-backdrop" role="presentation">
+          <section className="modal-panel pix-modal" role="dialog" aria-modal="true" aria-labelledby="numeric-pix-heading">
+            <h3 id="numeric-pix-heading">Pagamento Pix</h3>
+            <p>Total: <strong>{money(500)}</strong></p>
+            {pixCheckout?.qrCodeBase64 && (
+              <div className="pix-checkout">
+                <img src={"data:image/png;base64," + pixCheckout.qrCodeBase64} alt="QR Code para pagar o bilhete via Pix" width={240} height={240} />
+              </div>
+            )}
+            {pixCheckout?.copyPaste && (
+              <button type="button" className="secondary-button pix-copy-button" onClick={async () => {
+                try { await navigator.clipboard.writeText(pixCheckout.copyPaste!); setPixCopied(true); }
+                catch { setPixCopied(false); }
+              }}>{pixCopied ? "Código copiado!" : "Copiar código Pix"}</button>
+            )}
+            <p role="status" className="note-inline">{message}</p>
+            <button type="button" className="secondary-button pix-close-button" onClick={reset}>Fechar</button>
+          </section>
+        </div>
+      )}
+
+      {receiptPurchaseId && <PlayerPurchaseReceipt purchaseId={receiptPurchaseId} autoOpen onClose={() => {
+        setReceiptPurchaseId(null);
+        reset();
+      }} />}
+    </section>
+  );
+}
