@@ -6,7 +6,7 @@
 **Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
 **Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
 
-> Este documento registra regras funcionais aprovadas e separa explicitamente os pontos financeiros/técnicos ainda não definidos. Não presumir provedor, estrutura de liquidação, taxas bancárias ou integração financeira que não tenham sido aprovados.
+> Este documento registra regras funcionais e financeiras aprovadas. Para o Pix Prêmio, o provedor de entrada é o Mercado Pago (compra dos títulos) e o provedor de saída é o Asaas (transferência do prêmio ao ganhador). Não inverter esses fluxos nem presumir que um provedor substitui o outro.
 
 ## 1. Objetivo e natureza do produto
 
@@ -64,7 +64,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - A operação gera uma cobrança Pix de R$ 5,00.
 - A apresentação do QR Code ou a criação da cobrança não confirma o pagamento.
 - A emissão definitiva do Título de Capitalização e sua entrada na fila/grupo ficam condicionadas à confirmação efetiva do pagamento.
-- A confirmação deverá ocorrer por webhook validado e/ou consulta confiável ao provedor, com reconciliação quando necessário.
+- A cobrança Pix de R$ 5,00 será criada pela API do **Mercado Pago**. A confirmação deverá ocorrer por webhook autenticado e/ou consulta canônica à API do Mercado Pago, com reconciliação quando necessário. O sistema deve validar o identificador da cobrança, referência externa, valor exato de R$ 5,00, moeda BRL e estado efetivamente pago antes de emitir o título.
 - O servidor deve validar a cobrança, valor, moeda, referência e estado efetivo do pagamento.
 - Webhooks repetidos, atrasados ou fora de ordem não podem duplicar pagamento, título, posição na fila, participação, comissão ou registro financeiro.
 - Enquanto o Pix não estiver confirmado, a operação permanece pendente e não gera título definitivo nem ocupa vaga no grupo. Se a cobrança não for paga e expirar, a operação é encerrada sem número da sorte; a vaga continua livre para outro comprador.
@@ -94,7 +94,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - O prêmio é pago em dinheiro via Pix.
 - O ganhador inicia o resgate pela leitura do QR Code do Título de Capitalização e informa sua chave Pix no fluxo existente.
 - O QR Code, isoladamente, não comprova que o título é premiado nem autoriza pagamento. O servidor valida título, grupo, resultado, titularidade/estado do prêmio e elegibilidade.
-- O pagamento só pode ser considerado concluído após confirmação confiável da transferência pelo mecanismo financeiro que vier a ser aprovado.
+- O pagamento do prêmio será realizado exclusivamente por transferência Pix pela **API do Asaas**. O ganhador lê o QR Code do título no próprio celular, informa sua chave Pix e confirma a solicitação. O servidor valida o título, o resultado, o prazo, o valor e a chave Pix; reserva o resgate de forma transacional/idempotente; solicita a transferência pela API do Asaas; e só marca o prêmio como pago após confirmação canônica do estado da transferência. Timeout ou resposta ambígua não autoriza repetir a transferência.
 - O prêmio não é pago em espécie pelo cambista.
 - A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
 - O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.

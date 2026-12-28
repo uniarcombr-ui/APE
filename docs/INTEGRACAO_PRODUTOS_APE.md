@@ -78,13 +78,14 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - Não permitir baixa parcial quando a regra do fechamento exigir quitação integral. Divergências permanecem pendentes.
 - O Administrador Geral acompanha o sistema financeiro por painéis e relatórios, sem apurar manualmente pagamentos confirmados automaticamente.
 
-## 8. Provedores financeiros — congelamento expresso
+## 8. Provedores financeiros — responsabilidades por fluxo
 
-- Não escolher, migrar, substituir, remover, reconfigurar ou unificar agora os provedores.
-- Preservar as integrações existentes: Asaas no Pix Prêmio e Mercado Pago no Super Sena.
-- A intenção futura de avaliar uma instituição comum não é autorização para iniciar migração.
-- Taxas, instituição comum e eventual migração permanecem pendentes de estudo e aprovação expressa.
-- Concluir as demais partes da plataforma sem alterar as integrações atuais e sem ativar novos fluxos de pagamento real.
+- **Pix Prêmio — entrada:** Mercado Pago. A compra do Título de Capitalização é paga via Pix pela API do Mercado Pago. O QR Code/cobrança é criado pelo backend; a emissão do título e sua entrada na fila global dependem da confirmação efetiva, validada e idempotente do pagamento pelo Mercado Pago.
+- **Pix Prêmio — saída:** Asaas. O ganhador lê o QR Code do título no celular, informa sua chave Pix e solicita o resgate. O backend valida a elegibilidade e realiza a transferência do prêmio pela API do Asaas. O resgate só é concluído após confirmação canônica da transferência.
+- **Super Sena:** preservar Mercado Pago para recebimentos e os provedores de saída conforme a especificação funcional própria do produto; não alterar os fluxos do Super Sena por causa desta decisão do Pix Prêmio.
+- Não inverter as responsabilidades: Mercado Pago recebe a compra do título; Asaas transfere o prêmio ao ganhador.
+- As integrações devem manter credenciais, referências externas, webhooks, reconciliação e registros separados por produto e finalidade. Não compartilhar cobrança de compra com transferência de prêmio.
+- Não ativar pagamentos ou transferências reais em produção, não alterar credenciais e não realizar deploy sem autorização operacional expressa.
 
 ## 9. Fronteiras de domínio e dados
 
