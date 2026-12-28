@@ -154,11 +154,11 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
 
 
 /** Creates/reuses each pending Mercado Pago order and reconciles its canonical status. */
-export async function processSuperSenaRemittanceCharges(prisma: PrismaClient, now = new Date()) {
+export async function processCashierRemittanceCharges(prisma: PrismaClient, now = new Date()) {
   const pendingOrders = await prisma.cashierRemittanceCharge.findMany({
     where: { status: "PENDING", provider: "MERCADO_PAGO", providerOrderId: null },
     select: {
-      id: true, settlementId: true, cashierId: true, idempotencyKey: true, amountCents: true,
+      id: true, settlementId: true, cashierId: true, idempotencyKey: true, amountCents: true, productCode: true,
     },
     orderBy: { createdAt: "asc" },
     take: 50,
@@ -172,6 +172,7 @@ export async function processSuperSenaRemittanceCharges(prisma: PrismaClient, no
         cashierId: charge.cashierId,
         idempotencyKey: charge.idempotencyKey,
         amountCents: charge.amountCents,
+        productCode: charge.productCode === "PIX_PREMIO" ? "PIX_PREMIO" : "SUPER_SENA",
       });
       if (!checkout) continue;
       await prisma.cashierRemittanceCharge.updateMany({
