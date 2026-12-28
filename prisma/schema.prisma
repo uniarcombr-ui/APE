@@ -85,6 +85,7 @@ enum LedgerEntryType {
   WITHDRAWAL_PAID
   REFUND
   ADJUSTMENT
+  CASHIER_COMMISSION_CREDIT
 }
 
 enum NumericPrizePayoutChannel {
@@ -191,6 +192,7 @@ model User {
   storeClaimedCoupons     Coupon[] @relation("CouponStoreClaimer")
   couponPayoutsRequested  CouponPayout[] @relation("CouponPayoutRequester")
   couponPayoutAttemptsAuthorized CouponPayoutTransferAttempt[] @relation("CouponPayoutAttemptAuthorizer")
+  remittanceChargesCreated CashierRemittanceCharge[] @relation("CashierRemittanceChargeConfirmer")
 
   @@index([role, status])
 }
@@ -408,6 +410,9 @@ model LedgerEntry {
   purchaseId       String?
   participationId  String?
   withdrawalId     String?
+  settlementId     String?
+  productCode      String?
+  availableAt      DateTime?
   type             LedgerEntryType
   amountCents      Int
   currency         String          @default("BRL")
@@ -418,11 +423,14 @@ model LedgerEntry {
   purchase         Purchase?       @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   participation    PurchaseParticipation? @relation(fields: [participationId], references: [id], onDelete: Restrict)
   withdrawal       Withdrawal?     @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  settlement       CashierSettlement? @relation(fields: [settlementId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
   @@index([purchaseId])
   @@index([participationId])
   @@index([withdrawalId])
+  @@index([userId, availableAt, createdAt])
+  @@index([settlementId])
 }
 
 model CashierCommission {
@@ -441,7 +449,11 @@ model CashierCommission {
 model CashierSettlement {
   id                    String   @id @default(cuid())
   cashierId             String
-  adminId               String
+  adminId               String?
+  productCode           String   @default("SUPER_SENA")
+  periodStartAt         DateTime @default("1970-01-01T00:00:00.000Z")
+  businessDate          DateTime @db.Date @default("1970-01-01T00:00:00.000Z")
+  idempotencyKey        String   @unique
   settledAt             DateTime @default(now())
   cashSalesCents        Int
   pixSalesCents         Int
@@ -454,11 +466,41 @@ model CashierSettlement {
   pendingCashSalesCount Int      @default(0)
   pendingCashSalesCents Int      @default(0)
   cashier               User     @relation("CashierSettlementCashier", fields: [cashierId], references: [id], onDelete: Restrict)
-  admin                 User     @relation("CashierSettlementAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  admin                 User?    @relation("CashierSettlementAdmin", fields: [adminId], references: [id], onDelete: Restrict)
   cashPrizePayouts      NumericPrizePayout[]
+  ledgerEntries         LedgerEntry[]
+  remittanceCharge      CashierRemittanceCharge?
 
-  @@index([cashierId, settledAt])
+  @@index([cashierId, productCode, businessDate])
+  @@index([cashierId, productCode, settledAt])
   @@index([adminId, settledAt])
+}
+
+model CashierRemittanceCharge {
+  id                    String   @id @default(cuid())
+  settlementId          String   @unique
+  cashierId             String
+  productCode           String   @default("SUPER_SENA")
+  provider              String   @default("MERCADO_PAGO")
+  providerOrderId       String?  @unique
+  idempotencyKey        String   @unique
+  amountCents           Int
+  status                String   @default("PENDING")
+  pixCopyPaste          String?
+  pixQrCodeBase64       String?
+  pixTicketUrl          String?
+  providerStatus        String?
+  confirmedAt           DateTime?
+  manuallyConfirmedAt   DateTime?
+  confirmedById         String?
+  confirmationReference String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  settlement            CashierSettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  confirmedBy           User?    @relation("CashierRemittanceChargeConfirmer", fields: [confirmedById], references: [id], onDelete: Restrict)
+
+  @@index([cashierId, productCode, status, createdAt])
+  @@index([provider, status, updatedAt])
 }
 
 model NumericPrizePayout {
