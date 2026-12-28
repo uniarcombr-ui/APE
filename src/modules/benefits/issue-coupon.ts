@@ -38,21 +38,6 @@ export function calculatePrizeAllocationCents(totalGrossCents: bigint, winnersCo
   return { totalGrossCents, totalCommissionCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePerWinner) };
 }
 
-export function resolveStoreCommissionRate(amountCents: number, rateBasisPoints: number) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100
-    || !Number.isSafeInteger(rateBasisPoints) || rateBasisPoints < 1 || rateBasisPoints > 10000) {
-    throw new Error("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-  }
-  return rateBasisPoints;
-}
-
-export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: number) {
-  const numerator = BigInt(amountCents) * BigInt(rateBasisPoints);
-  const fee = (numerator + 5_000n) / 10_000n;
-  if (fee > BigInt(MAX_INT)) throw new Error("COUPON_PLATFORM_FEE_OUT_OF_RANGE");
-  return Number(fee);
-}
-
 /**
  * Issues into the single global draw queue. Store commission is snapshotted
  * per coupon, but batch membership and draw sequencing are global.
