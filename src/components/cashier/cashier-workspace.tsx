@@ -116,7 +116,6 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       window.history.back();
       return;
     }
-    setPaymentMethod(null);
     setCashierSection(null);
     setScreen("home");
   };
