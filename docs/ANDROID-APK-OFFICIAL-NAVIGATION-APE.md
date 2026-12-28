@@ -136,3 +136,18 @@ O APK atual é Android nativo Kotlin com WebView, `MainActivity`, `BluetoothPrin
 A navegação atual limitada a `/cashier-app-login`, `/cashier?app=1` e `/change-password?app=1` não representa a nova navegação oficial por si só. As novas rotas devem ser definidas após localizar e validar as páginas e APIs reais; não liberar caminhos genéricos nem abrir o site inteiro dentro do APK.
 
 A branch `main` deve permanecer intacta. Não fazer deploy, executar operações financeiras reais ou publicar APK sem autorização expressa.
+
+## 13. Auditoria de integração — estado encontrado na branch
+
+Na auditoria das rotas da branch em 2026-12-28, foram encontrados os endpoints operacionais existentes de autenticação CASHIER, cupons/pagamentos e operação de eventos. Não foram localizadas rotas dedicadas para o novo fluxo de venda/emissão do Super Sena, para o novo fluxo de compra/emissão do Pix Prêmio nem uma API consolidada do Menu do Cambista que entregue carteira, comissões, fechamentos, cobranças, pagamentos e histórico.
+
+Consequências obrigatórias:
+
+- Não conectar o botão Pix Prêmio ao endpoint legado de emissão de cupom como se fosse o novo fluxo de Título de Capitalização.
+- Não simular pagamento, confirmação, venda, título, comissão, saldo ou fechamento no frontend.
+- Não criar endpoints improvisados no APK ou armazenar estado financeiro como fonte de verdade no dispositivo.
+- Manter a navegação visual e a pilha de voltar implementadas enquanto os contratos reais são auditados/definidos.
+- Antes de habilitar cada ação de pagamento, implementar/auditar o serviço e a rota autenticada do respectivo produto, com webhook validado, idempotência, registro financeiro e emissão transacional no servidor.
+- Antes de habilitar cada seção do Menu do Cambista, localizar ou implementar os endpoints de leitura/ação correspondentes, com autorização CASHIER e escopo do próprio cambista.
+
+**Estado da entrega:** estrutura de navegação inicial implementada; integração dos botões de pagamento e das seções financeiras permanece pendente de contratos backend específicos. A ausência desses contratos é um bloqueio intencional contra a reutilização incorreta de fluxos antigos.
