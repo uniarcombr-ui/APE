@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import { CashierCouponForm } from "@/components/cashier/cashier-coupon-form";
 import { CashierCouponLookup } from "@/components/cashier/cashier-coupon-lookup";
 import { LogoutButton } from "@/components/auth/logout-button";
@@ -23,14 +22,10 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
     <main className={`cashier-workspace${appMode ? " cashier-workspace-app" : ""}`}>
       {appMode && (
         <header className="cashier-workspace-header">
-          <Image
-            src="/images/brand/logo.png"
-            alt="Meu Vale Pix"
-            width={190}
-            height={54}
-            priority
-            className="cashier-workspace-brand"
-          />
+          <div className="cashier-workspace-brand" aria-label="APE">
+            <strong>APE</strong>
+            <span>Assessoria de Promoção e Eventos</span>
+          </div>
         </header>
       )}
       {screen === "sale"
