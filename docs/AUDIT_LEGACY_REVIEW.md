@@ -51,7 +51,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 **Correção aplicada nesta branch:**
 - o endpoint interno foi simplificado para manter somente a expiração dos cupons promocionais após 30 dias, transferindo o direito de resgate à loja emissora quando não existe pagamento reservado.
-- a rotina preserva transação serializável e evento de auditoria.
+- a rotina preserva transação serializável e registro de auditoria.
 
 **Preservação:** rodadas, compras e prêmios históricos permanecem no banco. Também foram removidos os serviços de domínio e testes sem uso de números, compras, rodadas, saques, liquidação numérica e Mercado Pago. A implementação de cupons e a integração Asaas foram mantidas.
 
