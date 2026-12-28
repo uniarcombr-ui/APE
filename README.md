@@ -16,10 +16,6 @@ A identidade institucional é **APE — Assessoria de Promoção e Eventos**. O 
 
 As especificações dos produtos prevalecem sobre comportamentos legados incompatíveis. A arquitetura compartilhada define somente o que é comum; não mistura filas, grupos, rodadas, regras econômicas ou apurações dos produtos.
 
-## Limites de escopo
-
-Esta base contempla somente Pix Prêmio e Super Sena. Não importar nem implementar o módulo independente de eventos, seus operadores, filas, prêmios, grupos, banco, autenticação ou regras financeiras. A expressão “Assessoria de Promoção e Eventos” permanece exclusivamente como nome institucional da APE.
-
 ## Desenvolvimento e operação
 
 - Preservar histórico financeiro, títulos, vendas, resultados e migrations.
