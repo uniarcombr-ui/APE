@@ -26,7 +26,7 @@ describe("createNumericPurchase", () => {
     expect(data.numericIntent.create.roundCount).toBe(1);
     expect(data.numericIntent.create.numbers).toHaveLength(1);
     expect(data.numericIntent.create.numbers[0]).toMatch(/^\\d{6}$/);
-    expect(Object.values(data.numericIntent.create.allocation).reduce((sum: number, value: number) => sum + value, 0)).toBe(500);
+    expect(Object.values(data.numericIntent.create.allocation as Record<string, number>).reduce((sum, value) => sum + value, 0)).toBe(500);
     expect(data.numericIntent.create.ruleSnapshot).toEqual({
       version: "numeric-six-digit-five-prizes-v3", multipliers: configured,
     });
