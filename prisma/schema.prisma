@@ -278,6 +278,7 @@ model Purchase {
   playerId          String?
   cashierId         String?
   customerId        String?
+  productCode       String        @default("SUPER_SENA")
   status            PurchaseStatus @default(PENDING_PAYMENT)
   paymentMethod     PaymentMethod
   totalCents        Int
@@ -290,6 +291,7 @@ model Purchase {
   cashier           User?         @relation("CashierPurchases", fields: [cashierId], references: [id], onDelete: Restrict)
   customer          Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
   participations    PurchaseParticipation[]
+  coupon            Coupon?
   numericIntent     NumericPurchaseIntent?
   payment           Payment?
   ledgerEntries     LedgerEntry[]
@@ -754,7 +756,9 @@ model Coupon {
   idempotencyKey             String       @unique
   storeId                    String
   issuedById                 String
-  batchId                    String
+  purchaseId                String?      @unique
+  prizeContributionCents    Int?
+  batchId                   String
   purchaseAmountCents        Int
   /// Flat commission rate from the issuing store, snapshotted when this coupon is created.
   commissionRateBasisPoints  Int
@@ -766,6 +770,7 @@ model Coupon {
   redeemedAt                 DateTime?
   storeClaimedAt             DateTime?
   storeClaimedById           String?
+  purchase                   Purchase?    @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   store                      Store        @relation(fields: [storeId], references: [id], onDelete: Restrict)
   issuedBy                   User         @relation("CouponIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
   storeClaimedBy             User?        @relation("CouponStoreClaimer", fields: [storeClaimedById], references: [id], onDelete: Restrict)
