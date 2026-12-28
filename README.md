@@ -1,29 +1,29 @@
-# Meu Vale Pix — Plataforma de Benefícios
+# APE — Plataforma integrada de produtos
 
-Plataforma promocional para estabelecimentos comerciais. A loja emite cupons individuais com QR Code; o consumidor consulta o resultado publicamente.
+A APE hospeda dois produtos independentes em uma única aplicação:
 
-## Regras vigentes do produto
+- **Pix Prêmio** — Títulos de Capitalização com grupo global, pagamento de entrada via Mercado Pago e transferência de prêmio via Asaas.
+- **Super Sena** — Títulos de Capitalização numéricos, com número da sorte de seis algarismos, rodadas próprias e regras financeiras próprias.
 
-As regras abaixo são as regras atuais. Elas prevalecem sobre qualquer texto, tela ou código legado divergente. Toda nova decisão do usuário deve atualizar esta seção e a implementação correspondente.
+A identidade institucional é **APE — Assessoria de Promoção e Eventos**. O nome comercial de cada produto deve ser exibido separadamente; “Meu Vale Pix” é uma referência histórica do repositório/base original, não o nome comercial vigente do produto.
 
-- **Ganhador:** recebe o prêmio pelo próprio celular, informando sua chave Pix e o tipo da chave na página pública do cupom. O pagamento é enviado via Pix para o ganhador, em qualquer lugar. Não precisa ir à loja, usar a maquininha ou apresentar QR Code a um atendente.
-- **Prêmio abandonado:** após 30 dias sem solicitação pelo ganhador, o valor fica disponível na área do administrador da loja de origem. O administrador solicita o Pix para a chave Pix validada da loja, sem precisar apresentar cupom ou QR Code.
-- Os dois fluxos são separados: o ganhador usa sua própria chave Pix; a loja usa a chave Pix cadastrada e validada.
-- O vínculo interno com o cupom original pode ser usado para controle, auditoria e prevenção de duplicidade, mas não é exigido do administrador da loja para solicitar o saque.
-- O pagamento só é concluído após confirmação confiável do provedor Pix. Solicitações ambíguas permanecem em conciliação e não podem gerar pagamento duplicado.
+## Documentação normativa
 
-## Áreas e perfis
+- `docs/INTEGRACAO_PRODUTOS_APE.md` — arquitetura compartilhada, identidade do cambista, carteira consolidada, fechamentos, bloqueios, pagamentos e integração.
+- `docs/PIX_PREMIO.md` — regras funcionais e financeiras do Pix Prêmio.
+- `docs/SUPER_SENA.md` — regras funcionais e financeiras do Super Sena.
+- `docs/AUDITORIA_BASE_LIMPA_VS_ESPECIFICACAO.md` — auditoria das divergências entre a base original e as especificações.
 
-- **Administrador Geral (ADMIN):** gestão global das lojas, regras e indicadores.
-- **Administrador da Loja (STORE_ADMIN):** administra a própria loja e solicita o saque dos prêmios abandonados após 30 dias.
-- **Maquininha (CASHIER):** emissão e impressão de cupons; não realiza o pagamento do prêmio ao ganhador.
-- **Consumidor:** consulta o cupom e, se premiado e dentro do prazo, solicita o próprio Pix pela página pública.
+As especificações dos produtos prevalecem sobre comportamentos legados incompatíveis. A arquitetura compartilhada define somente o que é comum; não mistura filas, grupos, rodadas, regras econômicas ou apurações dos produtos.
+
+## Limites de escopo
+
+Esta base contempla somente Pix Prêmio e Super Sena. Não importar nem implementar o módulo independente de eventos, seus operadores, filas, prêmios, grupos, banco, autenticação ou regras financeiras. A expressão “Assessoria de Promoção e Eventos” permanece exclusivamente como nome institucional da APE.
 
 ## Desenvolvimento e operação
 
-- Não remover migrations nem registros históricos sem análise de compatibilidade e autorização.
-- Não publicar, fazer deploy, alterar dados de produção ou executar migrações em produção sem autorização expressa.
-- Não gerar APK antes da conclusão da plataforma e da validação do fluxo de impressão.
-- Validar Prisma, TypeScript, testes, lint, migrações PostgreSQL descartáveis e build antes de integrar alterações.
-
-Consulte `ARCHITECTURE.md` para os detalhes técnicos das regras vigentes.
+- Preservar histórico financeiro, títulos, vendas, resultados e migrations.
+- Não remover migrations aplicadas nem reescrever dados históricos sem plano de compatibilidade.
+- Não executar deploy, migrações em produção, transferências Pix reais ou alteração de credenciais sem autorização expressa.
+- Não gerar APK de distribuição antes de concluir e validar os dois produtos e a impressão Bluetooth.
+- Antes de integrar alterações, validar Prisma, TypeScript, testes, lint, migrations PostgreSQL descartáveis e build.
