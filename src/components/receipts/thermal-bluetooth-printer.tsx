@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSuperQuinaPrinter, type PairedPrinter } from "@/modules/printing/client/superquina-printer-bridge";
+import { getSuperSenaPrinter, type PairedPrinter } from "@/modules/printing/client/super-sena-printer-bridge";
 import { printOfficialPurchaseReceipt } from "@/modules/printing/client/print-official-purchase-receipt";
 import type { EscPosProfile } from "@/modules/printing/escpos/encode-thermal-receipt";
 
@@ -13,7 +13,7 @@ const PROFILE_PRESETS: Record<Exclude<PaperPreset, "custom">, EscPosProfile> = {
   "80-b": { paperWidthMm: 80, columns: 64, fontMode: "B", feedLines: 3, unsupportedCharacter: "transliterate" },
 };
 const PROFILE_STORAGE_KEY = "ape-printer-profile-v1";
-const LEGACY_PROFILE_STORAGE_KEY = "superquina-printer-profile-v2";
+const LEGACY_PROFILE_STORAGE_KEY = "ape-super-sena-printer-profile-v2";
 
 export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string }) {
   const [devices, setDevices] = useState<PairedPrinter[]>([]);
@@ -65,7 +65,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setError("");
     setNotice("");
     try {
-      const printer = getSuperQuinaPrinter();
+      const printer = getSuperSenaPrinter();
       const [result, state] = await Promise.all([
         printer.listPairedDevices(),
         printer.getConnectionState(),
@@ -106,7 +106,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setError("");
     setNotice("");
     try {
-      await getSuperQuinaPrinter().openBluetoothSettings();
+      await getSuperSenaPrinter().openBluetoothSettings();
       setNotice("Configurações Bluetooth abertas. Emparelhe a impressora e volte aqui para atualizar a lista.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível abrir o emparelhamento Bluetooth.");
@@ -119,7 +119,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setError("");
     setNotice("");
     try {
-      const result = await getSuperQuinaPrinter().connect({ deviceId: selectedId });
+      const result = await getSuperSenaPrinter().connect({ deviceId: selectedId });
       setConnectedId(result.deviceId);
       setConnectedName(result.name);
       setNotice(`Conectado a ${result.name}. A impressora está pronta para receber o recibo.`);
@@ -136,7 +136,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setLoading(true);
     setError("");
     try {
-      await getSuperQuinaPrinter().disconnect();
+      await getSuperSenaPrinter().disconnect();
       setConnectedId("");
       setConnectedName("");
       setNotice("Impressora desconectada.");
@@ -166,7 +166,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
       ]);
       let binary = "";
       for (const byte of testBytes) binary += String.fromCharCode(byte);
-      const result = await getSuperQuinaPrinter().send({ dataBase64: btoa(binary) });
+      const result = await getSuperSenaPrinter().send({ dataBase64: btoa(binary) });
       setNotice(`Teste enviado (${result.bytesWritten} bytes). Confira a largura e a legibilidade no papel. O Android não confirma a saída física.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível enviar a página de teste.");
@@ -222,7 +222,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
             <option value="A">Fonte A (mais larga)</option><option value="B">Fonte B (mais estreita)</option>
           </select>
         </div>}
-        <label htmlFor="superquina-printer-select">Impressora pareada</label>
+        <label htmlFor="ape-super-sena-printer-select">Impressora pareada</label>
         <select
           id="ape-printer-select"
           value={selectedId}
