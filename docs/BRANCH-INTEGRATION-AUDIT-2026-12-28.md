@@ -91,7 +91,9 @@ Implementado na branch de integração, em commits separados:
 - Worker interno protegido por segredo próprio `CASHIER_SETTLEMENT_SECRET`.
 - Interfaces de carteira, histórico de fechamentos e cobranças Pix conectadas ao Menu do Cambista.
 - Painel do Administrador Geral para acompanhar repasses pendentes e confirmar recebimento presencial integral, sem baixa parcial.
-- Painel administrativo do Super Sena para consultar rodadas, fechar apostas, sortear resultados e configurar os multiplicadores de premiação.
+- Painel administrativo do Super Sena para consultar rodadas, fechar apostas, sortear resultados, configurar os multiplicadores e acompanhar/registrar pagamentos de prêmios.
+- Consulta pública do Título de Capitalização pelo QR Code, com solicitação de recebimento Pix e cálculo de taxas conforme as regras do Super Sena; a solicitação está disponível para títulos de venda online e por cambista.
+- Tela inicial da maquininha exibe o estado de bloqueio do Super Sena e oferece acesso direto à cobrança pendente.
 - Testes unitários para cálculo de fechamento, quitação de repasse, histórico por produto e autenticação do worker.
 
 Ainda pendente:
@@ -101,6 +103,7 @@ Ainda pendente:
 - Integrar à administração a consulta e o fluxo completo de resgate/transferência de prêmios ao ganhador via Pix, respeitando as regras de taxa e a solicitação pelo QR Code do Título.
 - Integrar e auditar a ponte de impressão web/APK; o APK APE já expõe `imprimirSuperSenaReciboJson`, e o recibo web já usa esse evento nativo, mas o ciclo completo de impressão ainda precisa de teste físico.
 - Implementar a apuração própria do Pix Prêmio no financeiro do cambista, sem reutilizar a apuração Super Sena.
+- Auditar a segurança e o ciclo operacional da chave Pix e da solicitação de prêmio Super Sena, incluindo confirmação administrativa da transferência e trilha de auditoria.
 - Conectar a situação Liberado/Bloqueado dos produtos na tela principal da maquininha.
 - Revisar jobs, webhooks e reconciliação em ambiente de homologação.
 
