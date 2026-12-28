@@ -118,6 +118,7 @@ O APK deve consumir os contratos e endpoints reais do backend. Não criar simula
 - [ ] A tela inicial apresenta APE e exatamente três botões: SUPER SENA, PIX PRÊMIO e MENU DO CAMBISTA.
 - [ ] Cada produto apresenta exatamente PIX, DINHEIRO e VOLTAR como ações principais.
 - [ ] Voltar funciona em todas as telas internas.
+- [ ] Ao chegar à tela principal, o botão Voltar do Android não retorna ao login nem sai da área operacional.
 - [ ] Um único login permite navegar entre os três destinos.
 - [ ] Pix só confirma por webhook validado no servidor.
 - [ ] Exibir ou ler QR Code nunca confirma pagamento.
@@ -151,3 +152,8 @@ Consequências obrigatórias:
 - Antes de habilitar cada seção do Menu do Cambista, localizar ou implementar os endpoints de leitura/ação correspondentes, com autorização CASHIER e escopo do próprio cambista.
 
 **Estado da entrega:** estrutura de navegação inicial implementada; integração dos botões de pagamento e das seções financeiras permanece pendente de contratos backend específicos. A ausência desses contratos é um bloqueio intencional contra a reutilização incorreta de fluxos antigos.
+
+
+## 14. Histórico do Android na tela principal
+
+A tela principal deve manter uma entrada sentinela no histórico do WebView. Ao pressionar Voltar no Android estando na tela principal, o APK permanece na área operacional; não deve retornar à tela de login nem sair para páginas externas. Ao pressionar Voltar dentro de um produto ou do Menu do Cambista, deve retornar à tela principal. A implementação mantém essa sentinela ao processar o evento `popstate`.
