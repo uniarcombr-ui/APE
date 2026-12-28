@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { CashierWallet } from "@/components/cashier/cashier-wallet";
 import { CashierSettlementHistory } from "@/components/cashier/cashier-settlement-history";
+import { CashierSaleForm } from "@/components/cashier/cashier-sale-form";
 
 type Product = "SUPER SENA" | "PIX PRÊMIO";
 type PaymentMethod = "PIX" | "DINHEIRO";
@@ -157,22 +158,13 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
             <h1 style={{ margin: 0, textAlign: "center", fontSize: 25, fontWeight: 800 }}>
               {product}
             </h1>
-            <button
-              type="button"
-              style={paymentMethod === "PIX" ? selectedButtonStyle : buttonStyle}
-              aria-pressed={paymentMethod === "PIX"}
-              onClick={() => setPaymentMethod("PIX")}
-            >
-              PIX
-            </button>
-            <button
-              type="button"
-              style={paymentMethod === "DINHEIRO" ? selectedButtonStyle : buttonStyle}
-              aria-pressed={paymentMethod === "DINHEIRO"}
-              onClick={() => setPaymentMethod("DINHEIRO")}
-            >
-              DINHEIRO
-            </button>
+            {product === "SUPER SENA" ? (
+              <CashierSaleForm />
+            ) : (
+              <p role="status" style={{ textAlign: "center", fontSize: 14 }}>
+                O fluxo de venda do Pix Prêmio será conectado conforme as regras próprias dos Títulos de Capitalização.
+              </p>
+            )}
             <button type="button" style={backButtonStyle} onClick={goHome}>
               VOLTAR
             </button>
