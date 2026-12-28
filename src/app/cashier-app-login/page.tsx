@@ -3,19 +3,19 @@ import { LoginForm } from "@/components/auth/login-form";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
-  title: "Acesso da maquininha | Meu Vale Pix",
-  description: "Acesse a área operacional da maquininha do Meu Vale Pix.",
+  title: "Acesso do Cambista | APE",
+  description: "Acesse a operação dos produtos APE com seu login de cambista.",
 };
 
 export default function CashierAppLoginPage() {
   return (
     <main className="auth-layout">
       <SiteHeader linkHome={false} />
-      <section className="auth-card" aria-label="Entrar na maquininha">
-        <p className="eyebrow">Área operacional</p>
-        <h1>Acesso da maquininha</h1>
+      <section className="auth-card" aria-label="Entrar na maquininha APE">
+        <p className="eyebrow">APE · Área operacional</p>
+        <h1>Acesso do Cambista</h1>
         <p className="auth-description">
-          Entre com o usuário e a senha de operador cadastrados pela loja.
+          Entre com o usuário e a senha cadastrados pelo Administrador Geral.
         </p>
         <LoginForm allowedRole="CASHIER" cashierApp />
       </section>
