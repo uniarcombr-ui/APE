@@ -80,7 +80,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       signalSettlementLocked();
       await allowSettlementCommit;
       const saved = await tx.cashierSettlement.create({ data: {
-        cashierId, adminId, settledAt: cutoff, cashSalesCents: sales._sum.totalCents ?? 0,
+        cashierId, adminId, idempotencyKey: `it-settlement-${suffix}`, settledAt: cutoff, cashSalesCents: sales._sum.totalCents ?? 0,
         pixSalesCents: 0, totalSalesCents: sales._sum.totalCents ?? 0,
         salesCount: sales._count._all, gamesCount: 0, commissionCents: commission._sum.amountCents ?? 0,
       } });
