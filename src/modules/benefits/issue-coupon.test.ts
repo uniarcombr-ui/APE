@@ -2,43 +2,24 @@ import { describe, expect, it } from "vitest";
 import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
 
 
-describe("resolveStoreCommissionRate", () => {
-  it("uses the same configured store rate for purchases of any value from R$1 upward", () => {
-    expect(resolveStoreCommissionRate(100, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(2000, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(5000, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(100001, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(2_147_483_647, 500)).toBe(500);
+describe("Pix Prêmio fixed economic rules", () => {
+  it("requires a fixed R$5 title and a 20% cashier share", () => {
+    expect(resolveStoreCommissionRate(500, 500)).toBe(2000);
+    expect(() => resolveStoreCommissionRate(499, 2000)).toThrow("COUPON_PURCHASE_AMOUNT_INVALID");
+    expect(() => resolveStoreCommissionRate(1000, 2000)).toThrow("COUPON_PURCHASE_AMOUNT_INVALID");
   });
-
-  it("rejects purchases below R$1 and missing or invalid store rates", () => {
-    expect(() => resolveStoreCommissionRate(99, 500)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolveStoreCommissionRate(100, 0)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolveStoreCommissionRate(100, 10001)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+  it("calculates the 50/30/20 split for a full group", () => {
+    expect(calculatePlatformFeeCents(500, 2000)).toBe(150);
+    expect(calculatePrizeAllocationCents(100_000n, 1)).toEqual({
+      totalCommissionCents: 100_000n, prizePoolCents: 50_000n, platformShareCents: 30_000n,
+      bankReservedCents: 20_000n, prizePerWinnerCents: 50_000,
+    });
   });
-});
-
-describe("calculatePlatformFeeCents", () => {
-  it("calculates the configured percentage in cents", () => {
-    expect(calculatePlatformFeeCents(10000, 500)).toBe(500);
-    expect(calculatePlatformFeeCents(12345, 250)).toBe(309);
-  });
-
-  it("rounds half up to the nearest cent", () => {
-    expect(calculatePlatformFeeCents(1, 5000)).toBe(1);
-    expect(calculatePlatformFeeCents(1, 4999)).toBe(0);
-  });
-
-  it("supports percentages above 100 percent when the configured fee fits the database integer", () => {
-    expect(calculatePlatformFeeCents(10000, 15000)).toBe(15000);
-  });
-
-  it("rejects a fee that exceeds the database integer range", () => {
-    expect(() => calculatePlatformFeeCents(2_147_483_647, 2_147_483_647))
-      .toThrow("COUPON_PLATFORM_FEE_OUT_OF_RANGE");
+  it("rejects configurable winner counts and non-fixed amounts", () => {
+    expect(() => calculatePrizeAllocationCents(100_000n, 2)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+    expect(() => calculatePrizeAllocationCents(0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   });
 });
-
 
 describe("chooseDistinct coupon winners", () => {
   it("selects the requested number of distinct coupons without replacement", () => {

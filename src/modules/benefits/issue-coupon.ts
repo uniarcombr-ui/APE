@@ -4,6 +4,13 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 
 const MAX_INT = 2_147_483_647;
+const PIX_PREMIO_PRICE_CENTS = 500;
+const PIX_PREMIO_BATCH_SIZE = 200;
+const PIX_PREMIO_WINNERS = 1;
+const PIX_PREMIO_PLATFORM_BPS = 3000;
+const PIX_PREMIO_CASHIER_BPS = 2000;
+const PIX_PREMIO_PRIZE_BPS = 5000;
+const PIX_PREMIO_RULE_VERSION = 3;
 
 function makePublicCode() {
   return randomBytes(18).toString("base64url");
@@ -21,36 +28,25 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
-export function calculatePrizeAllocationCents(totalCommissionCents: bigint, winnersCount: number) {
-  if (typeof totalCommissionCents !== "bigint" || totalCommissionCents < 0n
-    || !Number.isSafeInteger(winnersCount) || winnersCount < 1) {
+export function calculatePrizeAllocationCents(totalSalesCents: bigint, winnersCount: number) {
+  if (typeof totalSalesCents !== "bigint" || totalSalesCents < 0n || winnersCount !== PIX_PREMIO_WINNERS) {
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
-  const prizePoolCents = totalCommissionCents;
-  const platformShareCents = 0n;
-  const prizePerWinner = prizePoolCents / BigInt(winnersCount + 1);
-  if (prizePerWinner < 1n || prizePerWinner > BigInt(MAX_INT)) {
-    throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-  }
-  // The bank is a guaranteed reserve, not a coupon or a draw participant.
-  // It receives the same base share as each winner plus all division remainder.
-  const bankReservedCents = prizePoolCents - prizePerWinner * BigInt(winnersCount);
-  return { totalCommissionCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePerWinner) };
+  const prizePoolCents = (totalSalesCents * BigInt(PIX_PREMIO_PRIZE_BPS)) / 10_000n;
+  const platformShareCents = (totalSalesCents * BigInt(PIX_PREMIO_PLATFORM_BPS)) / 10_000n;
+  const bankReservedCents = totalSalesCents - prizePoolCents - platformShareCents;
+  if (prizePoolCents < 1n || prizePoolCents > BigInt(MAX_INT)) throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+  return { totalCommissionCents: totalSalesCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePoolCents) };
 }
 
-export function resolveStoreCommissionRate(amountCents: number, rateBasisPoints: number) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100
-    || !Number.isSafeInteger(rateBasisPoints) || rateBasisPoints < 1 || rateBasisPoints > 10000) {
-    throw new Error("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-  }
-  return rateBasisPoints;
+export function resolveStoreCommissionRate(amountCents: number, _rateBasisPoints: number) {
+  if (amountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
+  return PIX_PREMIO_CASHIER_BPS;
 }
 
-export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: number) {
-  const numerator = BigInt(amountCents) * BigInt(rateBasisPoints);
-  const fee = (numerator + 5_000n) / 10_000n;
-  if (fee > BigInt(MAX_INT)) throw new Error("COUPON_PLATFORM_FEE_OUT_OF_RANGE");
-  return Number(fee);
+export function calculatePlatformFeeCents(amountCents: number, _rateBasisPoints: number) {
+  if (amountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
+  return Number((BigInt(amountCents) * BigInt(PIX_PREMIO_PLATFORM_BPS)) / 10_000n);
 }
 
 /**
@@ -77,6 +73,7 @@ async function issueSharedCoupon(
   `;
   const config = configs[0];
   if (!config) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
+  const fixedConfig = { batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, version: PIX_PREMIO_RULE_VERSION };
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
@@ -107,9 +104,9 @@ async function issueSharedCoupon(
       data: {
         storeId: null,
         sequenceNumber: currentBatchSequence,
-        batchSize: config.batchSize,
-        winnersPerBatch: config.winnersPerBatch,
-        ruleVersion: config.version,
+        batchSize: fixedConfig.batchSize,
+        winnersPerBatch: fixedConfig.winnersPerBatch,
+        ruleVersion: fixedConfig.version,
       },
     });
     currentBatchId = firstBatch.id;
@@ -130,7 +127,8 @@ async function issueSharedCoupon(
     where: { id: currentBatchId },
     select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN"
+    || currentBatch.batchSize !== PIX_PREMIO_BATCH_SIZE || currentBatch.winnersPerBatch !== PIX_PREMIO_WINNERS) {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
@@ -187,17 +185,17 @@ async function issueSharedCoupon(
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, platformFeeCents: true },
+      select: { id: true, purchaseAmountCents: true },
     });
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
     const allocation = calculatePrizeAllocationCents(
-      members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
-      currentBatch.winnersPerBatch,
+      members.reduce((sum, member) => sum + BigInt(member.purchaseAmountCents), 0n),
+      PIX_PREMIO_WINNERS,
     );
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
     const winnerIds = winners.map((winner) => winner.id);
     const now = new Date();
-    const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const deadline = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const marked = await tx.coupon.updateMany({
       where: { id: { in: winnerIds }, batchId: currentBatch.id, status: "ACTIVE" },
       data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
@@ -229,9 +227,9 @@ async function issueSharedCoupon(
       data: {
         storeId: null,
         sequenceNumber: nextBatchSequence,
-        batchSize: nextRule.batchSize,
-        winnersPerBatch: nextRule.winnersPerBatch,
-        ruleVersion: nextRule.version,
+        batchSize: PIX_PREMIO_BATCH_SIZE,
+        winnersPerBatch: PIX_PREMIO_WINNERS,
+        ruleVersion: PIX_PREMIO_RULE_VERSION,
       },
     });
     await tx.couponQueueState.update({
@@ -275,9 +273,7 @@ export async function updateGlobalCouponDrawConfig(input: {
   winnersPerBatch: number;
   actorId: string;
 }) {
-  if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000
-    || !Number.isSafeInteger(input.winnersPerBatch) || input.winnersPerBatch < 1
-    || input.winnersPerBatch > input.batchSize) {
+  if (input.batchSize !== PIX_PREMIO_BATCH_SIZE || input.winnersPerBatch !== PIX_PREMIO_WINNERS) {
     throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
   }
 
@@ -447,7 +443,7 @@ export async function issueCoupon(input: {
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
-    || input.purchaseAmountCents < 1
+    || input.purchaseAmountCents !== PIX_PREMIO_PRICE_CENTS
     || input.purchaseAmountCents > MAX_INT) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
@@ -487,11 +483,11 @@ export async function issueCoupon(input: {
         return { coupon: existing, batch, replayed: true };
       }
 
-      if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
+      if (input.purchaseAmountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
 
       const commissionRateBasisPoints = resolveStoreCommissionRate(
         input.purchaseAmountCents,
-        store.commissionRateBasisPoints,
+        PIX_PREMIO_CASHIER_BPS,
       );
       const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
       if (platformFeeCents > 0) {
