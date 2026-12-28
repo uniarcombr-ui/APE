@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { LogoutButton } from "@/components/auth/logout-button";
+import type { CSSProperties } from "react";
 
 type Product = "SUPER SENA" | "PIX PREMIUM";
 type PaymentMethod = "PIX" | "DINHEIRO";
 type Screen = "home" | "product" | "cashier-menu";
 
-const buttonStyle: React.CSSProperties = {
+const buttonStyle: CSSProperties = {
   width: "100%",
   minHeight: 72,
   border: "1px solid #dbe3f0",
@@ -20,14 +20,14 @@ const buttonStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
-const selectedButtonStyle: React.CSSProperties = {
+const selectedButtonStyle: CSSProperties = {
   ...buttonStyle,
   background: "#142d70",
   borderColor: "#142d70",
   color: "#ffffff",
 };
 
-const backButtonStyle: React.CSSProperties = {
+const backButtonStyle: CSSProperties = {
   ...buttonStyle,
   minHeight: 56,
   background: "#eef2f8",
@@ -57,7 +57,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
     setScreen("cashier-menu");
   };
 
-  const shellStyle: React.CSSProperties = {
+  const shellStyle: CSSProperties = {
     minHeight: "100dvh",
     display: "flex",
     flexDirection: "column",
@@ -69,7 +69,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
     color: "#142d70",
   };
 
-  const contentStyle: React.CSSProperties = {
+  const contentStyle: CSSProperties = {
     width: "100%",
     maxWidth: 440,
     display: "flex",
@@ -152,12 +152,6 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
           </>
         )}
       </section>
-
-      {appMode && (
-        <footer style={{ width: "100%", maxWidth: 440, display: "flex", justifyContent: "center", paddingTop: 8 }}>
-          <LogoutButton cashierApp />
-        </footer>
-      )}
     </main>
   );
 }
