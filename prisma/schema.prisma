@@ -47,6 +47,11 @@ enum RoundStatus {
   CANCELLED
 }
 
+enum ProductCode {
+  PIX_PREMIO
+  SUPER_SENA
+}
+
 enum PurchaseStatus {
   PENDING_PAYMENT
   CONFIRMED
@@ -279,6 +284,7 @@ model Purchase {
   cashierId         String?
   customerId        String?
   status            PurchaseStatus @default(PENDING_PAYMENT)
+  productCode       ProductCode    @default(SUPER_SENA)
   paymentMethod     PaymentMethod
   totalCents        Int
   currency          String        @default("BRL")
