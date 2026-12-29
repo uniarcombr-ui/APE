@@ -28,7 +28,7 @@ export async function reconcilePixPaymentFromProvider(
       providerPaymentId: true,
       amountCents: true,
       status: true,
-      purchase: { select: { totalCents: true, status: true } },
+      purchase: { select: { totalCents: true, status: true, productCode: true } },
     },
   });
   if (!payment || payment.provider !== "MERCADO_PAGO" || !payment.providerPaymentId) return "not_pending";
@@ -40,7 +40,7 @@ export async function reconcilePixPaymentFromProvider(
   const methodMismatch = (canonical.paymentMethodId !== null && canonical.paymentMethodId.toLowerCase() !== "pix")
     || (canonical.paymentMethodType !== null && canonical.paymentMethodType.toLowerCase() !== "bank_transfer");
   if (canonical.orderId !== payment.providerPaymentId
-    || canonical.externalReference !== "ape_super_sena_purchase_" + payment.purchaseId
+    || canonical.externalReference !== (payment.purchase.productCode === "PIX_PREMIO" ? "ape_pix_premio_purchase_" : "ape_super_sena_purchase_") + payment.purchaseId
     || canonical.currency !== "BRL"
     || canonical.amountCents !== payment.amountCents
     || payment.amountCents !== payment.purchase.totalCents
