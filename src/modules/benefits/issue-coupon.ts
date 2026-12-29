@@ -379,6 +379,55 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
 }
 
+
+/**
+ * Issues a paid Pix Premio title inside the caller's transaction. The payment
+ * confirmation and the global queue insertion therefore commit or roll back
+ * together. This deliberately does not catch errors or open a nested tx.
+ */
+export async function issueCouponInTransaction(
+  tx: Prisma.TransactionClient,
+  input: { issuedById: string; idempotencyKey: string; purchaseAmountCents: number },
+) {
+  if (!input.issuedById.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200
+    || input.purchaseAmountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_ISSUE_INPUT_INVALID");
+
+  const actor = await tx.user.findUnique({
+    where: { id: input.issuedById },
+    select: { id: true, role: true, status: true, storeId: true },
+  });
+  if (!actor || actor.status !== "ACTIVE" || actor.role !== "CASHIER" || !actor.storeId) {
+    throw new Error("COUPON_ISSUER_FORBIDDEN");
+  }
+  await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${actor.storeId} FOR UPDATE`;
+  const store = await tx.store.findUnique({
+    where: { id: actor.storeId },
+    select: { id: true, status: true, couponDrawMode: true, commissionRateBasisPoints: true,
+      couponLimit: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true },
+  });
+  if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
+
+  const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+  if (existing) {
+    if (existing.storeId !== store.id || existing.issuedById !== actor.id) throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
+    const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
+    return { coupon: existing, batch, replayed: true };
+  }
+
+  const commissionRateBasisPoints = resolveStoreCommissionRate(input.purchaseAmountCents, PIX_PREMIO_CASHIER_BPS);
+  const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
+  if (platformFeeCents > 0) {
+    const reserved = await tx.$queryRaw<Array<{ id: string }>>`
+      UPDATE "Store" SET "outstandingCouponCount" = "outstandingCouponCount" + 1
+      WHERE "id" = ${store.id} AND "status" = 'ACTIVE'
+        AND "outstandingCouponCount" < "couponLimit"
+      RETURNING "id"
+    `;
+    if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
+  }
+  return issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
+}
+
 export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
