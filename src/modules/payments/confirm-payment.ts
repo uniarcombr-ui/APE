@@ -66,7 +66,7 @@ export async function confirmPixPayment(
           } });
           return { outcome: "confirmed", receiptCode } as const;
         }
-        if (paymentRow.purchase.productCode !== "SUPER_SENA") throw new Error("Unsupported purchase product");
+        if (paymentRow.purchase.productCode && paymentRow.purchase.productCode !== "SUPER_SENA") throw new Error("Unsupported purchase product");
 
         const participations = await tx.purchaseParticipation.findMany({
           where: { purchaseId: paymentRow.purchaseId, status: "PENDING" },
