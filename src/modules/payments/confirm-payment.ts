@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateCommissionCents } from "../../domain/cashier-commission";
 import { selectNextValidRounds } from "./select-next-valid-rounds";
+import { issueCouponInTransaction } from "@/modules/benefits/issue-coupon";
 
 export type ConfirmPaymentResult =
   | { outcome: "confirmed"; receiptCode: string }
@@ -21,7 +22,7 @@ export async function confirmPixPayment(
           where: { id: input.paymentId },
           select: {
             id: true, purchaseId: true, status: true, amountCents: true,
-            purchase: { select: { status: true, totalCents: true, receiptCode: true, cashierId: true,
+            purchase: { select: { status: true, productCode: true, totalCents: true, receiptCode: true, cashierId: true,
               numericIntent: { select: { roundCount: true, numbers: true, allocation: true, ruleVersion: true, ruleSnapshot: true } },
             } },
           },
@@ -36,6 +37,36 @@ export async function confirmPixPayment(
           await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${paymentRow.purchase.cashierId} AND "role" = 'CASHIER' FOR UPDATE`;
         }
         if (paymentRow.amountCents !== paymentRow.purchase.totalCents) throw new Error("Persisted payment and purchase totals do not match");
+
+        if (paymentRow.purchase.productCode === "PIX_PREMIO") {
+          if (paymentRow.amountCents !== 500 || !paymentRow.purchase.cashierId) {
+            throw new Error("Pix Premio payment does not match an eligible cashier purchase");
+          }
+          const issued = await issueCouponInTransaction(tx, {
+            issuedById: paymentRow.purchase.cashierId,
+            idempotencyKey: "pix-premio-payment-" + paymentRow.purchaseId,
+            purchaseAmountCents: paymentRow.amountCents,
+          });
+          const receiptCode = issued.coupon.publicCode;
+          await tx.payment.update({
+            where: { id: paymentRow.id },
+            data: { status: "CONFIRMED", providerStatus: input.providerStatus,
+              providerStatusDetail: input.providerStatusDetail, confirmedAt: new Date() },
+          });
+          await tx.purchase.update({
+            where: { id: paymentRow.purchaseId },
+            data: { status: "CONFIRMED", confirmedAt: new Date(), receiptCode },
+          });
+          await tx.auditEvent.create({ data: {
+            action: "PIX_PREMIO_PAYMENT_CONFIRMED", entityType: "Purchase", entityId: paymentRow.purchaseId,
+            metadata: { paymentId: paymentRow.id, couponId: issued.coupon.id,
+              publicCode: issued.coupon.publicCode, batchId: issued.batch?.id ?? null,
+              batchSequence: issued.batch?.sequenceNumber ?? null, replayedCoupon: issued.replayed,
+              providerStatus: input.providerStatus },
+          } });
+          return { outcome: "confirmed", receiptCode } as const;
+        }
+        if (paymentRow.purchase.productCode !== "SUPER_SENA") throw new Error("Unsupported purchase product");
 
         const participations = await tx.purchaseParticipation.findMany({
           where: { purchaseId: paymentRow.purchaseId, status: "PENDING" },
