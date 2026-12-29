@@ -106,6 +106,48 @@ describe("POST /api/payments/mercadopago/webhook", () => {
     mocks.confirmPixPayment.mockResolvedValue({ outcome: "confirmed" });
   });
 
+  it("accepts only the Pix Prêmio external reference for a Pix Prêmio purchase", async () => {
+    mocks.findPayment.mockResolvedValue({
+      id: "payment-123",
+      purchaseId: "purchase-123",
+      amountCents: 500,
+      purchase: { totalCents: 500, productCode: "PIX_PREMIO" },
+    });
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: dataId,
+      status: "processed",
+      statusDetail: "accredited",
+      externalReference: "ape_pix_premio_purchase_purchase-123",
+      currency: "BRL",
+      amountCents: 500,
+      paymentAmountCents: 500,
+      paymentMethodId: "pix",
+      paymentMethodType: "bank_transfer",
+      paymentStatus: "processed",
+    });
+
+    const accepted = await POST(request());
+    expect(accepted.status).toBe(200);
+    expect(mocks.confirmPixPayment).toHaveBeenCalledTimes(1);
+
+    mocks.confirmPixPayment.mockClear();
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: dataId,
+      status: "processed",
+      statusDetail: "accredited",
+      externalReference: "ape_super_sena_purchase_purchase-123",
+      currency: "BRL",
+      amountCents: 500,
+      paymentAmountCents: 500,
+      paymentMethodId: "pix",
+      paymentMethodType: "bank_transfer",
+      paymentStatus: "processed",
+    });
+    const rejected = await POST(request());
+    expect(rejected.status).toBe(422);
+    expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid signature before querying provider or database", async () => {
     const response = await POST(request(`ts=${timestamp},v1=${"0".repeat(64)}`));
     expect(response.status).toBe(401);
