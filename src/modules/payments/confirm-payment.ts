@@ -21,8 +21,8 @@ export async function confirmPixPayment(
         const paymentRow = await tx.payment.findUnique({
           where: { id: input.paymentId },
           select: {
-            id: true, purchaseId: true, status: true, amountCents: true,
-            purchase: { select: { status: true, productCode: true, totalCents: true, receiptCode: true, cashierId: true,
+            id: true, purchaseId: true, status: true, amountCents: true, provider: true,
+            purchase: { select: { status: true, productCode: true, paymentMethod: true, totalCents: true, receiptCode: true, cashierId: true,
               numericIntent: { select: { roundCount: true, numbers: true, allocation: true, ruleVersion: true, ruleSnapshot: true } },
             } },
           },
@@ -39,7 +39,8 @@ export async function confirmPixPayment(
         if (paymentRow.amountCents !== paymentRow.purchase.totalCents) throw new Error("Persisted payment and purchase totals do not match");
 
         if (paymentRow.purchase.productCode === "PIX_PREMIO") {
-          if (paymentRow.amountCents !== 500 || !paymentRow.purchase.cashierId) {
+          if (paymentRow.provider !== "MERCADO_PAGO" || paymentRow.purchase.paymentMethod !== "PIX"
+            || paymentRow.amountCents !== 500 || !paymentRow.purchase.cashierId) {
             throw new Error("Pix Premio payment does not match an eligible cashier purchase");
           }
           const issued = await issueCouponInTransaction(tx, {
