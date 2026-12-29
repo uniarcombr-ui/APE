@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
         include: { payment: true },
       });
       if (existing) {
-        if (existing.cashierId !== user.id || existing.paymentMethod !== "PIX" || existing.totalCents !== 500) {
+        if (existing.productCode !== "PIX_PREMIO" || existing.cashierId !== user.id || existing.paymentMethod !== "PIX" || existing.totalCents !== 500) {
           throw new Error("PIX_PREMIO_PURCHASE_IDEMPOTENCY_CONFLICT");
         }
         if (!existing.payment || existing.payment.provider !== "MERCADO_PAGO" || existing.payment.amountCents !== 500) {
