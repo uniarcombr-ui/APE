@@ -230,6 +230,53 @@ suite("PostgreSQL global coupon draw queue", () => {
       await authPrisma.purchase.deleteMany({ where: { id: pixPurchase.id } });
     }
 
+    // Force a real database-side issuance failure after payment approval.
+    // The cashier's store is blocked after checkout; the failed transaction
+    // must leave both payment and purchase pending and create no coupon.
+    const rollbackSuffix = randomUUID();
+    const rollbackPurchase = await authPrisma.purchase.create({
+      data: {
+        productCode: "PIX_PREMIO",
+        status: "PENDING_PAYMENT",
+        paymentMethod: "PIX",
+        totalCents: 500,
+        cashierId: first.cashierId,
+        idempotencyKey: `it-pix-premio-rollback-purchase-${rollbackSuffix}`,
+      },
+    });
+    const rollbackPayment = await authPrisma.payment.create({
+      data: {
+        purchaseId: rollbackPurchase.id,
+        provider: "MERCADO_PAGO",
+        providerPaymentId: `it-pix-premio-rollback-provider-${rollbackSuffix}`,
+        idempotencyKey: `it-pix-premio-rollback-payment-${rollbackSuffix}`,
+        amountCents: 500,
+        status: "PENDING",
+      },
+    });
+    const couponsBeforeFailure = await authPrisma.coupon.count({ where: { storeId: first.store.id } });
+    try {
+      await authPrisma.store.update({ where: { id: first.store.id }, data: { status: "BLOCKED" } });
+      await expect(confirmPixPayment(authPrisma, {
+        paymentId: rollbackPayment.id,
+        providerStatus: "approved",
+        providerStatusDetail: "accredited",
+      })).rejects.toThrow();
+      const [stillPendingPayment, stillPendingPurchase, couponsAfterFailure] = await Promise.all([
+        authPrisma.payment.findUniqueOrThrow({ where: { id: rollbackPayment.id }, select: { status: true } }),
+        authPrisma.purchase.findUniqueOrThrow({ where: { id: rollbackPurchase.id }, select: { status: true, receiptCode: true } }),
+        authPrisma.coupon.count({ where: { storeId: first.store.id } }),
+      ]);
+      expect(stillPendingPayment.status).toBe("PENDING");
+      expect(stillPendingPurchase.status).toBe("PENDING_PAYMENT");
+      expect(stillPendingPurchase.receiptCode).toBeNull();
+      expect(couponsAfterFailure).toBe(couponsBeforeFailure);
+    } finally {
+      await authPrisma.store.update({ where: { id: first.store.id }, data: { status: "ACTIVE" } });
+      await authPrisma.payment.deleteMany({ where: { id: rollbackPayment.id } });
+      await authPrisma.purchase.deleteMany({ where: { id: rollbackPurchase.id } });
+    }
+
     const results = [];
     // Exercise concurrent issuance from different stores while preserving the
     // one-global-queue invariant. Each wave is small enough to keep the test
