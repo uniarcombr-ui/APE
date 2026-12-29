@@ -20,9 +20,11 @@ function setup(overrides: { payment?: Record<string, unknown>; issued?: unknown 
         purchaseId: "purchase-pix-premio",
         status: "PENDING",
         amountCents: 500,
+        provider: "MERCADO_PAGO",
         purchase: {
           status: "PENDING_PAYMENT",
           productCode: "PIX_PREMIO",
+          paymentMethod: "PIX",
           totalCents: 500,
           receiptCode: null,
           cashierId: "cashier-1",
@@ -91,6 +93,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
         purchaseId: "purchase-pix-premio",
         status: "CONFIRMED",
         amountCents: 500,
+        provider: "MERCADO_PAGO",
         purchase: {
           status: "CONFIRMED",
           productCode: "PIX_PREMIO",
@@ -136,6 +139,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
         purchaseId: "purchase-pix-premio",
         status: "PENDING",
         amountCents: 600,
+        provider: "MERCADO_PAGO",
         purchase: {
           status: "PENDING_PAYMENT",
           productCode: "PIX_PREMIO",
