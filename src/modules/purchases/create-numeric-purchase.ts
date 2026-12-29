@@ -41,7 +41,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           include: { participations: { include: { numericLines: true } }, payment: true, numericIntent: true },
         });
         if (existing) {
-          const sameOwner = existing.paymentMethod === paymentMethod && existing.playerId === (input.playerId ?? null) &&
+          const sameOwner = existing.productCode === "SUPER_SENA" && existing.paymentMethod === paymentMethod && existing.playerId === (input.playerId ?? null) &&
             existing.cashierId === (input.cashierId ?? null) && existing.customerId === (input.customerId ?? null);
           const intent = existing.numericIntent;
           const savedAllocation = intent?.allocation && typeof intent.allocation === "object" && !Array.isArray(intent.allocation)
