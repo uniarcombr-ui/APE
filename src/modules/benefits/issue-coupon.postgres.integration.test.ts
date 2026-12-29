@@ -6,6 +6,7 @@ import {
   reconcileGlobalCouponQueueCounter,
   updateGlobalCouponDrawConfig,
 } from "./issue-coupon";
+import { confirmPixPayment } from "@/modules/payments/confirm-payment";
 
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
@@ -160,6 +161,74 @@ suite("PostgreSQL global coupon draw queue", () => {
     await updateGlobalCouponDrawConfig({
       actorId: first.adminId, batchSize: 200, winnersPerBatch: 1,
     });
+
+    // Exercise the real Mercado Pago confirmation path against PostgreSQL.
+    // Remove the isolated coupon and queue rows afterwards so the existing
+    // 200-title global-queue assertions start from an empty queue.
+    const pixSuffix = randomUUID();
+    const pixPurchase = await authPrisma.purchase.create({
+      data: {
+        productCode: "PIX_PREMIO",
+        status: "PENDING_PAYMENT",
+        paymentMethod: "PIX",
+        totalCents: 500,
+        cashierId: first.cashierId,
+        idempotencyKey: `it-pix-premio-purchase-${pixSuffix}`,
+      },
+    });
+    const pixPayment = await authPrisma.payment.create({
+      data: {
+        purchaseId: pixPurchase.id,
+        provider: "MERCADO_PAGO",
+        providerPaymentId: `it-pix-premio-provider-${pixSuffix}`,
+        idempotencyKey: `it-pix-premio-payment-${pixSuffix}`,
+        amountCents: 500,
+        status: "PENDING",
+      },
+    });
+
+    try {
+      const confirmations = await Promise.all([
+        confirmPixPayment(authPrisma, {
+          paymentId: pixPayment.id, providerStatus: "approved", providerStatusDetail: "accredited",
+        }),
+        confirmPixPayment(authPrisma, {
+          paymentId: pixPayment.id, providerStatus: "approved", providerStatusDetail: "accredited",
+        }),
+      ]);
+      expect(confirmations.map((result) => result.outcome).sort())
+        .toEqual(["already_confirmed", "confirmed"]);
+      const confirmedPurchase = await authPrisma.purchase.findUniqueOrThrow({
+        where: { id: pixPurchase.id }, select: { status: true, receiptCode: true },
+      });
+      const confirmedPayment = await authPrisma.payment.findUniqueOrThrow({
+        where: { id: pixPayment.id }, select: { status: true },
+      });
+      expect(confirmedPayment.status).toBe("CONFIRMED");
+      expect(confirmedPurchase.status).toBe("CONFIRMED");
+      expect(confirmedPurchase.receiptCode).toBeTruthy();
+      const issuedCoupon = await authPrisma.coupon.findUniqueOrThrow({
+        where: { publicCode: confirmedPurchase.receiptCode! },
+        select: { id: true, batchId: true },
+      });
+      expect(await authPrisma.coupon.count({ where: { batchId: issuedCoupon.batchId } })).toBe(1);
+      expect(await authPrisma.auditEvent.count({
+        where: {
+          action: "PIX_PREMIO_PAYMENT_CONFIRMED",
+          entityType: "Purchase",
+          entityId: pixPurchase.id,
+        },
+      })).toBe(1);
+      expect(await authPrisma.cashierCommission.count({ where: { purchaseId: pixPurchase.id } })).toBe(0);
+
+      await authPrisma.auditEvent.deleteMany({ where: { entityId: pixPurchase.id } });
+      await authPrisma.coupon.delete({ where: { id: issuedCoupon.id } });
+      await authPrisma.couponQueueState.deleteMany({ where: { id: "global" } });
+      await authPrisma.couponBatch.delete({ where: { id: issuedCoupon.batchId } });
+    } finally {
+      await authPrisma.payment.deleteMany({ where: { id: pixPayment.id } });
+      await authPrisma.purchase.deleteMany({ where: { id: pixPurchase.id } });
+    }
 
     const results = [];
     // Exercise concurrent issuance from different stores while preserving the
