@@ -1,0 +1,2 @@
+CREATE TYPE "ProductCode" AS ENUM ('PIX_PREMIO', 'SUPER_SENA');
+ALTER TABLE "Purchase" ADD COLUMN "productCode" "ProductCode" NOT NULL DEFAULT 'SUPER_SENA';
