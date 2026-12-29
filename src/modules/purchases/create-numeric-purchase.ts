@@ -124,7 +124,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
         const created = await tx.purchase.create({
           data: {
             playerId: input.playerId ?? null, cashierId: input.cashierId ?? null, customerId: input.customerId ?? null,
-            status: allocatedNow ? "CONFIRMED" : "PENDING_PAYMENT", paymentMethod, totalCents, currency: "BRL",
+            status: allocatedNow ? "CONFIRMED" : "PENDING_PAYMENT", productCode: "SUPER_SENA", paymentMethod, totalCents, currency: "BRL",
             receiptCode, confirmedAt: allocatedNow ? decisionTime : null, idempotencyKey: input.idempotencyKey,
             ...(allocatedNow ? {
               participations: { create: selectedRounds.map((round) => ({
