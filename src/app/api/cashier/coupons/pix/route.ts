@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
         data: {
           cashierId: user.id,
           status: "PENDING_PAYMENT",
+          productCode: "PIX_PREMIO",
           paymentMethod: "PIX",
           totalCents: 500,
           currency: "BRL",
