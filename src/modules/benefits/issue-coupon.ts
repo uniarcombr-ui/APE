@@ -43,7 +43,7 @@ export function resolveStoreCommissionRate(amountCents: number, _rateBasisPoints
 }
 
 export function calculatePlatformFeeCents(amountCents: number, _rateBasisPoints: number) {
-  if (amountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
+  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
   return Number((BigInt(amountCents) * BigInt(PIX_PREMIO_PLATFORM_BPS)) / 10_000n);
 }
 
