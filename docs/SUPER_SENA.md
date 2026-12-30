@@ -210,7 +210,7 @@ O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro rec
 - A quitação integral da cobrança do Super Sena libera somente os créditos deste produto que estavam bloqueados por essa cobrança. A quitação de um produto não libera créditos bloqueados de outro produto, nem uma pendência em um produto bloqueia créditos já liberados dos demais.
 - O cambista solicita **um único saque** pela carteira consolidada, usando o total disponível acumulado de todos os produtos. Não exigir saques separados por produto. O saque deve respeitar apenas o saldo total disponível, sem incluir valores ainda bloqueados.
 - Não lançar vendas `CASH` como débitos na carteira, não acumular obrigação como saldo negativo e não compensar comissão contra o valor bruto devido.
-- Preservar o histórico de vendas, fechamentos, cobranças, quitações, baixas manuais, créditos de comissão, liberações e saques.
+- Manter auditável o histórico de operações criado pela própria APE após a implantação. Não importar histórico de sistemas ou bancos de dados anteriores.
 
 ### 9.6 Integridade e não duplicidade
 
@@ -226,7 +226,7 @@ O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro rec
 - A apuração considera somente títulos confirmados e usa os snapshots de regras registrados na venda.
 - Cada título pode receber somente a premiação da categoria de maior precisão acertada, sem acumulação.
 - Créditos e baixas de prêmios devem ser transacionais e idempotentes.
-- Todo prêmio, inclusive de título vendido por cambista, é solicitado pelo ganhador mediante leitura do QR Code do título e informação de sua chave Pix. Não existe pagamento de prêmio em espécie pelo cambista.
+- Todo prêmio do Super Sena é sacável exclusivamente dentro da plataforma, mediante leitura do QR Code do Título de Capitalização, informação da chave Pix e transferência validada pelo servidor. Nenhum prêmio é entregue em espécie, em mercadoria ou por fora da plataforma.
 - Para prêmios acima de **R$ 1.000,00**, aplicar taxa total de **10%**, composta por 5% de taxa de transação bancária e 5% de taxa administrativa. Não aplicar desconto geral aos prêmios de até R$ 1.000,00.
 - A solicitação, validação, cálculo da taxa e liberação do pagamento devem ser auditáveis e idempotentes; informar o valor líquido ao ganhador antes da confirmação.
 - O título e a consulta pública devem refletir o estado oficial do título e do prêmio, sem expor dados pessoais desnecessários.
