@@ -42,15 +42,15 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 - Cada grupo contém a quantidade de títulos confirmados registrada no snapshot `batchSize` do próprio grupo. O default inicial/histórico é **200 títulos**, mas o Administrador Geral pode configurar o tamanho global para os próximos grupos.
 - O preço do título é o valor global vigente no momento da compra. A arrecadação-alvo depende do preço e do tamanho gravados no grupo; não há meta fixa de R$ 1.000,00.
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
-- Cada um dos 200 títulos do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
+- Cada título do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
 - Ao completar a quantidade `batchSize` gravada no grupo, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando um dos números válidos daquele grupo. O resultado gera **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
-- **O fechamento e o sorteio do grupo são independentes do fechamento financeiro do caixa dos cambistas.** O grupo é sorteado assim que atingir 200 títulos confirmados, sem aguardar o horário diário das 18h, a quitação de cobranças ou a liberação financeira de qualquer cambista. O fechamento de caixa não fecha, adia, antecipa, cancela nem altera grupo ou sorteio.
+- **O fechamento e o sorteio do grupo são independentes do fechamento financeiro do caixa dos cambistas.** O grupo é sorteado assim que atingir a quantidade de títulos registrada em seu snapshot `batchSize`, sem aguardar o horário diário das 18h, a quitação de cobranças ou a liberação financeira de qualquer cambista. O fechamento de caixa não fecha, adia, antecipa, cancela nem altera grupo ou sorteio.
 - A seleção deve ser executada no servidor, sem escolha manual de número ou intervenção do operador, com registro auditável do grupo, conjunto elegível, método/versão do mecanismo aleatório, instante da execução, número sorteado e resultado.
 - O único ganhador recebe integralmente o fundo de premiação do grupo completo: R$ 500,00 brutos, correspondente aos 50% destinados ao prêmio.
 - Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
 - A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
 - Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
-- A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder 200 títulos ou perder/duplicar títulos.
+- A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder o `batchSize` gravado no grupo ou perder/duplicar títulos.
 - O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
 - O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores permanece fixa em um.
 - Os 200 números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos da máscara deverá ser definida na implementação sem permitir perda dos zeros à esquerda.
@@ -117,7 +117,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 ### 6.2 Momento e geração da cobrança
 
 - O fechamento automático do acerto do cambista ocorre a cada 24 horas, às **18h**, no horário de Brasília (`America/Sao_Paulo`, atualmente UTC−03:00), seguindo o mesmo mecanismo de fechamento, cobrança, bloqueio, quitação e desbloqueio do Super Sena.
-- O fechamento é processado a cada 24 horas, às **18h**, separadamente por cambista/login. Cada cambista possui seu próprio ciclo de 24 horas; não agrupar cambistas nem fechar por grupo de títulos. O grupo global do Pix Prêmio continua sendo fechado ao completar 200 títulos, independentemente do horário do acerto financeiro.
+- O fechamento é processado a cada 24 horas, às **18h**, separadamente por cambista/login. Cada cambista possui seu próprio ciclo de 24 horas; não agrupar cambistas nem fechar por grupo de títulos. O grupo global do Pix Prêmio continua sendo fechado ao completar o `batchSize` gravado no grupo, independentemente do horário do acerto financeiro.
 - Gerar uma cobrança Pix individual para cada cambista, correspondente ao valor bruto integral das vendas em dinheiro do período.
 - A cobrança deve conter valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
 - A execução deve ser resiliente a indisponibilidade, reinicialização e reprocessamento; não pode perder fechamentos nem criar cobranças duplicadas.
