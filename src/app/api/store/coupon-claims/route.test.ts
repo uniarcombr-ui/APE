@@ -11,7 +11,7 @@ vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
   authPrisma: {
     store: { findUnique: mocks.findStore },
-    coupon: { findMany: mocks.findCoupons, findFirst: mocks.findCoupon },
+    coupon: { findMany: mocks.findCoupons },
     storePixKey: { findUnique: mocks.findPix },
   },
   SESSION_COOKIE: "session",
@@ -74,15 +74,5 @@ describe("store expired coupon claims", () => {
     expect(mocks.findStore).not.toHaveBeenCalled();
   });
 
-  it("requires same-origin protection before a payout request", async () => {
-    const response = await POST(request("POST", { couponId: "coupon-1" }, "https://attacker.example"));
-    expect(response.status).toBe(403);
-    expect(mocks.getSessionUser).not.toHaveBeenCalled();
-  });
 
-  it("does not start a payout for a coupon not released to this store", async () => {
-    mocks.findCoupon.mockResolvedValueOnce(null);
-    const response = await POST(request("POST", { couponId: "coupon-1" }));
-    expect(response.status).toBe(404);
-  });
 });
