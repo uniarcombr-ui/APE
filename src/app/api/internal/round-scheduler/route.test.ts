@@ -36,7 +36,7 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     expect(mocks.queryRaw).not.toHaveBeenCalled();
   });
 
-  it("does nothing when no consumer redemptions have reached 30 days", async () => {
+  it("does nothing when no consumer redemptions have reached the seven-day deadline", async () => {
     const response = await POST(request("Bearer test-secret-long-enough") as never);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -48,7 +48,7 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("moves expired winning coupons to the originating store and records the audit event", async () => {
+  it("expires unclaimed winning coupons to the platform and records the audit event", async () => {
     const deadline = new Date("2026-10-01T12:00:00.000Z");
     mocks.queryRaw
       .mockResolvedValueOnce([{ id: "coupon-expired-1" }])
@@ -63,7 +63,7 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
         action: "COUPON_CUSTOMER_REDEMPTION_EXPIRED",
         entityType: "Coupon",
         entityId: "coupon-expired-1",
-        metadata: expect.objectContaining({ storeId: "store-1", storeOfOriginRetainsClaimRight: true }),
+        metadata: expect.objectContaining({ storeId: "store-1", expiredPrizeRetainedByPlatform: true, storeOfOriginRetainsClaimRight: false }),
       }),
     }));
   });
