@@ -4,7 +4,6 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 
 const MAX_INT = 2_147_483_647;
-const PIX_PREMIO_PRICE_CENTS = 500;
 const PIX_PREMIO_BATCH_SIZE = 200;
 const PIX_PREMIO_WINNERS = 1;
 const PIX_PREMIO_PLATFORM_BPS = 3000;
@@ -40,7 +39,7 @@ export function calculatePrizeAllocationCents(totalSalesCents: bigint, winnersCo
 }
 
 export function resolveStoreCommissionRate(amountCents: number, _rateBasisPoints: number) {
-  if (amountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
+  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
   return PIX_PREMIO_CASHIER_BPS;
 }
 
@@ -378,7 +377,7 @@ export async function issueCouponInTransaction(
   input: { issuedById: string; idempotencyKey: string; purchaseAmountCents: number },
 ) {
   if (!input.issuedById.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200
-    || input.purchaseAmountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_ISSUE_INPUT_INVALID");
+    ) throw new Error("COUPON_ISSUE_INPUT_INVALID");
 
   const actor = await tx.user.findUnique({
     where: { id: input.issuedById },
@@ -425,7 +424,7 @@ export async function issueCoupon(input: {
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
-    || input.purchaseAmountCents !== PIX_PREMIO_PRICE_CENTS
+    || input.purchaseAmountCents < 100
     || input.purchaseAmountCents > MAX_INT) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
