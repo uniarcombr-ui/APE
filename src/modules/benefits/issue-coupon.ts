@@ -121,7 +121,7 @@ async function issueSharedCoupon(
     });
   }
 
-  let currentBatch = await tx.couponBatch.findUnique({
+  const currentBatch = await tx.couponBatch.findUnique({
     where: { id: currentBatchId },
     select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
