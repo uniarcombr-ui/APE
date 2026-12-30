@@ -126,20 +126,16 @@ export function AdminPaymentRequests() {
             <button type="button" className="secondary-button" disabled={!item.pixKey} onClick={() => void copyPix(item)}>
               {copied === item.id ? "Copiado" : "Copiar chave Pix"}
             </button>
-            {item.source === "CARTEIRA" && (
-              <button type="button" disabled={busy !== null} onClick={() => void confirmPayment(item)}>
-                {busy === item.id ? "Salvando…" : "Confirmar pagamento"}
-              </button>
-            )}
+            <button type="button" disabled={busy !== null || (item.source === "RECIBO" && !item.calculationConsistent)} onClick={() => void confirmPayment(item)}>
+              {busy === item.id ? "Salvando…" : "Confirmar pagamento"}
+            </button>
             {item.source === "CARTEIRA" && ["PENDING", "FAILED"].includes(item.status) && (
               <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void rejectWithdrawal(item)}>
                 Rejeitar e liberar saldo
               </button>
             )}
           </div>
-          {item.source === "RECIBO" && (
-            <p role="status">Pagamento de prêmio aguardando integração de transferência Pix pela plataforma. A confirmação de transferência externa está desativada.</p>
-          )}
+          {item.source === "RECIBO" && !item.calculationConsistent && <p role="alert">Conferência do cálculo necessária. Pagamento bloqueado.</p>}
           <small>Solicitado em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(item.createdAt))}</small>
         </article>)}
       </div>}
