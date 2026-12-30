@@ -5,6 +5,7 @@ import { classifyPixOrderStatus, getVerifiedPixOrder, verifyMercadoPagoWebhookSi
 import { confirmPixPayment } from "@/modules/payments/confirm-payment";
 import { recordUnexpectedExternalRefund } from "@/modules/payments/record-unexpected-refund";
 import { cancelPendingPixPurchase } from "@/modules/payments/cancel-pending-pix-purchase";
+import { recordLateApprovedPayment } from "@/modules/payments/record-late-approved-payment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -161,8 +162,22 @@ export async function POST(request: NextRequest) {
         providerStatusDetail: order.statusDetail,
       });
       if (confirmation.outcome === "late_or_unavailable") {
-        // Acknowledge the provider event but leave purchase/receipt pending for
-        // an explicit refund/reconciliation decision; never confirm retroactively.
+        // No valid round was available at the cutoff decision time. Keep the
+        // purchase unissued and explicitly route the provider-confirmed money
+        // to reconciliation instead of treating the event as an ordinary success.
+        await markEventProcessed();
+        return response({ received: true, reconciliationRequired: true }, 200);
+      }
+      if (confirmation.outcome === "not_pending") {
+        // The provider has received the Pix, but the internal purchase already
+        // reached a terminal state. Never issue a title here; record an incident
+        // for an administrator to reconcile the money.
+        await recordLateApprovedPayment(authPrisma, {
+          purchaseId: payment.purchaseId,
+          paymentId: payment.id,
+          providerStatus,
+          providerStatusDetail: order.statusDetail,
+        });
         await markEventProcessed();
         return response({ received: true, reconciliationRequired: true }, 200);
       }
