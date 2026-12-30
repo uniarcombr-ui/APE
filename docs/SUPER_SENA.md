@@ -48,17 +48,17 @@ O Super Sena possui exatamente cinco categorias premiadas:
 
 - O valor inicial padrão da jogada é **R$ 5,00**, configurável pelo Administrador Geral para novas compras.
 - O preço é definido no servidor pela configuração global do Administrador Geral; jogador e cambista não podem informar ou substituir o valor.
-- O valor configurado corresponde a uma única aposta, dividida contabilmente em cinco partes iguais, uma para cada categoria premiada. A divisão é calculada em centavos inteiros a partir do valor efetivamente gravado na compra; eventual resíduo de centavos deve ser tratado de forma determinística e documentado no snapshot.
-- Cada categoria recebe uma parcela igual do valor da aposta, conforme o rateio em centavos gravado no snapshot da compra.
-- Não existe sobra de centavos, parcela destinada à Unidade ou distribuição variável.
+- O valor configurado corresponde a uma única aposta, dividida contabilmente em cinco parcelas, uma para cada categoria premiada. A divisão é calculada em centavos inteiros a partir do valor efetivamente gravado na compra.
+- O cálculo usa `floor(totalCents / 5)` como parcela-base; os centavos restantes (`totalCents % 5`) são atribuídos integralmente à categoria Dezena. Essa é a regra determinística implementada em `src/domain/allocate-number-stake.ts`.
+- A soma das cinco parcelas é sempre igual ao valor integral da aposta. Não há parcela destinada à Unidade.
 
 | Categoria | Valor destinado |
 |---|---:|
-| Dezena | 20% do valor configurado (parcela calculada em centavos) |
-| Centena | 20% do valor configurado (parcela calculada em centavos) |
-| Milhar | 20% do valor configurado (parcela calculada em centavos) |
-| Quina | 20% do valor configurado (parcela calculada em centavos) |
-| Sena | 20% do valor configurado (parcela calculada em centavos) |
+| Dezena | Parcela-base + todos os centavos restantes da divisão |
+| Centena | Parcela-base (`floor(totalCents / 5)`) |
+| Milhar | Parcela-base (`floor(totalCents / 5)`) |
+| Quina | Parcela-base (`floor(totalCents / 5)`) |
+| Sena | Parcela-base (`floor(totalCents / 5)`) |
 | **Total** | **100% do valor configurado** |
 
 ### 4.2 Multiplicadores e valor de referência do prêmio
