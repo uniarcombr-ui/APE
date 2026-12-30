@@ -147,17 +147,22 @@ suite("PostgreSQL global coupon draw queue", () => {
     await authPrisma.$disconnect();
   });
 
-  it("enforces the fixed 200-title, one-winner global queue across stores", async () => {
+  it("enforces the configurable one-winner global queue across stores", async () => {
     const first = await createStore("shared-a");
     const second = await createStore("shared-b");
 
     await expect(updateGlobalCouponDrawConfig({
-      actorId: first.adminId, batchSize: 199, winnersPerBatch: 1,
+      actorId: first.adminId, batchSize: 0, winnersPerBatch: 1,
     })).rejects.toThrow("COUPON_SHARED_DRAW_CONFIG_INVALID");
     await expect(updateGlobalCouponDrawConfig({
       actorId: first.adminId, batchSize: 200, winnersPerBatch: 2,
     })).rejects.toThrow("COUPON_SHARED_DRAW_CONFIG_INVALID");
 
+    // A valid size change is accepted for future groups; the test then sets
+    // the intended 200-title baseline before exercising the full draw.
+    await updateGlobalCouponDrawConfig({
+      actorId: first.adminId, batchSize: 199, winnersPerBatch: 1,
+    });
     await updateGlobalCouponDrawConfig({
       actorId: first.adminId, batchSize: 200, winnersPerBatch: 1,
     });
