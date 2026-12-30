@@ -15,7 +15,7 @@ describe("createNumericPurchase", () => {
       setting: { findUnique: vi.fn(async ({ where }: { where: { key: string } }) => where.key === "numeric_prize_multipliers" ? { value: JSON.stringify(configured) } : null) },
       $queryRaw: vi.fn(),
     };
-    const prisma = { $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
+    const prisma = { setting: { findUnique: vi.fn().mockResolvedValue(null) }, $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
 
     await createNumericPurchase(prisma as never, {
       idempotencyKey: "pending-custom-rules-0001", playerId: "player-1", paymentMethod: "PIX",
