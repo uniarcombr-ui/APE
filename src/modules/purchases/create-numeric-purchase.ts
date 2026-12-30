@@ -21,7 +21,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
   const roundCount = 1;
   const pricingSetting = await prisma.setting.findUnique({ where: { key: "product_pricing" } });
   let pricing = DEFAULT_PRODUCT_PRICING;
-  if (pricingSetting) { let raw: unknown; try { raw = JSON.parse(pricingSetting.value); } catch { throw new PurchaseServiceError("A configuração de preços está inválida.", "INVALID_PURCHASE"); } const parsed = parseProductPricing(raw); if (!parsed) throw new PurchaseServiceError("A configuração de preços está inválida.", "INVALID_PRODUCT_PRICING"); pricing = parsed; }
+  if (pricingSetting) { let raw: unknown; try { raw = JSON.parse(pricingSetting.value); } catch { throw new PurchaseServiceError("A configuração de preços está inválida.", "INVALID_PURCHASE"); } const parsed = parseProductPricing(raw); if (!parsed) throw new PurchaseServiceError("A configuração de preços está inválida.", "INVALID_PURCHASE"); pricing = parsed; }
   const stakeCents = pricing.superSenaPlayCents;
   const numbers = [String(randomInt(0, 1_000_000)).padStart(6, "0")];
   const paymentMethod = input.paymentMethod === "CASH" ? PaymentMethod.CASH : PaymentMethod.PIX;
