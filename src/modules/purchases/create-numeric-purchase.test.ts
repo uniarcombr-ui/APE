@@ -56,7 +56,7 @@ describe("createNumericPurchase", () => {
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ decisionTime: new Date("2026-11-03T18:00:00.000Z") }]),
     };
-    const prisma = { $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
+    const prisma = { setting: { findUnique: vi.fn().mockResolvedValue(null) }, $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
 
     await createNumericPurchase(prisma as never, {
       idempotencyKey: "cash-allocation-key-0001", cashierId: "cashier-1", paymentMethod: "CASH",
@@ -87,7 +87,7 @@ describe("createNumericPurchase", () => {
       cashierRemittanceCharge: { findFirst: chargeLookup },
       $queryRaw: vi.fn().mockResolvedValue([]),
     };
-    const prisma = { $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
+    const prisma = { setting: { findUnique: vi.fn().mockResolvedValue(null) }, $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
 
     await expect(createNumericPurchase(prisma as never, {
       idempotencyKey: "blocked-cashier-pix-0001", cashierId: "cashier-1", paymentMethod: "PIX",
