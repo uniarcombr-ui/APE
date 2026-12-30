@@ -4,7 +4,6 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 
 const MAX_INT = 2_147_483_647;
-const PIX_PREMIO_BATCH_SIZE = 200;
 const PIX_PREMIO_WINNERS = 1;
 const PIX_PREMIO_PLATFORM_BPS = 3000;
 const PIX_PREMIO_CASHIER_BPS = 2000;
@@ -463,8 +462,6 @@ export async function issueCoupon(input: {
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
         return { coupon: existing, batch, replayed: true };
       }
-
-      if (input.purchaseAmountCents !== PIX_PREMIO_PRICE_CENTS) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
 
       const commissionRateBasisPoints = resolveStoreCommissionRate(
         input.purchaseAmountCents,
