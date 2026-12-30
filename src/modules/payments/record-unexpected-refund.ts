@@ -17,6 +17,9 @@ export async function recordUnexpectedExternalRefund(
   input: RefundAuditInput,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    // Webhook and status fallback can observe the same refund concurrently.
+    // Serialize both paths on the purchase/payment pair before checking audit history.
+    await tx.$queryRaw`SELECT p."id" FROM "Purchase" p JOIN "Payment" pay ON pay."purchaseId" = p."id" WHERE pay."id" = ${input.paymentId} AND p."id" = ${input.purchaseId} FOR UPDATE OF p, pay`;
     const prior = await tx.auditEvent.findFirst({
       where: {
         action: "UNEXPECTED_EXTERNAL_REFUND_REPORTED",
