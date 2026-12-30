@@ -1,8 +1,8 @@
 # Arquitetura de integração dos produtos APE
 
-**Status:** especificação de integração consolidada — implementação pendente de auditoria e autorização.  
+**Status:** auditoria de implementação em andamento — integração parcial; fechamento e repasse diário do Pix Prêmio ainda não implementados.  
 **Repositório oficial de trabalho:** uniarcombr-ui/APE  
-**Branch documental:** feature/super-sena  
+**Branch documental:** feature/meu-vale-pix-desenvolvimento  
 **Produtos:** Pix Prêmio e Super Sena
 
 ## 1. Objetivo
@@ -89,7 +89,7 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 
 ## 9. Fronteiras de domínio, nomenclatura e dados
 
-- A nomenclatura comercial oficial é **Pix Prêmio** (não “Meu Vale Pix” nem “Pix Prêmio”) e **Super Sena**.
+- A nomenclatura comercial oficial é **Pix Prêmio** e **Super Sena**.
 - Os dois produtos emitem **Títulos de Capitalização**. Não usar “cupom”, “bilhete”, “aposta” ou “comprovante” para nomear o documento entregue ao participante.
 - O Título de Capitalização do Pix Prêmio exibe **Nº DO GRUPO** e **Nº DA SORTE**. O Título de Capitalização do Super Sena exibe somente **Nº DA SORTE**, com seis algarismos.
 - APE — Assessoria de Promoção e Eventos é a mantenedora e aparece no rodapé, não como nome principal do produto.
@@ -101,14 +101,33 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - Cada produto mantém seus próprios lançamentos de apuração, cobranças, obrigações e snapshots. Os créditos de comissão de todos os produtos são registrados em uma única carteira por cambista, com referência obrigatória ao produto e ao fechamento de origem. A carteira consolida os valores disponíveis e bloqueados; o saque é único e utiliza somente o saldo disponível total.
 - Não importar dados históricos nem alterar migrations sem auditoria, plano de compatibilidade e preservação dos registros.
 
-## 10. Auditoria e limpeza de legado
+## 10. Resultado da auditoria técnica — 29/12/2026
 
-Antes de implementar:
-1. inventariar rotas, telas, componentes, tipos, papéis, serviços, modelos, migrations, jobs, webhooks e dependências;
-2. mapear o APK Android, impressão e fluxos de consulta/resgate;
-3. comparar cada componente com docs/PIX_PREMIO.md e docs/SUPER_SENA.md;
-4. classificar o que será compartilhado, isolado, adaptado ou descontinuado;
-5. remover código legado/duplicado somente após confirmar que não há consumidores ativos e preservar dados históricos.
+### 10.1 Componentes confirmados
+- O schema possui `CashierSettlement.productCode`, `CashierRemittanceCharge.productCode` e `LedgerEntry.productCode`, permitindo separar apurações e cobranças por produto e manter uma carteira única.
+- `src/modules/automatic-cashier-settlement.ts` implementa fechamento às 18h no fuso `America/Sao_Paulo`, catch-up, lançamento de comissão bloqueada, cobrança do valor bruto em dinheiro e reconciliação Mercado Pago, mas as funções existentes são exclusivamente `processDueSuperSenaCashierClosures` e `processSuperSenaRemittanceCharges`.
+- A rota `src/app/api/internal/cashier-settlement/route.ts` chama somente essas funções do Super Sena; o worker interno a executa em ciclos de um minuto.
+- `src/app/api/cashier/remittances/route.ts` e `src/app/api/admin/cashier-remittances/route.ts` filtram exclusivamente `SUPER_SENA`.
+- `src/modules/cashier-remittance.ts` libera somente lançamentos de comissão `SUPER_SENA` quando a cobrança é quitada.
+- A carteira `src/app/api/cashier/wallet/route.ts` agrega lançamentos dos produtos e permite saque consolidado; os registros mantêm `productCode`.
+- A confirmação de compra Pix Prêmio via Mercado Pago emite o título atomicamente na fila global, mas não cria lançamento de comissão no fechamento diário.
+
+### 10.2 Lacunas confirmadas — Pix Prêmio
+- A emissão em dinheiro usa `issueCoupon` diretamente e persiste `Coupon`, mas `Coupon` não possui campo de modalidade de pagamento nem vínculo com `Purchase`. Assim, o fluxo atual não oferece base inequívoca para apurar vendas CASH por período e separá-las de títulos pagos via Pix.
+- A confirmação Pix Prêmio não cria `CashierCommission` nem `LedgerEntry`; isso evita duplicar o rateio na confirmação, mas não existe serviço posterior que agregue os 20% do cambista no fechamento das 18h.
+- Não existe fechamento Pix Prêmio, `CashierRemittanceCharge` com `productCode=PIX_PREMIO`, reconciliação de cobrança, liberação de comissão ou filtro de cobrança no menu do cambista/admin para essa modalidade.
+- Portanto, não está implementado o bloqueio/desbloqueio independente do Pix Prêmio por quitação diária do repasse. A carteira única, por si só, não supre esse fluxo.
+
+### 10.3 Correção necessária antes de ativação
+1. Persistir origem e estado financeiro da emissão Pix Prêmio sem reinterpretar registros históricos nem alterar a fila global.
+2. Definir migração retrocompatível e trilha de reconciliação para títulos já existentes; não classificar registros antigos como CASH ou PIX por inferência.
+3. Implementar fechamento Pix Prêmio separado, idempotente por cambista e corte diário de 18h, apurando somente vendas confirmadas no período.
+4. Calcular comissão de 20% sobre a base correta do Pix Prêmio, creditar uma única vez na carteira consolidada com `productCode=PIX_PREMIO` e manter o crédito bloqueado enquanto houver repasse pendente.
+5. Cobrar integralmente o bruto das vendas em dinheiro, sem deduzir comissão; usar Mercado Pago para a cobrança Pix do repasse e permitir confirmação presencial integral pelo Administrador Geral.
+6. Fazer a quitação liberar somente os créditos `PIX_PREMIO` vinculados àquela cobrança e bloquear/desbloquear somente o Pix Prêmio daquele cambista.
+7. Acrescentar testes unitários e PostgreSQL para cortes, vendas CASH/PIX, idempotência, concorrência, reconciliação, baixa manual, carteira consolidada e isolamento entre produtos.
+
+Não ativar o fluxo em produção nem inferir a modalidade de títulos históricos sem migração e reconciliação auditáveis.
 
 ## 11. Critérios de aceite
 
@@ -130,7 +149,7 @@ Antes de implementar:
 
 ## 12. Limites e autorização
 
-Este documento define a arquitetura e o comportamento desejado. Não prova que o código, banco, APK ou interfaces já estejam integrados. Nenhuma alteração de código, migração de banco, mudança de provedor, ativação de pagamento real ou deploy está autorizada apenas por esta especificação. Cada etapa técnica deverá ser auditada, testada e realizada conforme autorização expressa.
+Este documento distingue requisitos aprovados de implementação efetivamente verificada. A auditoria de 29/12/2026 confirma a integração parcial descrita na seção 10; não considerar o fechamento diário do Pix Prêmio implementado até que código, migrations e testes sejam concluídos e aprovados pela CI. Não ativar pagamentos reais nem realizar deploy sem autorização operacional expressa.
 
 ## 13. Interface compacta do cambista e situação dos produtos
 
