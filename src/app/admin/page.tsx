@@ -6,6 +6,8 @@ import { AdminCouponMonitor } from "@/components/admin/admin-coupon-monitor";
 import { AdminCashierRemittances } from "@/components/admin/admin-cashier-remittances";
 import { AdminRoundManager } from "@/components/admin/admin-round-manager";
 import { AdminPrizeRules } from "@/components/admin/admin-prize-rules";
+import { AdminProductPricing } from "@/components/admin/admin-product-pricing";
+import { DEFAULT_PRODUCT_PRICING, parseProductPricing } from "@/domain/product-pricing";
 import { AdminPrizePayout } from "@/components/admin/admin-prize-payout";
 import { AdminUnpaidPrizeDashboard } from "@/components/admin/admin-unpaid-prize-dashboard";
 import { requireRole } from "@/lib/auth/require-role";
@@ -16,6 +18,9 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const user = await requireRole("ADMIN");
   const sharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } });
+  const pricingSetting = await authPrisma.setting.findUnique({ where: { key: "product_pricing" } });
+  let initialPricing = DEFAULT_PRODUCT_PRICING;
+  if (pricingSetting) { try { initialPricing = parseProductPricing(JSON.parse(pricingSetting.value)) ?? DEFAULT_PRODUCT_PRICING; } catch { initialPricing = DEFAULT_PRODUCT_PRICING; } }
 
   return (
     <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
@@ -39,6 +44,14 @@ export default async function AdminPage() {
             <div className="admin-accordion-content">
               <AdminCouponMonitor />
             </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Valores dos produtos</span>
+              <span className="admin-accordion-description">Editar o valor do título Pix Prêmio e da jogada Super Sena.</span>
+            </summary>
+            <div className="admin-accordion-content"><AdminProductPricing initialPricing={initialPricing} /></div>
           </details>
 
           <details className="admin-accordion">
