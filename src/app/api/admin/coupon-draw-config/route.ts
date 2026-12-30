@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 const CONFIG_ID = "global";
 const schema = z.object({
   batchSize: z.number().int().min(1).max(100000),
-  winnersPerBatch: z.number().int().min(1).max(100000),
+  winnersPerBatch: z.literal(1),
 }).strict().refine((value) => value.winnersPerBatch <= value.batchSize, "A quantidade de ganhadores não pode superar o tamanho do lote.");
 
 async function requireAdmin(request: NextRequest) {
