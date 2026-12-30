@@ -10,7 +10,8 @@ export function AdminProductPricing({ initialPricing }: { initialPricing: Pricin
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   function cents(value: string) {
-    const normalized = value.trim().replace(/\./g, "").replace(",", ".");
+    const input = value.trim();
+    const normalized = input.includes(",") ? input.replace(/\./g, "").replace(",", ".") : input;
     const amount = Number(normalized);
     return Number.isFinite(amount) ? Math.round(amount * 100) : NaN;
   }
