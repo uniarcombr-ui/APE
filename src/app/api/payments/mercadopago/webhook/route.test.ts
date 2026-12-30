@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   confirmPixPayment: vi.fn(),
   recordUnexpectedExternalRefund: vi.fn(),
   cancelPendingPixPurchase: vi.fn(),
+  recordLateApprovedPayment: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -52,6 +53,9 @@ vi.mock("@/modules/payments/record-unexpected-refund", () => ({
 }));
 vi.mock("@/modules/payments/cancel-pending-pix-purchase", () => ({
   cancelPendingPixPurchase: mocks.cancelPendingPixPurchase,
+}));
+vi.mock("@/modules/payments/record-late-approved-payment", () => ({
+  recordLateApprovedPayment: mocks.recordLateApprovedPayment,
 }));
 
 import { POST } from "./route";
@@ -255,6 +259,22 @@ describe("POST /api/payments/mercadopago/webhook", () => {
     expect(statuses).toEqual([200, 503]);
     expect(mocks.confirmPixPayment).toHaveBeenCalledTimes(1);
     expect(createAttempts).toBe(2);
+  });
+
+  it("records an approved payment against a terminal purchase for manual reconciliation", async () => {
+    mocks.confirmPixPayment.mockResolvedValue({ outcome: "not_pending" });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ received: true, reconciliationRequired: true });
+    expect(mocks.recordLateApprovedPayment).toHaveBeenCalledWith(expect.anything(), {
+      purchaseId: "purchase-123",
+      paymentId: "payment-123",
+      providerStatus: "processed",
+      providerStatusDetail: "accredited",
+    });
+    expect(mocks.updateEventMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: { processedAt: expect.any(Date), processingError: null },
+    }));
   });
 
 });
