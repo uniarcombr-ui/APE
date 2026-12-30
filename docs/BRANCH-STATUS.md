@@ -30,6 +30,14 @@ As regras comerciais e operacionais atuais estão descritas nos documentos espec
 
 A validação durante esta etapa abrange Prisma, TypeScript, lint, testes, PostgreSQL descartável e build web. A compilação/geração do APK fica fora dos gates até a conclusão e autorização expressa. Consultar a execução de CI vinculada ao commit mais recente da branch. Uma execução de CI de commit anterior não valida alterações posteriores.
 
+## Auditoria e correções em andamento
+
+- A alocação de compras pagas do Super Sena foi corrigida para validar o valor persistido da compra, sem exigir o antigo total fixo de 500 centavos. Foi acrescentado teste PostgreSQL com total configurado de 700 centavos.
+- O prazo do ganhador do Pix Prêmio permanece de sete dias. O scheduler agora marca como expirado o prêmio não resgatado, sem transferir o direito de resgate à loja. A rota de saque de prêmio expirado pela loja está desativada (HTTP 410).
+- Novas solicitações de resgate por mercadoria e de saque de prêmio expirado pela loja foram bloqueadas no serviço. Os registros/enumerações antigos permanecem preservados para não apagar histórico; a reconciliação de transferências antigas continua separada.
+- **Pendente de auditoria:** confirmar se a expiração do prêmio também está refletida corretamente no razão/contabilidade da plataforma, e revisar telas e referências legadas de resgate pela loja.
+- As alterações de código desta etapa ainda dependem da execução de CI vinculada ao commit mais recente. Não considerar a implementação concluída antes da aprovação dos testes e da auditoria restante.
+
 ## Documentos legados
 
 Documentos identificados como históricos, supersedidos ou de sistemas anteriores não devem ser tratados como especificação atual. Em caso de conflito, verificar a decisão vigente e a implementação real; registrar a reconciliação no documento ativo correspondente.
