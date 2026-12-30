@@ -15,9 +15,8 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
     event.preventDefault();
     setError(""); setNotice("");
     const size = Number(batchSize);
-    if (!Number.isSafeInteger(size) || size < 1 || size > 100000 ||
-        size > 100000) {
-      setError("Informe um lote entre 1 e 100.000 cupons e ganhadores entre 1 e o tamanho do lote.");
+    if (!Number.isSafeInteger(size) || size < 1 || size > 100000) {
+      setError("Informe um lote entre 1 e 100.000 títulos.");
       return;
     }
     setSaving(true);
