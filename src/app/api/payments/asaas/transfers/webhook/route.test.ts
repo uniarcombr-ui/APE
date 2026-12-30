@@ -143,7 +143,7 @@ describe("Asaas coupon transfer webhook", () => {
         snapshot: expect.objectContaining({
           operationKind: "STORE_EXPIRED_CLAIM",
           digitalOnly: true,
-          description: "Saque do prêmio não resgatado pelo consumidor no prazo de 30 dias, realizado pela loja.",
+          description: "Liquidação de transferência legada vinculada a prêmio expirado, conforme registro histórico da operação.",
         }),
       }),
     }));
