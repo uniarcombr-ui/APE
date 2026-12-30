@@ -46,8 +46,8 @@ O Super Sena possui exatamente cinco categorias premiadas:
 
 ### 4.1 Preço fixo e rateio contábil
 
-- Cada Título de Capitalização custa exatamente **R$ 5,00**.
-- O preço é fixo e não pode ser alterado pelo jogador ou pelo cambista.
+- O valor inicial padrão da jogada é **R$ 5,00**, configurável pelo Administrador Geral para novas compras.
+- O preço é definido no servidor pela configuração global do Administrador Geral; jogador e cambista não podem informar ou substituir o valor.
 - Os R$ 5,00 correspondem a uma única aposta, dividida contabilmente em cinco partes iguais, uma para cada categoria premiada.
 - Cada categoria recebe exatamente R$ 1,00 da aposta.
 - Não existe sobra de centavos, parcela destinada à Unidade ou distribuição variável.
@@ -84,7 +84,7 @@ Todos os valores monetários devem ser representados e calculados em centavos in
 - Não existe compra de vários títulos na mesma operação.
 - Não existem carrinho, seleção de quantidade de títulos, quantidade de jogadas, repetição automática ou contratação de múltiplas rodadas em uma mesma operação.
 - Cada título possui seu próprio registro de venda, pagamento, número, rodada, título e eventual premiação.
-- O servidor valida o valor fixo, a geração do número e os dados da operação. O total de uma operação é sempre R$ 5,00.
+- O servidor valida o valor configurado, a geração do número e os dados da operação. O total da operação é o valor vigente persistido na compra.
 - A intenção de compra e o registro definitivo devem preservar o snapshot das regras aplicadas ao título.
 
 ## 6. Rodadas, sorteio e apuração
@@ -109,7 +109,7 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 ### 7.1 Pix
 
-- A cobrança de cada título é sempre de **R$ 5,00**.
+- A cobrança de cada título usa o valor persistido na compra, calculado a partir da configuração global vigente no momento da criação.
 - O título só tem participação confirmada depois da confirmação efetiva do pagamento.
 - QR Code Pix não é recibo nem prova suficiente de pagamento.
 - A confirmação deve validar autenticamente o estado e os dados da cobrança junto ao provedor de pagamento.
@@ -150,7 +150,7 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 ## 8. Comissão dos cambistas
 
 - A comissão do cambista é fixa em **20% da arrecadação bruta elegível de todas as vendas confirmadas atribuídas a ele**, abrangendo vendas em dinheiro (CASH) e Pix.
-- Para cada título de R$ 5,00 vendido pelo cambista, a comissão correspondente é de R$ 1,00.
+- A comissão do cambista é calculada conforme a regra percentual vigente sobre o valor efetivamente vendido, preservando o valor e a comissão registrados em cada compra.
 - Não existem condições variáveis de comissão por fornecimento de material. Remover a regra antiga de 10%/20% e os campos de configuração exclusivos dessa regra (incluindo `suppliesMaterial` e taxa configurável, quando aplicáveis), preservando os dados históricos.
 - A comissão é calculada em centavos inteiros e registrada de forma transacional e idempotente.
 - A comissão é apurada separadamente do valor devido pelas vendas em dinheiro. **Não descontar nem compensar comissão na cobrança de repasse.**
