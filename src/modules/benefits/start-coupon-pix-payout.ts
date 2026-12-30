@@ -53,9 +53,13 @@ export async function startCouponPixPayout(input: {
   method?: PayoutMethod;
   customerPix?: { pixKey: string; pixKeyType: string };
 }) {
-  const method: PayoutMethod = input.kind === "STORE_EXPIRED_CLAIM"
-    ? "PIX"
-    : input.method ?? (input.customerPix ? "PIX" : "GOODS");
+  if (input.kind === "STORE_EXPIRED_CLAIM") {
+    throw new Error("COUPON_STORE_EXPIRED_CLAIM_RETIRED");
+  }
+  if (input.method === "GOODS") {
+    throw new Error("COUPON_GOODS_REDEMPTION_RETIRED");
+  }
+  const method: PayoutMethod = "PIX";
 
   if (input.publicCustomerRequest && (input.kind !== "CUSTOMER_REDEMPTION" || method !== "PIX" || !input.customerPix || !input.publicCode || input.actorId)) {
     throw new Error("COUPON_PUBLIC_REDEMPTION_INPUT_INVALID");
