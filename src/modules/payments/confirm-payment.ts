@@ -40,7 +40,7 @@ export async function confirmPixPayment(
 
         if (paymentRow.purchase.productCode === "PIX_PREMIO") {
           if (paymentRow.provider !== "MERCADO_PAGO" || paymentRow.purchase.paymentMethod !== "PIX"
-            || paymentRow.amountCents !== 500 || !paymentRow.purchase.cashierId) {
+            || !paymentRow.purchase.cashierId) {
             throw new Error("Pix Premio payment does not match an eligible cashier purchase");
           }
           const issued = await issueCouponInTransaction(tx, {
