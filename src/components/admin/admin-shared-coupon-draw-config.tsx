@@ -7,7 +7,6 @@ type Config = { batchSize: number; winnersPerBatch: number; version: number; upd
 export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: Config }) {
   const [config, setConfig] = useState<Config>(initialConfig);
   const [batchSize, setBatchSize] = useState(initialConfig ? String(initialConfig.batchSize) : "");
-  const [winners, setWinners] = useState(initialConfig ? String(initialConfig.winnersPerBatch) : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -16,9 +15,8 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
     event.preventDefault();
     setError(""); setNotice("");
     const size = Number(batchSize);
-    const count = Number(winners);
     if (!Number.isSafeInteger(size) || size < 1 || size > 100000 ||
-        !Number.isSafeInteger(count) || count < 1 || count > size) {
+        size > 100000) {
       setError("Informe um lote entre 1 e 100.000 cupons e ganhadores entre 1 e o tamanho do lote.");
       return;
     }
@@ -27,7 +25,7 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
       const response = await fetch("/api/admin/coupon-draw-config", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ batchSize: size, winnersPerBatch: count }),
+        body: JSON.stringify({ batchSize: size, winnersPerBatch: 1 }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível salvar a configuração.");
@@ -48,9 +46,7 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
       <label>Quantidade de cupons por lote compartilhado
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={batchSize} onChange={(event) => setBatchSize(event.target.value)} required />
       </label>
-      <label>Quantidade de ganhadores por lote compartilhado
-        <input type="number" inputMode="numeric" min="1" max={batchSize || "1"} step="1" value={winners} onChange={(event) => setWinners(event.target.value)} required />
-      </label>
+      <p className="note-inline">Cada lote terá 1 ganhador.</p>
       <div className="round-actions"><button type="submit" disabled={saving}>{saving ? "Salvando…" : config ? "Alterar configuração global" : "Definir configuração global"}</button></div>
     </form>
     <div className="form-feedback-slot" aria-live="polite">
