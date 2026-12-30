@@ -1,5 +1,5 @@
 name: APE quality checks
-# Runs application, database, tests and Android APK validation.
+# Runs application, database and test quality gates only. APK builds remain in the separate manual workflow.
 
 on:
   workflow_dispatch:
