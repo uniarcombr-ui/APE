@@ -99,6 +99,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
 - O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.
 - O prazo de resgate é de até 7 dias corridos contados da publicação do resultado; após esse prazo, o crédito de prêmio não resgatado expira e fica destinado à plataforma APE.
+- **Ressalva de implementação:** a expiração operacional e o registro de auditoria do valor vencido estão implementados; o lançamento contábil próprio da plataforma para reconhecer esse valor ainda está pendente de implementação e validação. Até a conclusão dessa etapa, o estado `EXPIRED` e o evento de auditoria não devem ser tratados como prova de crédito financeiro efetivado à APE.
 
 ## 6. Fechamento de caixa, repasse do cambista e bloqueio do produto
 
