@@ -68,6 +68,24 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     }));
   });
 
+  it("does not count or audit an expired prize when its financial amount is missing", async () => {
+    mocks.queryRaw
+      .mockResolvedValueOnce([{ id: "coupon-expired-invalid" }])
+      .mockResolvedValueOnce([{
+        id: "coupon-expired-invalid", storeId: "store-1", deadline: new Date(),
+        batchId: "batch-1", amountCents: null,
+      }]);
+    const response = await POST(request("Bearer test-secret-long-enough") as never);
+    expect(response.status).toBe(207);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      couponRedemptionsExpired: 0,
+      expiredPrizeAmountCents: "0",
+      failures: 1,
+    });
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+
   it("reports individual expiration failures without stopping the maintenance run", async () => {
     mocks.queryRaw.mockResolvedValueOnce([{ id: "coupon-expired-failure" }]);
     mocks.transaction.mockRejectedValueOnce(new Error("temporary database failure"));
