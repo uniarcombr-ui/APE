@@ -12,7 +12,7 @@ describe("createNumericPurchase", () => {
     });
     const tx = {
       purchase: { findUnique: vi.fn().mockResolvedValue(null), create: purchaseCreate },
-      setting: { findUnique: vi.fn().mockResolvedValue({ value: JSON.stringify(configured) }) },
+      setting: { findUnique: vi.fn(async ({ where }: { where: { key: string } }) => where.key === "numeric_prize_multipliers" ? { value: JSON.stringify(configured) } : null) },
       $queryRaw: vi.fn(),
     };
     const prisma = { $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)) };
@@ -83,6 +83,7 @@ describe("createNumericPurchase", () => {
     const purchaseCreate = vi.fn();
     const tx = {
       purchase: { findUnique: vi.fn().mockResolvedValue(null), create: purchaseCreate },
+      setting: { findUnique: vi.fn().mockResolvedValue(null) },
       cashierRemittanceCharge: { findFirst: chargeLookup },
       $queryRaw: vi.fn().mockResolvedValue([]),
     };
