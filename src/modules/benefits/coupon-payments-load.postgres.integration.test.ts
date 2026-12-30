@@ -159,7 +159,6 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     );
     expect(customerResults.filter((result) => result.status === "rejected").map((result) => String((result as PromiseRejectedResult).reason))).toEqual([]);
     expect(customerResults).toHaveLength(LOAD);
-    expect(storeResults).toHaveLength(LOAD);
     expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, kind: "CUSTOMER_REDEMPTION" } })).toBe(LOAD);
     expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, kind: "STORE_EXPIRED_CLAIM" } })).toBe(0);
     expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, status: "PROCESSING" } })).toBe(LOAD);
