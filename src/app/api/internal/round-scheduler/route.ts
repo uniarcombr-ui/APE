@@ -36,8 +36,8 @@ export async function POST(request: NextRequest) {
     failures += 1;
   };
 
-  // After 30 full days, transfer the redemption right from the consumer to
-  // the issuing store. A pre-existing payout is never expired or reassigned.
+  // After the seven-day customer redemption deadline, the unclaimed prize expires
+  // to the platform. It is never reassigned to the issuing store.
   try {
     const expiredCoupons = await authPrisma.$queryRaw<Array<{ id: string }>>`
       SELECT c."id"
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
         await authPrisma.$transaction(async (tx) => {
           const changed = await tx.$queryRaw<Array<{ id: string; storeId: string; deadline: Date }>>`
             UPDATE "Coupon" c
-            SET "status" = 'STORE_CLAIMABLE'
+            SET "status" = 'EXPIRED'
             WHERE c."id" = ${candidate.id}
               AND c."status" = 'WINNER'
               AND c."customerRedemptionDeadline" IS NOT NULL
@@ -76,8 +76,9 @@ export async function POST(request: NextRequest) {
               storeId: coupon.storeId,
               deadline: coupon.deadline.toISOString(),
               expiredAt: now.toISOString(),
-              rule: "30 dias corridos após a conclusão do sorteio do lote",
-              storeOfOriginRetainsClaimRight: true,
+              rule: "7 dias corridos após a publicação do resultado",
+              expiredPrizeRetainedByPlatform: true,
+              storeOfOriginRetainsClaimRight: false,
             },
           } });
           couponRedemptionsExpired += 1;
