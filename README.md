@@ -26,4 +26,6 @@ As regras abaixo são as regras atuais. Elas prevalecem sobre qualquer texto, te
 - Não gerar APK antes da conclusão da plataforma e da validação do fluxo de impressão.
 - Validar Prisma, TypeScript, testes, lint, migrações PostgreSQL descartáveis e build antes de integrar alterações.
 
-Consulte `ARCHITECTURE.md` para os detalhes técnicos das regras vigentes.
+Os preços do título Pix Prêmio e da jogada Super Sena são configuráveis pelo Administrador Geral; o tamanho do grupo Pix Prêmio também é configurável globalmente, mantendo um ganhador. Alterações de preço valem para novas compras e grupos ativos preservam seus snapshots.
+
+Consulte `ARCHITECTURE.md` para a arquitetura técnica e `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md` para a decisão de configuração e seus invariantes.
