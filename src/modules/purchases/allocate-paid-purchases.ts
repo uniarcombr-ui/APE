@@ -125,7 +125,7 @@ export async function allocatePaidPurchases(
           const snapshot = purchase.numericIntent.ruleSnapshot as Prisma.InputJsonValue;
           if (numbers.some((value) => typeof value !== "string" || !/^\d{6}$/.test(value)) ||
               allocationValues.some((value) => !Number.isSafeInteger(value) || value < 0) ||
-              stakePerNumber !== 500 || !Number.isSafeInteger(perRoundCents) ||
+              !Number.isSafeInteger(stakePerNumber) || !Number.isSafeInteger(perRoundCents) ||
               !Number.isSafeInteger(perRoundCents * count) || perRoundCents * count !== purchase.totalCents ||
               !purchase.numericIntent.ruleVersion || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
             throw new Error("Paid numeric purchase intent failed integrity validation");
