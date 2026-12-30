@@ -38,9 +38,8 @@ function payoutReference(couponId: string) {
 
 /**
  * Reserves exactly one payout for a coupon before calling Asaas.
- * CUSTOMER_REDEMPTION/GOODS transfers to the validated issuing-store key;
- * CUSTOMER_REDEMPTION/PIX transfers to the customer's supplied key;
- * STORE_EXPIRED_CLAIM is initiated only by the store administrator from the store area after 30 days.
+ * New redemptions are customer Pix transfers only. Retired store-claim and
+ * goods modes are rejected before any payout reservation or provider request.
  * Ambiguous provider outcomes remain PROCESSING for the independent reconciler.
  */
 export async function startCouponPixPayout(input: {
@@ -53,13 +52,13 @@ export async function startCouponPixPayout(input: {
   method?: PayoutMethod;
   customerPix?: { pixKey: string; pixKeyType: string };
 }) {
-  if (input.kind === "STORE_EXPIRED_CLAIM") {
+  if ((input.kind as string) === "STORE_EXPIRED_CLAIM") {
     throw new Error("COUPON_STORE_EXPIRED_CLAIM_RETIRED");
   }
-  if (input.method === "GOODS") {
+  if ((input.method as string | undefined) === "GOODS") {
     throw new Error("COUPON_GOODS_REDEMPTION_RETIRED");
   }
-  const method: PayoutMethod = "PIX";
+  const method: PayoutMethod = input.method ?? "PIX";
 
   if (input.publicCustomerRequest && (input.kind !== "CUSTOMER_REDEMPTION" || method !== "PIX" || !input.customerPix || !input.publicCode || input.actorId)) {
     throw new Error("COUPON_PUBLIC_REDEMPTION_INPUT_INVALID");
