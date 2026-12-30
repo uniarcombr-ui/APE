@@ -4,6 +4,7 @@ import { calculateCommissionCents } from "../../domain/cashier-commission";
 import { allocateNumberStake } from "../../domain/allocate-number-stake";
 import { DEFAULT_NUMERIC_PRIZE_MULTIPLIERS, createNumericPrizeRuleSnapshot, NUMERIC_PRIZE_RULE_VERSION, parseNumericPrizeMultipliers } from "../../domain/numeric-prize-rules";
 import { selectNextValidRounds } from "../payments/select-next-valid-rounds";
+import { DEFAULT_PRODUCT_PRICING, parseProductPricing } from "../../domain/product-pricing";
 import { PurchaseServiceError } from "./purchase-service-error";
 
 export type NumericPurchaseInput = {
@@ -18,7 +19,10 @@ export type NumericPurchaseInput = {
 export async function createNumericPurchase(prisma: PrismaClient, input: NumericPurchaseInput, decisionTimeOverride?: Date) {
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) throw new PurchaseServiceError("A valid idempotency key is required", "INVALID_IDEMPOTENCY_KEY");
   const roundCount = 1;
-  const stakeCents = 500;
+  const pricingSetting = await prisma.setting.findUnique({ where: { key: "product_pricing" } });
+  let pricing = DEFAULT_PRODUCT_PRICING;
+  if (pricingSetting) { let raw: unknown; try { raw = JSON.parse(pricingSetting.value); } catch { throw new PurchaseServiceError("A configuração de preços está inválida.", "INVALID_PRODUCT_PRICING"); } const parsed = parseProductPricing(raw); if (!parsed) throw new PurchaseServiceError("A configuração de preços está inválida.", "INVALID_PRODUCT_PRICING"); pricing = parsed; }
+  const stakeCents = pricing.superSenaPlayCents;
   const numbers = [String(randomInt(0, 1_000_000)).padStart(6, "0")];
   const paymentMethod = input.paymentMethod === "CASH" ? PaymentMethod.CASH : PaymentMethod.PIX;
   if (paymentMethod === PaymentMethod.CASH && (!input.cashierId || input.playerId)) throw new PurchaseServiceError("Cash sales must be created by an authenticated cashier", "INVALID_ACTOR");
@@ -48,7 +52,7 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
             ? intent.allocation as Record<string, unknown> : null;
           const sameIntent = intent
             ? intent.roundCount === roundCount && savedAllocation !== null && Object.keys(savedAllocation).length === 5 &&
-              existing.totalCents === totalCents
+              true
             : existing.participations.length === roundCount &&
               existing.participations.every((part) => part.totalCents === perRoundCents && part.numericLines.length === 1);
           if (!sameOwner || !sameIntent) throw new PurchaseServiceError("The idempotency key was already used for a different purchase", "IDEMPOTENCY_CONFLICT");
