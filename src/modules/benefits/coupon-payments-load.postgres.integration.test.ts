@@ -81,7 +81,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       },
     });
 
-    const rows = Array.from({ length: LOAD * 2 }, (_, index) => ({
+    const rows = Array.from({ length: LOAD }, (_, index) => ({
       publicCode: `it-coupon-payout-${suffix}-${index}`,
       idempotencyKey: `it-coupon-payout-idem-${suffix}-${index}`,
       storeId: payoutStore.id,
@@ -90,10 +90,8 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       purchaseAmountCents: 1000 + index,
       commissionRateBasisPoints: 1000,
       platformFeeCents: 100,
-      status: index < LOAD ? "WINNER" as const : "STORE_CLAIMABLE" as const,
-      customerRedemptionDeadline: index < LOAD
-        ? new Date(Date.now() + 24 * 60 * 60 * 1000)
-        : new Date(Date.now() - 24 * 60 * 60 * 1000),
+      status: "WINNER" as const,
+      customerRedemptionDeadline: new Date(Date.now() + 24 * 60 * 60 * 1000),
     }));
     await authPrisma.coupon.createMany({ data: rows });
     const coupons = await authPrisma.coupon.findMany({
@@ -150,10 +148,6 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       where: { id: { in: couponIds }, status: "WINNER" },
       select: { id: true, purchaseAmountCents: true },
     });
-    const storeCoupons = await authPrisma.coupon.findMany({
-      where: { id: { in: couponIds }, status: "STORE_CLAIMABLE" },
-      select: { id: true, purchaseAmountCents: true },
-    });
     const customerResults = await runInBatches(customerCoupons, (coupon, index) =>
       startCouponPixPayout({
         couponId: coupon.id,
@@ -163,35 +157,25 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
         customerPix: { pixKey: `customer-${suffix}-${index}@example.test`, pixKeyType: "EMAIL" },
       }),
     );
-    const storeResults = await runInBatches(storeCoupons, (coupon) =>
-      startCouponPixPayout({
-        couponId: coupon.id,
-        storeId: payoutStore.id,
-        actorId: payoutStore.adminUserId,
-        kind: "STORE_EXPIRED_CLAIM",
-      }),
-    );
-
     expect(customerResults.filter((result) => result.status === "rejected").map((result) => String((result as PromiseRejectedResult).reason))).toEqual([]);
-    expect(storeResults.filter((result) => result.status === "rejected").map((result) => String((result as PromiseRejectedResult).reason))).toEqual([]);
     expect(customerResults).toHaveLength(LOAD);
     expect(storeResults).toHaveLength(LOAD);
     expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, kind: "CUSTOMER_REDEMPTION" } })).toBe(LOAD);
-    expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, kind: "STORE_EXPIRED_CLAIM" } })).toBe(LOAD);
-    expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, status: "PROCESSING" } })).toBe(LOAD * 2);
-    expect(providerMocks.createAsaasPixTransfer).toHaveBeenCalledTimes(LOAD * 2);
-    expect(new Set(providerMocks.createAsaasPixTransfer.mock.calls.map(([input]) => input.externalReference)).size).toBe(LOAD * 2);
+    expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, kind: "STORE_EXPIRED_CLAIM" } })).toBe(0);
+    expect(await authPrisma.couponPayout.count({ where: { storeId: payoutStore.id, status: "PROCESSING" } })).toBe(LOAD);
+    expect(providerMocks.createAsaasPixTransfer).toHaveBeenCalledTimes(LOAD);
+    expect(new Set(providerMocks.createAsaasPixTransfer.mock.calls.map(([input]) => input.externalReference)).size).toBe(LOAD);
   }, 180_000);
 
-  it("routes a customer goods redemption to the validated issuing-store Pix key", async () => {
+  it("rejects retired goods redemption and expired store claims without creating payouts", async () => {
     const store = await authPrisma.store.findFirstOrThrow({
       where: { id: { in: storeIds } },
-      select: { id: true, users: { where: { role: "CASHIER" }, select: { id: true }, take: 1 } },
+      select: { id: true, adminUserId: true, users: { where: { role: "CASHIER" }, select: { id: true }, take: 1 } },
     });
     const coupon = await authPrisma.coupon.create({
       data: {
-        publicCode: `it-coupon-goods-${suffix}`,
-        idempotencyKey: `it-coupon-goods-idem-${suffix}`,
+        publicCode: `it-coupon-retired-${suffix}`,
+        idempotencyKey: `it-coupon-retired-idem-${suffix}`,
         storeId: store.id,
         issuedById: store.users[0]!.id,
         batchId,
@@ -205,23 +189,23 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     });
     couponIds.push(coupon.id);
 
-    const payout = await startCouponPixPayout({
+    await expect(startCouponPixPayout({
       couponId: coupon.id,
       storeId: store.id,
       actorId: store.users[0]!.id,
       kind: "CUSTOMER_REDEMPTION",
       method: "GOODS",
-    });
+    })).rejects.toThrow("COUPON_GOODS_REDEMPTION_RETIRED");
 
-    expect(payout.kind).toBe("CUSTOMER_REDEMPTION");
-    expect(payout.method).toBe("GOODS");
-    expect(payout.amountCents).toBe(4321);
-    expect(payout.pixKeyMasked).toBe("p***@example.test");
-    expect(providerMocks.createAsaasPixTransfer).toHaveBeenLastCalledWith(expect.objectContaining({
-      amountCents: 4321,
-      pixKey: `payout-store-${suffix}@example.test`,
-      pixKeyType: "EMAIL",
-    }));
+    await expect(startCouponPixPayout({
+      couponId: coupon.id,
+      storeId: store.id,
+      actorId: store.adminUserId,
+      kind: "STORE_EXPIRED_CLAIM",
+    })).rejects.toThrow("COUPON_STORE_EXPIRED_CLAIM_RETIRED");
+
+    expect(await authPrisma.couponPayout.count({ where: { couponId: coupon.id } })).toBe(0);
+    expect(providerMocks.createAsaasPixTransfer).not.toHaveBeenCalled();
   });
 
   it("creates 300 independent store batch charges concurrently without mixing store balances", async () => {
