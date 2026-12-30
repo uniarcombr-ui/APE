@@ -1,24 +1,35 @@
-# Estado do projeto — Plataforma de Benefícios
+# Estado do projeto — APE
 
-Atualizado em 2026-11-29. Repositório: meuvalepix-eng/Meu-Vale-Pix.
+**Atualizado em:** 2026-12-30  
+**Repositório:** `uniarcombr-ui/APE`  
+**Branch de trabalho autorizada:** `feature/meu-vale-pix-desenvolvimento`
 
-## Branches e segurança
+## Estado e limites de entrega
 
-- main é a branch principal.
-- A auditoria e as correções de adaptação estão sendo feitas em work/benefits-platform-cleanup.
-- Não fazer merge nem deploy sem autorização expressa.
-- Não alterar dados de produção nem executar migrações de produção.
-- Não apagar migrations, modelos ou registros históricos do sistema numérico sem análise de compatibilidade.
-- Não gerar APK antes da conclusão do projeto e da validação do fluxo de impressão térmica.
+- O desenvolvimento, a auditoria e as correções desta etapa devem permanecer na branch indicada acima.
+- Não fazer merge em `main`, publicar release ou executar deploy sem autorização expressa.
+- Não alterar dados de produção nem executar migrações em produção.
+- Não importar dados operacionais, usuários, vendas, sorteios, resultados, prêmios, saldos ou comissões de sistemas anteriores.
+- Preservar os documentos de origem em `docs/originais/`; mudanças nas especificações vigentes devem ser feitas nos documentos ativos e acompanhadas de testes.
 
 ## Direção atual do produto
 
-O produto é a Plataforma de Benefícios, com quatro superfícies: Administrador Geral, Administrador da Loja, Maquininha e consulta pública de cupons. O perfil PLAYER e os fluxos numéricos são legado, não funcionalidades atuais.
+A plataforma é **APE — Assessoria de Promoção e Eventos**, com dois produtos vigentes: **Pix Prêmio** e **Super Sena**. Referências a módulos antigos de Eventos/Sorteios não representam escopo ativo.
 
-## Auditoria de adaptação
+As regras comerciais e operacionais atuais estão descritas nos documentos específicos de cada produto e em `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`. A arquitetura técnica e a estrutura do código estão documentadas em `ARCHITECTURE.md`.
 
-O relatório [AUDIT_LEGACY_REVIEW.md](AUDIT_LEGACY_REVIEW.md) acompanha os vestígios antigos, correções aplicadas e pendências que ainda exigem implementação/testes.
+## Estado da implementação
+
+- Os preços dos produtos são configuráveis pelo Administrador Geral para novas compras; compras existentes preservam seus valores registrados.
+- O tamanho dos novos grupos Pix Prêmio é configurável; grupos existentes preservam seu snapshot.
+- A configuração de ganhadores por grupo permanece fixa em um.
+- O APK Android possui estrutura nativa Kotlin e fluxo de impressão Bluetooth/ESC-POS. As opções PIX/DINHEIRO e partes do menu ainda não devem ser consideradas fluxos financeiros integralmente integrados sem validação específica.
+- A documentação funcional descreve comportamento esperado; não comprova por si só que cada fluxo esteja implementado e testado.
 
 ## Validação
 
-A validação da branch deve incluir Prisma validate/generate, TypeScript, testes unitários e de rota, lint, migrations em PostgreSQL descartável, integração PostgreSQL e build de produção. A aprovação anterior da CI em main não comprova a validação destas novas alterações.
+A validação deve abranger, conforme aplicável, Prisma, TypeScript, lint, testes, PostgreSQL descartável, build web e compilação Android. Consultar a execução de CI vinculada ao commit mais recente da branch. Uma execução de CI de commit anterior não valida alterações posteriores.
+
+## Documentos legados
+
+Documentos identificados como históricos, supersedidos ou de sistemas anteriores não devem ser tratados como especificação atual. Em caso de conflito, verificar a decisão vigente e a implementação real; registrar a reconciliação no documento ativo correspondente.
