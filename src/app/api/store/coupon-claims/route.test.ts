@@ -5,8 +5,6 @@ const mocks = vi.hoisted(() => ({
   findStore: vi.fn(),
   findCoupons: vi.fn(),
   findPix: vi.fn(),
-  findCoupon: vi.fn(),
-  startPayout: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -18,10 +16,6 @@ vi.mock("@/lib/auth/session", () => ({
   },
   SESSION_COOKIE: "session",
 }));
-vi.mock("@/modules/benefits/start-coupon-pix-payout", () => ({
-  startCouponPixPayout: mocks.startPayout,
-}));
-
 import { GET, POST } from "./route";
 import { NextRequest } from "next/server";
 
@@ -34,11 +28,6 @@ describe("store expired coupon claims", () => {
     mocks.findStore.mockResolvedValue({ id: "store-1", status: "ACTIVE" });
     mocks.findCoupons.mockResolvedValue([]);
     mocks.findPix.mockResolvedValue({ keyMasked: "lo***@example.test", keyType: "EMAIL", validatedAt: new Date() });
-    mocks.findCoupon.mockResolvedValue({ id: "coupon-1" });
-    mocks.startPayout.mockResolvedValue({
-      id: "payout-1", status: "PROCESSING", amountCents: 2500,
-      pixKeyMasked: "lo***@example.test", providerStatus: "PENDING", requestedAt: null,
-    });
   });
 
   function request(method: "GET" | "POST", body?: unknown, origin = "https://app.example.test") {
@@ -68,20 +57,11 @@ describe("store expired coupon claims", () => {
     });
   });
 
-  it("starts a claim only for an expired coupon belonging to the authenticated store", async () => {
+  it("rejects new store claims after the seven-day prize expiration", async () => {
     const response = await POST(request("POST", { couponId: "coupon-1" }));
-    expect(response.status).toBe(202);
-    expect(mocks.findCoupon).toHaveBeenCalledWith({
-      where: {
-        id: "coupon-1",
-        storeId: "store-1",
-        status: "STORE_CLAIMABLE",
-        batch: { prizeRuleVersion: { in: [3, 4] } },
-      },
-      select: { id: true },
-    });
-    expect(mocks.startPayout).toHaveBeenCalledWith({
-      couponId: "coupon-1", storeId: "store-1", actorId: "store-admin-1", kind: "STORE_EXPIRED_CLAIM",
+    expect(response.status).toBe(410);
+    expect(await response.json()).toMatchObject({
+      error: expect.stringContaining("sete dias"),
     });
   });
 
@@ -98,13 +78,11 @@ describe("store expired coupon claims", () => {
     const response = await POST(request("POST", { couponId: "coupon-1" }, "https://attacker.example"));
     expect(response.status).toBe(403);
     expect(mocks.getSessionUser).not.toHaveBeenCalled();
-    expect(mocks.startPayout).not.toHaveBeenCalled();
   });
 
   it("does not start a payout for a coupon not released to this store", async () => {
     mocks.findCoupon.mockResolvedValueOnce(null);
     const response = await POST(request("POST", { couponId: "coupon-1" }));
     expect(response.status).toBe(404);
-    expect(mocks.startPayout).not.toHaveBeenCalled();
   });
 });
