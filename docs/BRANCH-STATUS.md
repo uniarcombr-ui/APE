@@ -28,7 +28,7 @@ As regras comerciais e operacionais atuais estão descritas nos documentos espec
 
 ## Validação
 
-A validação deve abranger, conforme aplicável, Prisma, TypeScript, lint, testes, PostgreSQL descartável, build web e compilação Android. Consultar a execução de CI vinculada ao commit mais recente da branch. Uma execução de CI de commit anterior não valida alterações posteriores.
+A validação durante esta etapa abrange Prisma, TypeScript, lint, testes, PostgreSQL descartável e build web. A compilação/geração do APK fica fora dos gates até a conclusão e autorização expressa. Consultar a execução de CI vinculada ao commit mais recente da branch. Uma execução de CI de commit anterior não valida alterações posteriores.
 
 ## Documentos legados
 
