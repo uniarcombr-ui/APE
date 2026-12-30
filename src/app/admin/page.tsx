@@ -10,6 +10,7 @@ import { AdminProductPricing } from "@/components/admin/admin-product-pricing";
 import { DEFAULT_PRODUCT_PRICING, parseProductPricing } from "@/domain/product-pricing";
 import { AdminPrizePayout } from "@/components/admin/admin-prize-payout";
 import { AdminUnpaidPrizeDashboard } from "@/components/admin/admin-unpaid-prize-dashboard";
+import { AdminPaymentReconciliation } from "@/components/admin/admin-payment-reconciliation";
 import { requireRole } from "@/lib/auth/require-role";
 import { authPrisma } from "@/lib/auth/session";
 
@@ -92,6 +93,16 @@ export default async function AdminPage() {
             </summary>
             <div className="admin-accordion-content">
               <AdminRoundManager />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Conciliação de pagamentos Pix</span>
+              <span className="admin-accordion-description">Revisar pagamentos confirmados pelo provedor que não puderam ser concluídos automaticamente.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminPaymentReconciliation />
             </div>
           </details>
 
