@@ -48,30 +48,30 @@ O Super Sena possui exatamente cinco categorias premiadas:
 
 - O valor inicial padrão da jogada é **R$ 5,00**, configurável pelo Administrador Geral para novas compras.
 - O preço é definido no servidor pela configuração global do Administrador Geral; jogador e cambista não podem informar ou substituir o valor.
-- Os R$ 5,00 correspondem a uma única aposta, dividida contabilmente em cinco partes iguais, uma para cada categoria premiada.
-- Cada categoria recebe exatamente R$ 1,00 da aposta.
+- O valor configurado corresponde a uma única aposta, dividida contabilmente em cinco partes iguais, uma para cada categoria premiada. A divisão é calculada em centavos inteiros a partir do valor efetivamente gravado na compra; eventual resíduo de centavos deve ser tratado de forma determinística e documentado no snapshot.
+- Cada categoria recebe uma parcela igual do valor da aposta, conforme o rateio em centavos gravado no snapshot da compra.
 - Não existe sobra de centavos, parcela destinada à Unidade ou distribuição variável.
 
 | Categoria | Valor destinado |
 |---|---:|
-| Dezena | R$ 1,00 |
-| Centena | R$ 1,00 |
-| Milhar | R$ 1,00 |
-| Quina | R$ 1,00 |
-| Sena | R$ 1,00 |
-| **Total** | **R$ 5,00** |
+| Dezena | 20% do valor configurado (parcela calculada em centavos) |
+| Centena | 20% do valor configurado (parcela calculada em centavos) |
+| Milhar | 20% do valor configurado (parcela calculada em centavos) |
+| Quina | 20% do valor configurado (parcela calculada em centavos) |
+| Sena | 20% do valor configurado (parcela calculada em centavos) |
+| **Total** | **100% do valor configurado** |
 
 ### 4.2 Multiplicadores e valor de referência do prêmio
 
 | Categoria | Base da categoria | Multiplicador | Prêmio correspondente |
 |---|---:|---:|---:|
-| Dezena | R$ 1,00 | 10× | R$ 10,00 |
-| Centena | R$ 1,00 | 100× | R$ 100,00 |
-| Milhar | R$ 1,00 | 1.000× | R$ 1.000,00 |
-| Quina | R$ 1,00 | 10.000× | R$ 10.000,00 |
-| Sena | R$ 1,00 | 100.000× | R$ 100.000,00 |
+| Dezena | parcela calculada | 10× | parcela × 10 |
+| Centena | parcela calculada | 100× | parcela × 100 |
+| Milhar | parcela calculada | 1.000× | parcela × 1.000 |
+| Quina | parcela calculada | 10.000× | parcela × 10.000 |
+| Sena | parcela calculada | 100.000× | parcela × 100.000 |
 
-O prêmio de um título é calculado aplicando-se somente o multiplicador da categoria de maior precisão acertada à parcela de R$ 1,00 destinada àquela categoria. Não somar valores de categorias inferiores.
+O prêmio de um título é calculado aplicando-se somente o multiplicador da categoria de maior precisão acertada à parcela daquela categoria registrada no snapshot da compra. Não somar valores de categorias inferiores.
 
 Todos os valores monetários devem ser representados e calculados em centavos inteiros. A configuração de preço, divisão e multiplicadores aplicada a um título deve ser registrada em snapshot imutável, utilizado na apuração e na conferência do prêmio. Alterações futuras de configuração não podem recalcular títulos já confirmados.
 
