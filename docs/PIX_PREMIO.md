@@ -25,7 +25,7 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 |---|---:|---:|
 | Fundo destinado ao ganhador/prêmio | 50% | R$ 2,50 |
 | Plataforma APE | 30% | R$ 1,50 |
-| Cambista | 20% | R$ 1,00 |
+| Cambista | 20% | 20% do preço efetivo do título |
 | **Total** | **100%** | **valor configurado** |
 
 - Os percentuais são próprios do Pix Prêmio.
@@ -53,7 +53,7 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder o `batchSize` gravado no grupo ou perder/duplicar títulos.
 - O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
 - O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores permanece fixa em um.
-- Os 200 números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos da máscara deverá ser definida na implementação sem permitir perda dos zeros à esquerda.
+- Os números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos deve comportar o tamanho configurado do grupo sem perda de zeros à esquerda.
 
 ## 4. Pagamento e condição para emissão do título
 
@@ -185,7 +185,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 ## 10. Pontos técnicos ainda a detalhar — sem reabrir decisões aprovadas
 
-1. **Largura exata da numeração:** confirmar quantos dígitos terá a máscara com zeros à esquerda para os 200 números do grupo.
+1. **Largura exata da numeração:** validar que a máscara com zeros à esquerda comporta o maior tamanho de grupo configurável.
 2. **Publicação do resultado:** definir apenas os detalhes de apresentação/publicação do resultado, mantendo o sorteio automático no servidor e seu registro auditável.
 4. **Detalhes técnicos das integrações:** compra dos títulos via Mercado Pago e transferência do prêmio ao ganhador via Asaas; contas, credenciais, APIs, webhooks, variáveis de ambiente e reconciliação devem ser auditados na implementação, sem misturar os dois fluxos.
 5. **Tratamento operacional de falha técnica:** definir procedimento administrativo quando ocorrer indisponibilidade durante confirmação, alocação ou execução do sorteio, sem invalidar pagamentos confirmados.
@@ -197,7 +197,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Uma única fila global do Pix Prêmio.
 - Um único grupo global em formação por vez.
 - Tamanho do grupo configurável globalmente pelo Administrador Geral (default 200), com números da sorte distintos e sem repetição; a alteração vale para o próximo grupo, preservando o snapshot do grupo ativo.
-- Um único sorteio automático pelo servidor por grupo fechado, selecionando um dos 200 números e gerando um único ganhador.
+- Um único sorteio automático pelo servidor por grupo fechado, selecionando um dos números válidos do grupo conforme o seu snapshot e gerando um único ganhador.
 - Prazo de resgate de até 7 dias; após a expiração, o crédito não resgatado fica para a plataforma APE.
 - Crédito dos 20% do cambista no fechamento automático das 18h, sem novo crédito na quitação.
 - Prêmio do grupo: 50% da soma dos preços efetivamente registrados nos títulos daquele grupo.
