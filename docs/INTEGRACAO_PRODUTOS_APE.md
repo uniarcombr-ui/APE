@@ -99,7 +99,7 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
 - Cada produto mantém seus próprios lançamentos de apuração, cobranças, obrigações e snapshots. Os créditos de comissão de todos os produtos são registrados em uma única carteira por cambista, com referência obrigatória ao produto e ao fechamento de origem. A carteira consolida os valores disponíveis e bloqueados; o saque é único e utiliza somente o saldo disponível total.
-- Não importar dados históricos nem alterar migrations sem auditoria, plano de compatibilidade e preservação dos registros.
+- A APE será instalada com banco de dados novo e vazio. Não importar usuários, lojas, produtos, mercadorias, títulos, vendas, sorteios, resultados, prêmios, saldos, comissões, cobranças ou qualquer histórico de sistemas anteriores. As migrations devem definir o schema inicial limpo da plataforma; não há obrigação de preservar dados operacionais que nunca serão importados.
 
 ## 10. Resultado da auditoria técnica — 29/12/2026
 
@@ -119,15 +119,15 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - Portanto, não está implementado o bloqueio/desbloqueio independente do Pix Prêmio por quitação diária do repasse. A carteira única, por si só, não supre esse fluxo.
 
 ### 10.3 Correção necessária antes de ativação
-1. Persistir origem e estado financeiro da emissão Pix Prêmio sem reinterpretar registros históricos nem alterar a fila global.
-2. Definir migração retrocompatível e trilha de reconciliação para títulos já existentes; não classificar registros antigos como CASH ou PIX por inferência.
+1. Persistir a origem e o estado financeiro de cada nova emissão Pix Prêmio por meio de uma compra canônica, sem alterar a fila global.
+2. Como o banco será novo e não receberá registros anteriores, não criar mecanismo de migração/reconciliação de títulos históricos inexistentes. Garantir que o schema inicial represente corretamente as modalidades CASH e PIX desde a primeira operação.
 3. Implementar fechamento Pix Prêmio separado, idempotente por cambista e corte diário de 18h, apurando somente vendas confirmadas no período.
 4. Calcular comissão de 20% sobre a base correta do Pix Prêmio, creditar uma única vez na carteira consolidada com `productCode=PIX_PREMIO` e manter o crédito bloqueado enquanto houver repasse pendente.
 5. Cobrar integralmente o bruto das vendas em dinheiro, sem deduzir comissão; usar Mercado Pago para a cobrança Pix do repasse e permitir confirmação presencial integral pelo Administrador Geral.
 6. Fazer a quitação liberar somente os créditos `PIX_PREMIO` vinculados àquela cobrança e bloquear/desbloquear somente o Pix Prêmio daquele cambista.
 7. Acrescentar testes unitários e PostgreSQL para cortes, vendas CASH/PIX, idempotência, concorrência, reconciliação, baixa manual, carteira consolidada e isolamento entre produtos.
 
-Não ativar o fluxo em produção nem inferir a modalidade de títulos históricos sem migração e reconciliação auditáveis.
+Não ativar o fluxo em produção sem os testes de ponta a ponta. Não existe cenário de classificação de títulos históricos: a base começa vazia e somente receberá operações novas.
 
 ## 11. Critérios de aceite
 
@@ -145,7 +145,7 @@ Não ativar o fluxo em produção nem inferir a modalidade de títulos históric
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
 - No Pix Prêmio, Mercado Pago é o provedor de recebimento das compras e Asaas é o provedor de transferência dos prêmios. No Super Sena, preservar os fluxos próprios definidos em seu documento funcional.
-- Código legado só é removido após auditoria de uso e preservação histórica.
+- Como o banco será novo e não haverá carga de dados anteriores, código de produtos/mercadorias, resgates externos e fluxos financeiros revogados deve ser removido após verificar dependências internas; não manter caminhos de compatibilidade apenas para preservar registros que não serão migrados.
 
 ## 12. Limites e autorização
 
