@@ -81,11 +81,14 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 ## 8. Provedores financeiros — responsabilidades por fluxo
 
 - **Pix Prêmio — entrada:** Mercado Pago. A compra do Título de Capitalização é paga via Pix pela API do Mercado Pago. O QR Code/cobrança é criado pelo backend; a emissão do título e sua entrada na fila global dependem da confirmação efetiva, validada e idempotente do pagamento pelo Mercado Pago.
-- **Pix Prêmio — saída:** Asaas. O ganhador lê o QR Code do título no celular, informa sua chave Pix e solicita o resgate. O backend valida a elegibilidade e realiza a transferência do prêmio pela API do Asaas. O resgate só é concluído após confirmação canônica da transferência.
-- **Super Sena:** preservar Mercado Pago para recebimentos e os provedores de saída conforme a especificação funcional própria do produto; não alterar os fluxos do Super Sena por causa desta decisão do Pix Prêmio.
-- Não inverter as responsabilidades: Mercado Pago recebe a compra do título; Asaas transfere o prêmio ao ganhador.
+- **Prêmios dos dois produtos — modalidade exclusiva:** todo prêmio do Pix Prêmio e do Super Sena é pago exclusivamente por transferência Pix ao ganhador, dentro da plataforma APE. O ganhador lê o QR Code do Título de Capitalização, informa sua chave Pix e solicita o resgate; o backend valida título, resultado, elegibilidade, prazo, valor e chave, registra a solicitação de forma transacional/idempotente e só conclui o pagamento após confirmação canônica do provedor.
+- **Pix Prêmio — saída:** Asaas. A transferência do prêmio ao ganhador é realizada pela API do Asaas, conforme o fluxo de resgate definido no documento funcional do Pix Prêmio.
+- **Super Sena — saída:** a modalidade também é exclusivamente Pix e deve ocorrer pelo fluxo digital da plataforma. O provedor e o contrato técnico de transferência devem seguir a definição funcional própria do Super Sena; não presumir um provedor que não esteja especificado.
+- Não existe prêmio em dinheiro físico, mercadoria, retirada presencial, entrega externa ou pagamento direto por cambista/loja. CASH refere-se somente à modalidade de venda em dinheiro recebida pelo cambista, nunca à modalidade de pagamento de prêmio.
 - As integrações devem manter credenciais, referências externas, webhooks, reconciliação e registros separados por produto e finalidade. Não compartilhar cobrança de compra com transferência de prêmio.
 - Não ativar pagamentos ou transferências reais em produção, não alterar credenciais e não realizar deploy sem autorização operacional expressa.
+
+- **Regra transversal obrigatória de premiação:** os únicos prêmios disponíveis na APE são prêmios pagos via Pix. Todo resgate acontece exclusivamente pela plataforma, mediante leitura do QR Code do Título de Capitalização e informação da chave Pix pelo ganhador. Nenhum operador, cambista ou loja pode entregar, pagar ou liquidar prêmio por fora da plataforma.
 
 ## 9. Fronteiras de domínio, nomenclatura e dados
 
