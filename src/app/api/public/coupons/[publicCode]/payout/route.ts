@@ -105,7 +105,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "COUPON_PAYOUT_NOT_FOUND") return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
-    if (code === "COUPON_CUSTOMER_REDEMPTION_NOT_AVAILABLE") return NextResponse.json({ error: "O prazo de 30 dias terminou ou este prêmio já foi resgatado." }, { status: 409, headers });
+    if (code === "COUPON_CUSTOMER_REDEMPTION_NOT_AVAILABLE") return NextResponse.json({ error: "O prazo de resgate de sete dias terminou ou este prêmio já foi resgatado." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE") return NextResponse.json({ error: "Não foi possível confirmar o valor deste prêmio para solicitar o Pix." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_PIX_KEY_INVALID") return NextResponse.json({ error: "A chave Pix não corresponde ao tipo informado." }, { status: 400, headers });
     if (code === "COUPON_PAYOUT_ALREADY_EXISTS") return NextResponse.json({ error: "Este prêmio já possui uma solicitação de pagamento ativa ou registrada." }, { status: 409, headers });
