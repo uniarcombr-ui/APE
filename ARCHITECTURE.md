@@ -1,56 +1,130 @@
-# Arquitetura — Meu Vale Pix: Plataforma de Benefícios
+# Arquitetura técnica — APE
 
-## Regra vigente do produto
+**Documento técnico de referência do estado implementado.** A arquitetura descrita deve ser conferida contra o código e os testes antes de qualquer alteração. Regras históricas e arquivos em `docs/originais/` são preservados para rastreabilidade, mas não prevalecem sobre as regras vigentes deste documento e das especificações atuais dos produtos.
 
-As regras desta seção são as regras atuais e prevalecem sobre qualquer documentação, tela ou código legado que as contradiga. Quando o usuário definir uma nova regra, atualizar este documento e implementar a nova regra; não reutilizar regras antigas como padrão.
+## 1. Visão geral
 
-### Resgate do prêmio pelo ganhador
-- Quando o cupom for premiado e estiver dentro do prazo de 30 dias, o ganhador realiza o resgate pelo próprio celular.
-- O ganhador informa sua chave Pix e o tipo correspondente na página pública do cupom.
-- O prêmio é transferido via Pix para a chave informada pelo ganhador, em qualquer lugar.
-- O ganhador não precisa ir à loja, falar com atendente, usar maquininha ou apresentar QR Code na loja.
-- A maquininha não participa do pagamento do prêmio ao ganhador. A página pública permite consultar o resultado e iniciar o pedido de Pix pelo próprio ganhador.
+APE — Assessoria de Promoção e Eventos — é uma plataforma única que reúne os produtos **Pix Prêmio** e **Super Sena**, com operação web, API, banco de dados e aplicativo Android de maquininha no mesmo repositório. Os dois produtos compartilham autenticação operacional, cadastros de cambistas, infraestrutura, carteira/controles financeiros quando previstos e serviços comuns, mas mantêm regras próprias de emissão, sorteio, premiação e fechamento.
 
-### Prêmio abandonado após 30 dias
-- Se o ganhador não solicitar o prêmio dentro de 30 dias após o sorteio, o prêmio fica disponível para saque pelo administrador da loja de origem.
-- O administrador da loja visualiza os prêmios liberados na área administrativa da própria loja e solicita o Pix para a chave Pix da loja, previamente validada.
-- O saque é feito pelo painel web da loja; não usa maquininha, leitura de QR Code ou apresentação do cupom pelo administrador.
-- A associação interna do prêmio ao cupom de origem pode ser mantida para auditoria, idempotência e prevenção de pagamento duplicado, mas o cupom/QR Code não é exigido do administrador para sacar.
-- O pagamento só é considerado concluído após confirmação confiável do provedor Pix. Tentativas ambíguas permanecem em conciliação e não liberam novo pagamento.
+A aplicação web usa Next.js App Router. As páginas, componentes, Route Handlers e casos de uso ficam no projeto TypeScript. O PostgreSQL é a fonte persistente de verdade; Prisma fornece acesso e migrações. O Android é um cliente separado, não uma segunda implementação das regras financeiras: operações críticas são validadas no servidor.
 
-### Separação dos fluxos
-- O Pix do ganhador e o saque do prêmio abandonado pela loja são operações distintas.
-- O primeiro usa a chave Pix informada pelo ganhador; o segundo usa a chave Pix validada da loja de origem.
-- Cada prêmio só pode ser pago uma vez. Manter trilha de auditoria, idempotência e conciliação com o provedor.
+## 2. Tecnologias e execução
 
-## Produto e áreas
+- TypeScript, Next.js App Router e React para aplicação web e APIs.
+- PostgreSQL como banco transacional.
+- Prisma como ORM, schema e histórico de migrações.
+- Zod para validação de payloads.
+- Vitest, ESLint e TypeScript para qualidade.
+- Aplicativo Android nativo em `android-app/`, com impressão térmica Bluetooth.
+- GitHub Actions para validação contínua e compilação Android.
+- Docker/Node conforme os arquivos de build e execução do repositório.
 
-A aplicação é uma plataforma de cupons promocionais com QR Code.
+As versões e comandos exatos são os declarados em `package.json`, lockfile, workflow e Dockerfile. Não presumir que um serviço externo ou variável de ambiente está configurado apenas porque existe integração no código.
 
-| Área | Perfil | Responsabilidade |
-|---|---|---|
-| Administrador Geral | ADMIN | Gestão global das lojas, modalidades, comissões, regras de lotes e indicadores |
-| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja e saque dos prêmios abandonados |
-| Maquininha | CASHIER | Emissão, impressão e consulta operacional de cupons; não paga prêmio ao ganhador |
-| Consumidor | Público | Consulta do cupom e solicitação do próprio prêmio via Pix |
+## 3. Organização do código
 
-## Estrutura técnica
+```text
+/
+├── src/
+│   ├── app/                 # páginas, layouts e Route Handlers HTTP
+│   ├── components/          # componentes de interface por área
+│   ├── domain/              # regras puras, cálculos e validações
+│   ├── modules/             # casos de uso e serviços de aplicação
+│   ├── lib/                 # autenticação, sessão e infraestrutura comum
+│   ├── generated/prisma/    # artefatos gerados; não editar manualmente
+│   └── test/                # utilitários e configuração de testes
+├── prisma/
+│   ├── schema.prisma        # modelo relacional
+│   └── migrations/          # migrações SQL versionadas
+├── android-app/             # cliente Android da maquininha
+├── docs/                    # especificações, decisões e auditorias
+│   └── originais/           # documentos originais preservados
+├── public/                  # assets públicos
+├── scripts/                 # scripts operacionais e administrativos
+└── .github/workflows/       # CI e compilação
+```
 
-- `src/app`: páginas e rotas HTTP.
-- `src/components/admin`: administração geral.
-- `src/components/store`: administração da loja.
-- `src/components/cashier`: interface operacional.
-- `src/modules/benefits`: emissão, filas, lotes, apuração e regras.
-- `src/modules/payments`: cobranças e transferências Pix.
-- `android-app`: APK Kotlin nativo.
-- `prisma/schema.prisma`: modelo PostgreSQL.
-- `prisma/migrations`: histórico de alterações.
+### Responsabilidade das camadas
 
-## Operação e pagamentos
+- `src/app`: interface de rotas e fronteira HTTP. Deve autenticar, autorizar, validar e delegar a regra de negócio aos módulos.
+- `src/components`: apresentação e interação. Não é fonte de verdade para preço, autorização, sorteio ou confirmação de pagamento.
+- `src/domain`: cálculos e regras determinísticas sem dependência direta de rede ou banco.
+- `src/modules`: orquestração de casos de uso, transações e integração entre domínio e persistência.
+- `src/lib`: serviços compartilhados, sessão, autenticação e infraestrutura.
+- `prisma`: estrutura persistente e evolução versionada do banco.
+- `android-app`: experiência da maquininha, autenticação operacional e impressão; o servidor continua responsável por validar a operação e confirmar pagamentos.
 
-A plataforma é responsável por executar e conciliar os pagamentos Pix. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos financeiros independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
+## 4. Produtos e limites de domínio
 
-## Manutenção e limites
+### 4.1 Pix Prêmio
 
-- Código, telas e documentos legados que contrariem a seção “Regra vigente do produto” devem ser atualizados; não são fonte de regra.
-- Não executar deploy, alterações de infraestrutura, migrações em produção, transferências Pix reais ou geração de APK sem autorização expressa.
+- Usa uma única fila global compartilhada entre lojas e cambistas.
+- Há somente um grupo global ativo/em formação por vez.
+- O grupo possui um snapshot próprio de tamanho, quantidade de ganhadores e versão da regra.
+- A quantidade de ganhadores permanece em **1**. O tamanho do grupo é configurável pelo Administrador Geral.
+- O preço do título é configurável pelo Administrador Geral.
+- Rateio vigente: 50% fundo do ganhador, 30% plataforma e 20% cambista.
+- O sorteio é disparado pelo fechamento do grupo, não pelo fechamento financeiro do cambista.
+- O fechamento cria automaticamente o grupo seguinte; o grupo já aberto mantém seu snapshot.
+
+### 4.2 Super Sena
+
+- Produto numérico independente, sem grupo global do Pix Prêmio.
+- Cada título/jogada recebe número de seis algarismos gerado no servidor e participa da rodada definida pelo fluxo do produto.
+- O valor da jogada é configurável pelo Administrador Geral.
+- As categorias, multiplicadores, horários de sorteio, comissão e acerto seguem `docs/SUPER_SENA.md` e as regras vigentes implementadas.
+- Não aplicar ao Super Sena o rateio 50%/30%/20% do Pix Prêmio.
+
+## 5. Configurações comerciais persistentes
+
+A configuração global `product_pricing` é armazenada em `Setting` como JSON validado por `src/domain/product-pricing.ts`. Contém:
+
+- `pixPremioTitleCents`: preço do título Pix Prêmio, em centavos inteiros.
+- `superSenaPlayCents`: valor da jogada Super Sena, em centavos inteiros.
+
+Valores iniciais: R$ 5,00 para cada produto. Faixa validada pelo servidor: R$ 1,00 a R$ 1.000.000,00. A interface administrativa não é a autoridade: a API valida e persiste. A rota `/api/admin/product-pricing` é exclusiva do ADMIN, valida a origem da requisição e registra `SettingChange` e `AuditEvent` (`PRODUCT_PRICING_UPDATED`).
+
+Novas compras leem a configuração vigente no servidor. Compras existentes e replays idempotentes preservam o valor já gravado em `Purchase.totalCents`/pagamento; uma alteração de preço não recalcula cobranças ou compras anteriores.
+
+A configuração global do grupo Pix Prêmio é administrada separadamente pela configuração de sorteio compartilhado. O tamanho permitido é validado no servidor (1 a 100.000); a quantidade de ganhadores é invariavelmente 1. A alteração é auditada. O grupo ativo mantém `batchSize`, `winnersPerBatch` e `ruleVersion` gravados no próprio grupo; a nova configuração se aplica ao próximo grupo criado.
+
+## 6. Persistência e consistência
+
+- Valores monetários são armazenados em centavos inteiros.
+- `Setting` guarda configurações globais; `SettingChange` registra histórico de mudanças.
+- `AuditEvent` registra ações administrativas e eventos relevantes.
+- Compras, pagamentos, títulos/cupons, grupos, participações, comissões e movimentos financeiros são persistidos em modelos Prisma definidos em `prisma/schema.prisma`.
+- Migrations são append-only por padrão: não apagar ou reescrever migrações já aplicadas.
+- Snapshots em compras/títulos/grupos preservam as regras aplicadas no momento de contratação ou criação.
+- Operações de emissão, fechamento, sorteio, confirmação e liquidação devem ser transacionais e idempotentes.
+- Filas e contadores devem ser protegidos contra concorrência por locks/constraints no banco; contagem persistida de membros é a referência para invariantes do grupo.
+
+## 7. Pagamentos e integrações
+
+- **Mercado Pago**: cobrança/entrada Pix de compras dos títulos, incluindo Pix Prêmio e Super Sena, conforme os fluxos implementados.
+- **Asaas**: transferência/saída Pix para resgate de prêmio quando aplicável ao fluxo de payout aprovado.
+- A criação de QR Code não confirma pagamento.
+- A confirmação exige validação server-side do estado e valor junto ao provedor, com webhook/reconciliação, idempotência e proteção contra duplicidade.
+- Dinheiro em espécie é registrado pelo fluxo autorizado de caixa; não deve ser tratado como confirmação de Pix.
+- Não implementar cartão, NFC ou maquininhas de cartão.
+
+## 8. Autenticação, autorização e segurança
+
+A sessão e a autorização são verificadas no servidor. O papel ADMIN é exigido para configurações globais. Operações de cambista são vinculadas ao login/usuário, não à maquininha física. Endpoints devem verificar sessão, papel, estado da conta, propriedade dos registros e origem quando aplicável. Segredos não podem ser versionados nem registrados em logs. A UI esconder ações não substitui autorização no backend.
+
+## 9. Maquininha Android e impressão
+
+A maquininha usa um único aplicativo Android para os dois produtos e o menu do cambista. A tela inicial vigente contém APE, SUPER SENA, PIX PRÊMIO e MENU DO CAMBISTA. As telas dos produtos apresentam as ações PIX, DINHEIRO e VOLTAR. O login do cambista é único; os dados do operador são centralizados no servidor e compartilhados entre dispositivos autorizados. A impressora térmica Bluetooth é pareada uma vez e reconectada pelo aplicativo. O QR Code impresso identifica/consulta o título; não é confirmação de pagamento. A impressão deve respeitar o modelo específico de cada produto e usar a resposta oficial do servidor.
+
+## 10. Qualidade, entrega e limites operacionais
+
+Antes de integrar alterações: executar validações Prisma, TypeScript, testes, lint, build web e compilação Android conforme aplicável. CI é o gate de validação. Não fazer merge em `main`, deploy, migração em produção, alteração de dados reais, cobrança ou transferência Pix real sem autorização expressa. Documentos em `docs/originais/` são preservados e não devem ser reescritos para simular decisões atuais.
+
+## 11. Documentos de referência
+
+- `docs/PIX_PREMIO.md`: especificação funcional do Pix Prêmio.
+- `docs/SUPER_SENA.md`: especificação funcional do Super Sena.
+- `docs/PRODUCT_RULES.md`: regras gerais de produto vigentes, quando não conflitarem com as especificações específicas.
+- `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`: decisão sobre preços e tamanho de grupo configuráveis.
+- `docs/SECURITY_ARCHITECTURE.md`: controles de segurança.
+- `docs/originais/`: documentos de origem preservados para rastreabilidade.
