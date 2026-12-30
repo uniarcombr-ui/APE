@@ -13,7 +13,7 @@
 - O Pix Prêmio é um produto da plataforma APE em que o participante adquire um **Título de Capitalização**, no valor definido pela configuração global de preços do Administrador Geral (default inicial de R$ 5,00).
 - A denominação operacional e impressa é **Título de Capitalização**. Não utilizar “cupom”, “bilhete” ou “comprovante” como nome do produto emitido ao participante: o documento é sempre um Título de Capitalização.
 - O título participa de um grupo global. Quando o grupo é completado e fechado, ocorre o sorteio do grupo.
-- O prêmio é em dinheiro e seu recebimento ocorre por Pix, iniciado pelo ganhador mediante leitura do QR Code do título e informação de sua chave Pix, conforme o fluxo de resgate já existente.
+- Todo prêmio é em dinheiro e sacável exclusivamente dentro da plataforma, via Pix. O ganhador lê o QR Code do Título de Capitalização, informa sua chave Pix e solicita o resgate pelo fluxo da plataforma. Nenhum prêmio é entregue em espécie, em mercadoria ou por fora da plataforma.
 - O modelo de participação econômica do Pix Prêmio possui três partes: **ganhador, plataforma e cambista**.
 - O documento original em `docs/originais/MEU_VALE_PIX.md` deve permanecer intacto. Este documento é a especificação de trabalho.
 
@@ -95,7 +95,7 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 - O ganhador inicia o resgate pela leitura do QR Code do Título de Capitalização e informa sua chave Pix no fluxo existente.
 - O QR Code, isoladamente, não comprova que o título é premiado nem autoriza pagamento. O servidor valida título, grupo, resultado, titularidade/estado do prêmio e elegibilidade.
 - O pagamento do prêmio será realizado exclusivamente por transferência Pix pela **API do Asaas**. O ganhador lê o QR Code do título no próprio celular, informa sua chave Pix e confirma a solicitação. O servidor valida o título, o resultado, o prazo, o valor e a chave Pix; reserva o resgate de forma transacional/idempotente; solicita a transferência pela API do Asaas; e só marca o prêmio como pago após confirmação canônica do estado da transferência. Timeout ou resposta ambígua não autoriza repetir a transferência.
-- O prêmio não é pago em espécie pelo cambista.
+- Todo prêmio é resgatado exclusivamente pelo fluxo digital da plataforma, mediante QR Code do título e transferência Pix validada pelo servidor. Não existe entrega externa, pagamento em espécie ou premiação em mercadoria.
 - A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
 - O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.
 - O prazo de resgate é de até 7 dias corridos contados da publicação do resultado; após esse prazo, o crédito de prêmio não resgatado expira e fica destinado à plataforma APE.
@@ -154,7 +154,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Cada cobrança pertence a um único cambista e a um único fechamento.
 - O total bruto CASH devido e a participação de 20% do cambista são valores distintos e não compensáveis. A participação do cambista é creditada uma única vez no fechamento automático das 18h.
 - A quitação deve ser integral, auditável e idempotente.
-- Preservar histórico de vendas, grupos, fechamentos, cobranças, quitações, confirmações manuais, créditos e desbloqueios.
+- Registrar e manter auditável o histórico gerado pela própria APE desde sua implantação. Não importar histórico de plataformas, bancos de dados ou operações anteriores.
 - Não lançar vendas em dinheiro como débitos na carteira do cambista nem criar saldo negativo para representar repasse. A carteira de comissão é única por cambista e acumula os créditos liberados de todos os produtos APE; cada lançamento preserva produto de origem, fechamento e cobrança relacionados. Valores ainda bloqueados não integram o saldo disponível para saque.
 - Não permitir que a situação financeira de um cambista afete o fechamento, sorteio ou prêmio de outro cambista.
 
