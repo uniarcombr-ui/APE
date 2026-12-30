@@ -44,7 +44,7 @@ O Super Sena possui exatamente cinco categorias premiadas:
 
 ## 4. Valor do Título de Capitalização, divisão da aposta e multiplicadores
 
-### 4.1 Preço fixo e rateio contábil
+### 4.1 Preço configurável e rateio contábil
 
 - O valor inicial padrão da jogada é **R$ 5,00**, configurável pelo Administrador Geral para novas compras.
 - O preço é definido no servidor pela configuração global do Administrador Geral; jogador e cambista não podem informar ou substituir o valor.
@@ -119,7 +119,7 @@ São aceitas exclusivamente duas formas de pagamento: **Pix** e **dinheiro em es
 
 ### 7.2 Dinheiro em espécie
 
-- No fluxo de cambista, o cliente entrega exatamente **R$ 5,00** em dinheiro ao cambista.
+- No fluxo de cambista, o cliente entrega em dinheiro o valor vigente da jogada, calculado e persistido pelo servidor na compra.
 - O cambista registra a venda como recebida em dinheiro e o sistema confirma a emissão do título conforme o fluxo operacional.
 - O valor recebido em espécie permanece no caixa do cambista até o fechamento do período.
 - Cada venda deve permanecer rastreável no registro da compra, com cambista, operação, título, rodada, recibo, valor e modalidade de pagamento.
