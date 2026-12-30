@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
         const receiptCode = "MVP-" + randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
         const confirmedAt = new Date();
         const receiptDescription = payout.kind === "STORE_EXPIRED_CLAIM"
-          ? "Saque do prêmio não resgatado pelo consumidor no prazo de 30 dias, realizado pela loja."
+          ? "Liquidação de transferência legada vinculada a prêmio expirado, conforme registro histórico da operação."
           : payout.method === "GOODS"
             ? "Prêmio resgatado em mercadoria; o pagamento correspondente foi transferido à loja."
             : "Valor integral do prêmio transferido ao consumidor por Pix.";
