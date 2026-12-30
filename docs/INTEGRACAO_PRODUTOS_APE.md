@@ -1,6 +1,6 @@
 # Arquitetura de integração dos produtos APE
 
-**Status:** auditoria de implementação em andamento — integração parcial; fechamento e repasse diário do Pix Prêmio ainda não implementados.  
+**Status:** documento de integração e lacunas operacionais. Não usar como prova de implementação integral; conferir cada item com o código e CI. As regras configuráveis de preço e tamanho do grupo estão descritas em `ARCHITECTURE.md` e `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`.  
 **Repositório oficial de trabalho:** uniarcombr-ui/APE  
 **Branch documental:** feature/meu-vale-pix-desenvolvimento  
 **Produtos:** Pix Prêmio e Super Sena
@@ -52,7 +52,7 @@ A interface e a carteira são comuns, mas cada movimento mantém produto de orig
 - O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às **18h**, no horário de Brasília (`America/Sao_Paulo`).
 - O fechamento não é por maquininha, loja, grupo ou rodada; cada cambista possui seu próprio ciclo de apuração.
 - O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
-- O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar 200 títulos; no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
+- O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar a capacidade `batchSize` gravada no grupo (default inicial 200); no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
 - O demonstrativo completo fica disponível ao cambista.
 - A comissão é lançada na carteira digital única do cambista no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível, identificado pela origem, mas bloqueado para saque enquanto a cobrança de repasse daquele produto estiver pendente. A quitação libera o crédito já lançado correspondente àquela cobrança; não gera novo crédito.
 - O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
@@ -94,7 +94,7 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - O Título de Capitalização do Pix Prêmio exibe **Nº DO GRUPO** e **Nº DA SORTE**. O Título de Capitalização do Super Sena exibe somente **Nº DA SORTE**, com seis algarismos.
 - APE — Assessoria de Promoção e Eventos é a mantenedora e aparece no rodapé, não como nome principal do produto.
 
-- Pix Prêmio preserva sua fila global, grupo global, Títulos de Capitalização, distribuição econômica e fluxo de premiação próprios. O grupo é sorteado automaticamente ao completar 200 títulos confirmados, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
+- Pix Prêmio preserva sua fila global, grupo global, Títulos de Capitalização, distribuição econômica e fluxo de premiação próprios. O grupo é sorteado automaticamente ao completar a capacidade `batchSize` gravada no grupo, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
 - Super Sena emite um Título de Capitalização por operação, com número da sorte de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios. Seus sorteios ocorrem a cada 15 minutos, totalizando 96 por dia, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
 - Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
