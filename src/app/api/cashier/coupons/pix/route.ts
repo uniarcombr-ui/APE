@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { createPixOrder, getPixOrder } from "@/modules/payments/mercado-pago";
+import { DEFAULT_PRODUCT_PRICING, parseProductPricing } from "@/domain/product-pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,14 +43,17 @@ export async function POST(request: NextRequest) {
         include: { payment: true },
       });
       if (existing) {
-        if (existing.productCode !== "PIX_PREMIO" || existing.cashierId !== user.id || existing.paymentMethod !== "PIX" || existing.totalCents !== 500) {
+        if (existing.productCode !== "PIX_PREMIO" || existing.cashierId !== user.id || existing.paymentMethod !== "PIX" || existing.totalCents < 100) {
           throw new Error("PIX_PREMIO_PURCHASE_IDEMPOTENCY_CONFLICT");
         }
-        if (!existing.payment || existing.payment.provider !== "MERCADO_PAGO" || existing.payment.amountCents !== 500) {
+        if (!existing.payment || existing.payment.provider !== "MERCADO_PAGO" || existing.payment.amountCents !== existing.totalCents) {
           throw new Error("PIX_PREMIO_PURCHASE_PAYMENT_INVARIANT");
         }
         return existing;
       }
+      const pricingSetting = await tx.setting.findUnique({ where: { key: "product_pricing" } });
+      let priceCents = DEFAULT_PRODUCT_PRICING.pixPremioTitleCents;
+      if (pricingSetting) { let raw: unknown; try { raw = JSON.parse(pricingSetting.value); } catch { throw new Error("PIX_PREMIO_PRICING_INVALID"); } const pricing = parseProductPricing(raw); if (!pricing) throw new Error("PIX_PREMIO_PRICING_INVALID"); priceCents = pricing.pixPremioTitleCents; }
       const cashier = await tx.user.findUnique({
         where: { id: user.id }, select: { id: true, role: true, status: true, storeId: true },
       });
@@ -62,14 +66,14 @@ export async function POST(request: NextRequest) {
           status: "PENDING_PAYMENT",
           productCode: "PIX_PREMIO",
           paymentMethod: "PIX",
-          totalCents: 500,
+          totalCents: priceCents,
           currency: "BRL",
           idempotencyKey: parsed.data.idempotencyKey,
           payment: { create: {
             provider: "MERCADO_PAGO",
             idempotencyKey: paymentKey,
             status: "PENDING",
-            amountCents: 500,
+            amountCents: priceCents,
             expiresAt: new Date(Date.now() + 30 * 60 * 1000),
           } },
         },
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
     }, { isolationLevel: "Serializable" });
 
     if (purchase.status === "CONFIRMED" && purchase.payment?.status === "CONFIRMED") {
-      return NextResponse.json({ purchase: { id: purchase.id, status: purchase.status, totalCents: 500 }, paymentActionRequired: false }, { status: 200, headers });
+      return NextResponse.json({ purchase: { id: purchase.id, status: purchase.status, totalCents: purchase.totalCents }, paymentActionRequired: false }, { status: 200, headers });
     }
     const payment = purchase.payment;
     if (!payment) throw new Error("PIX_PREMIO_PURCHASE_PAYMENT_INVARIANT");
@@ -88,7 +92,7 @@ export async function POST(request: NextRequest) {
           purchaseId: purchase.id,
           paymentIdempotencyKey: payment.idempotencyKey,
           playerId: user.id,
-          amountCents: 500,
+          amountCents: purchase.totalCents,
           productCode: "PIX_PREMIO",
         });
     if (!checkout) return NextResponse.json({
@@ -112,10 +116,10 @@ export async function POST(request: NextRequest) {
       code: "PIX_QR_NOT_READY", purchaseId: purchase.id,
     }, { status: 502, headers });
     return NextResponse.json({
-      purchase: { id: purchase.id, status: purchase.status, totalCents: 500, currency: "BRL" },
+      purchase: { id: purchase.id, status: purchase.status, totalCents: purchase.totalCents, currency: "BRL" },
       pixCheckout: { copyPaste: saved.pixCopyPaste, qrCodeBase64: saved.pixQrCodeBase64, ticketUrl: saved.pixTicketUrl },
       paymentActionRequired: true,
-      message: "Cobrança Pix de R$ 5,00 criada. O título só será emitido após confirmação efetiva do Mercado Pago.",
+      message: "Cobrança Pix criada. O título só será emitido após confirmação efetiva do Mercado Pago.",
     }, { status: 201, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
