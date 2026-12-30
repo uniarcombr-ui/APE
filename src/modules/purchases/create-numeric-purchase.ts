@@ -52,9 +52,9 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
             ? intent.allocation as Record<string, unknown> : null;
           const sameIntent = intent
             ? intent.roundCount === roundCount && savedAllocation !== null && Object.keys(savedAllocation).length === 5 &&
-              true
+              Number.isSafeInteger(existing.totalCents) && existing.totalCents > 0
             : existing.participations.length === roundCount &&
-              existing.participations.every((part) => part.totalCents === perRoundCents && part.numericLines.length === 1);
+              existing.participations.every((part) => part.totalCents === existing.totalCents && part.numericLines.length === 1);
           if (!sameOwner || !sameIntent) throw new PurchaseServiceError("The idempotency key was already used for a different purchase", "IDEMPOTENCY_CONFLICT");
           return existing;
         }
