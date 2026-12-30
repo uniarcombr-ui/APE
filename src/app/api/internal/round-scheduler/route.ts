@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
 
   const now = new Date();
   let couponRedemptionsExpired = 0;
+  let expiredPrizeAmountCents = 0n;
   let failures = 0;
   const errorDetails: Array<{ stage: string; message: string; entityId?: string }> = [];
   const recordFailure = (stage: string, error: unknown, entityId?: string) => {
@@ -53,27 +54,34 @@ export async function POST(request: NextRequest) {
     `;
     for (const candidate of expiredCoupons) {
       try {
-        await authPrisma.$transaction(async (tx) => {
-          const changed = await tx.$queryRaw<Array<{ id: string; storeId: string; deadline: Date }>>`
-            UPDATE "Coupon" c
+        const expiration = await authPrisma.$transaction(async (tx) => {
+          const changed = await tx.$queryRaw<Array<{ id: string; storeId: string; deadline: Date; batchId: string; amountCents: number | null }>>`
+            UPDATE "Coupon" AS c
             SET "status" = 'EXPIRED'
-            WHERE c."id" = ${candidate.id}
+            FROM "CouponBatch" AS b
+            WHERE b."id" = c."batchId"
+              AND c."id" = ${candidate.id}
               AND c."status" = 'WINNER'
               AND c."customerRedemptionDeadline" IS NOT NULL
               AND c."customerRedemptionDeadline" <= ${now}
               AND NOT EXISTS (
                 SELECT 1 FROM "CouponPayout" payout WHERE payout."couponId" = c."id"
               )
-            RETURNING c."id", c."storeId", c."customerRedemptionDeadline" AS "deadline"
+            RETURNING c."id", c."storeId", c."batchId", c."customerRedemptionDeadline" AS "deadline", b."prizePerWinnerCents" AS "amountCents"
           `;
           const coupon = changed[0];
-          if (!coupon) return;
+          if (!coupon) return null;
+          if (coupon.amountCents === null || !Number.isSafeInteger(coupon.amountCents) || coupon.amountCents < 0) {
+            throw new Error("EXPIRED_COUPON_PRIZE_AMOUNT_INVALID");
+          }
           await tx.auditEvent.create({ data: {
             action: "COUPON_CUSTOMER_REDEMPTION_EXPIRED",
             entityType: "Coupon",
             entityId: coupon.id,
             metadata: {
               storeId: coupon.storeId,
+              batchId: coupon.batchId,
+              amountCents: coupon.amountCents,
               deadline: coupon.deadline.toISOString(),
               expiredAt: now.toISOString(),
               rule: "7 dias corridos após a publicação do resultado",
@@ -81,8 +89,12 @@ export async function POST(request: NextRequest) {
               storeOfOriginRetainsClaimRight: false,
             },
           } });
-          couponRedemptionsExpired += 1;
+          return coupon.amountCents;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        if (expiration !== null) {
+          couponRedemptionsExpired += 1;
+          expiredPrizeAmountCents += BigInt(expiration);
+        }
       } catch (error) {
         recordFailure("coupon_redemption_expiration", error, candidate.id);
       }
@@ -94,6 +106,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     ok: failures === 0,
     couponRedemptionsExpired,
+    expiredPrizeAmountCents: expiredPrizeAmountCents.toString(),
     failures,
     errorDetails,
   }, {
