@@ -73,7 +73,7 @@ async function issueSharedCoupon(
   `;
   const config = configs[0];
   if (!config) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
-  const fixedConfig = { batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, version: PIX_PREMIO_RULE_VERSION };
+  const activeRule = { batchSize: config.batchSize, winnersPerBatch: config.winnersPerBatch, version: config.version };
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
@@ -104,9 +104,9 @@ async function issueSharedCoupon(
       data: {
         storeId: null,
         sequenceNumber: currentBatchSequence,
-        batchSize: fixedConfig.batchSize,
-        winnersPerBatch: fixedConfig.winnersPerBatch,
-        ruleVersion: fixedConfig.version,
+        batchSize: activeRule.batchSize,
+        winnersPerBatch: activeRule.winnersPerBatch,
+        ruleVersion: activeRule.version,
       },
     });
     currentBatchId = firstBatch.id;
@@ -147,17 +147,9 @@ async function issueSharedCoupon(
     } });
     throw new Error(`COUPON_QUEUE_COUNTER_DIVERGENCE:${currentBatch.id}:${currentBatchCount}:${actualMemberCount}`);
   }
-  if (actualMemberCount >= PIX_PREMIO_BATCH_SIZE) {
+  if (actualMemberCount >= currentBatch.batchSize) {
     throw new Error("COUPON_QUEUE_REQUIRES_DRAW_RECONCILIATION");
   }
-  if (currentBatch.batchSize !== PIX_PREMIO_BATCH_SIZE || currentBatch.winnersPerBatch !== PIX_PREMIO_WINNERS) {
-    currentBatch = await tx.couponBatch.update({
-      where: { id: currentBatch.id },
-      data: { batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, ruleVersion: PIX_PREMIO_RULE_VERSION },
-      select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
-    });
-  }
-
   const slotCount = actualMemberCount + 1;
   await tx.couponQueueState.update({
     where: { id: GLOBAL_QUEUE_STATE_ID },
@@ -233,9 +225,9 @@ async function issueSharedCoupon(
       data: {
         storeId: null,
         sequenceNumber: nextBatchSequence,
-        batchSize: PIX_PREMIO_BATCH_SIZE,
-        winnersPerBatch: PIX_PREMIO_WINNERS,
-        ruleVersion: PIX_PREMIO_RULE_VERSION,
+        batchSize: nextRule.batchSize,
+        winnersPerBatch: nextRule.winnersPerBatch,
+        ruleVersion: nextRule.version,
       },
     });
     await tx.couponQueueState.update({
@@ -279,7 +271,7 @@ export async function updateGlobalCouponDrawConfig(input: {
   winnersPerBatch: number;
   actorId: string;
 }) {
-  if (input.batchSize !== PIX_PREMIO_BATCH_SIZE || input.winnersPerBatch !== PIX_PREMIO_WINNERS) {
+  if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000 || input.winnersPerBatch !== PIX_PREMIO_WINNERS) {
     throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
   }
   return authPrisma.$transaction(async (tx) => {
@@ -304,16 +296,12 @@ export async function updateGlobalCouponDrawConfig(input: {
       if (!batch || batch.storeId !== null || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
       actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
       if (actualCount !== queue.currentBatchCount) throw new Error("COUPON_QUEUE_COUNTER_DIVERGENCE");
-      if (actualCount >= PIX_PREMIO_BATCH_SIZE) throw new Error("COUPON_QUEUE_REQUIRES_DRAW_RECONCILIATION");
-      await tx.couponBatch.update({ where: { id: batch.id }, data: {
-        batchSize: PIX_PREMIO_BATCH_SIZE,
-        winnersPerBatch: PIX_PREMIO_WINNERS,
-        ruleVersion: PIX_PREMIO_RULE_VERSION,
-      } });
+      if (actualCount >= batch.batchSize) throw new Error("COUPON_QUEUE_REQUIRES_DRAW_RECONCILIATION");
+
     } else {
       const first = await tx.couponBatch.create({ data: {
         storeId: null, sequenceNumber: queue.currentBatchSequence,
-        batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS,
+        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch,
         ruleVersion: PIX_PREMIO_RULE_VERSION,
       } });
       await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
@@ -322,13 +310,13 @@ export async function updateGlobalCouponDrawConfig(input: {
     }
     const updated = await tx.couponDrawConfig.upsert({
       where: { id: GLOBAL_DRAW_CONFIG_ID },
-      create: { id: GLOBAL_DRAW_CONFIG_ID, batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, version: PIX_PREMIO_RULE_VERSION, updatedById: input.actorId },
-      update: { batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, version: PIX_PREMIO_RULE_VERSION, updatedById: input.actorId },
+      create: { id: GLOBAL_DRAW_CONFIG_ID, batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: PIX_PREMIO_RULE_VERSION, updatedById: input.actorId },
+      update: { batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: PIX_PREMIO_RULE_VERSION, updatedById: input.actorId },
     });
     await tx.auditEvent.create({ data: {
-      actorId: input.actorId, action: "PIX_PREMIO_FIXED_DRAW_RULES_ENFORCED",
+      actorId: input.actorId, action: "PIX_PREMIO_DRAW_CONFIG_UPDATED",
       entityType: "CouponDrawConfig", entityId: GLOBAL_DRAW_CONFIG_ID,
-      metadata: { batchSize: PIX_PREMIO_BATCH_SIZE, winnersPerBatch: PIX_PREMIO_WINNERS, ruleVersion: PIX_PREMIO_RULE_VERSION, activeBatchMemberCount: actualCount },
+      metadata: { configuredNextBatchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: PIX_PREMIO_RULE_VERSION, activeBatchMemberCount: actualCount, activeBatchPreserved: Boolean(queue.currentBatchId) },
     } });
     return updated;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 15_000, timeout: 30_000 });
