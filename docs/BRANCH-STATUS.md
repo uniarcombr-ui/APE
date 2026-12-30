@@ -18,6 +18,14 @@ A plataforma é **APE — Assessoria de Promoção e Eventos**, com dois produto
 
 As regras comerciais e operacionais atuais estão descritas nos documentos específicos de cada produto e em `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`. A arquitetura técnica e a estrutura do código estão documentadas em `ARCHITECTURE.md`.
 
+## Premissa obrigatória de implantação — banco novo e sem carga histórica
+
+A plataforma APE será implantada com banco de dados novo e vazio. Não haverá importação ou reaproveitamento de dados de sistemas anteriores: usuários, lojas, produtos, mercadorias, títulos, vendas, sorteios, resultados, prêmios, saldos, comissões, cobranças ou pagamentos. Não é necessário manter compatibilidade operacional com registros antigos inexistentes nessa base. Os documentos em `docs/originais/` permanecem apenas como material documental de referência, não como dados a importar.
+
+Todo prêmio dos dois produtos é sacável exclusivamente pelo fluxo da própria plataforma: leitura do QR Code do Título de Capitalização, informação da chave Pix e transferência validada pelo servidor. Não existe entrega de prêmio em mercadoria, em espécie ou por fora da APE. Portanto, enumerações, rotas e serviços de premiação em mercadoria, resgate por loja ou pagamento externo não fazem parte do produto vigente e devem ser removidos após verificar dependências, em vez de serem mantidos por suposta preservação de histórico operacional.
+
+Esta premissa corrige as ressalvas anteriores deste documento que recomendavam preservar registros legados, compatibilidade de dados antigos ou reconciliação de títulos históricos. As auditorias e testes devem considerar exclusivamente o schema inicial e as operações novas da APE. O histórico a manter é somente aquele que a própria APE gerar após sua implantação.
+
 ## Estado da implementação
 
 - Os preços dos produtos são configuráveis pelo Administrador Geral para novas compras; compras existentes preservam seus valores registrados.
