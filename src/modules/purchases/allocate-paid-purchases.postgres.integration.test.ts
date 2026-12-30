@@ -127,11 +127,11 @@ suite("PostgreSQL paid purchase allocation concurrency", () => {
     const ruleSnapshot = createNumericPrizeRuleSnapshot();
     const allocation = {
       tensCents: 100, hundredsCents: 100,
-      milharCents: 100, quinaCents: 100, senaCents: 100,
+      milharCents: 100, quinaCents: 200, senaCents: 200,
     };
     const purchase = await prisma.purchase.create({
       data: {
-        status: PurchaseStatus.PENDING_PAYMENT, paymentMethod: PaymentMethod.CASH, totalCents: 500,
+        status: PurchaseStatus.PENDING_PAYMENT, paymentMethod: PaymentMethod.CASH, totalCents: 700,
         idempotencyKey: `it-alloc-snapshot-${suffix}`,
         numericIntent: { create: {
           roundCount: 1, numbers: ["123456"], allocation,
