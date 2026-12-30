@@ -15,6 +15,9 @@ export async function recordLateApprovedPayment(
   },
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    // Serialize duplicate provider notifications for the same purchase before
+    // checking the audit trail; AuditEvent intentionally has no unique key.
+    await tx.$queryRaw`SELECT p."id" FROM "Purchase" p JOIN "Payment" pay ON pay."purchaseId" = p."id" WHERE pay."id" = ${input.paymentId} AND p."id" = ${input.purchaseId} FOR UPDATE OF p, pay`;
     const prior = await tx.auditEvent.findFirst({
       where: {
         action: "PIX_PAYMENT_APPROVED_AFTER_PURCHASE_TERMINAL",
