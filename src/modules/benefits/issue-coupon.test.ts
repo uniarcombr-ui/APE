@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
 
 
-describe("Pix Prêmio fixed economic rules", () => {
-  it("requires a fixed R$5 title and a 20% cashier share", () => {
+describe("Pix Prêmio configurable title price and fixed economic split", () => {
+  it("accepts configurable positive title prices and keeps a 20% cashier share", () => {
     expect(resolveStoreCommissionRate(500, 500)).toBe(2000);
-    expect(() => resolveStoreCommissionRate(499, 2000)).toThrow("COUPON_PURCHASE_AMOUNT_INVALID");
-    expect(() => resolveStoreCommissionRate(1000, 2000)).toThrow("COUPON_PURCHASE_AMOUNT_INVALID");
+    expect(resolveStoreCommissionRate(499, 2000)).toBe(2000);
+    expect(resolveStoreCommissionRate(1000, 2000)).toBe(2000);
+    expect(() => resolveStoreCommissionRate(99, 2000)).toThrow("COUPON_PURCHASE_AMOUNT_INVALID");
   });
   it("calculates the 50/30/20 split for a full group", () => {
     expect(calculatePlatformFeeCents(500, 2000)).toBe(150);
