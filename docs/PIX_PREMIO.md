@@ -10,7 +10,7 @@
 
 ## 1. Objetivo e natureza do produto
 
-- O Pix Prêmio é um produto da plataforma APE em que o participante adquire um **Título de Capitalização**, no valor fixo de **R$ 5,00**.
+- O Pix Prêmio é um produto da plataforma APE em que o participante adquire um **Título de Capitalização**, no valor definido pela configuração global de preços do Administrador Geral (default inicial de R$ 5,00).
 - A denominação operacional e impressa é **Título de Capitalização**. Não utilizar “cupom”, “bilhete” ou “comprovante” como nome do produto emitido ao participante: o documento é sempre um Título de Capitalização.
 - O título participa de um grupo global. Quando o grupo é completado e fechado, ocorre o sorteio do grupo.
 - O prêmio é em dinheiro e seu recebimento ocorre por Pix, iniciado pelo ganhador mediante leitura do QR Code do título e informação de sua chave Pix, conforme o fluxo de resgate já existente.
@@ -19,18 +19,18 @@
 
 ## 2. Participações e distribuição do valor
 
-Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica aprovada é:
+Cada título confirmado usa o preço global vigente no momento da criação da compra. O default inicial é R$ 5,00; o Administrador Geral pode alterar o preço para novas compras. Títulos e compras já criados preservam o valor original. A distribuição econômica aprovada é:
 
 | Destinação | Percentual | Valor de referência por título |
 |---|---:|---:|
 | Fundo destinado ao ganhador/prêmio | 50% | R$ 2,50 |
 | Plataforma APE | 30% | R$ 1,50 |
 | Cambista | 20% | R$ 1,00 |
-| **Total** | **100%** | **R$ 5,00** |
+| **Total** | **100%** | **valor configurado** |
 
 - Os percentuais são próprios do Pix Prêmio.
 - Não aplicar ao Pix Prêmio a regra do Super Sena, que possui somente comissão de 20% para o cambista e não utiliza a divisão 50%/30%/20%.
-- O valor de R$ 2,50 por título é destinado ao fundo de premiação. Como cada grupo completo tem 200 títulos e um único ganhador, o prêmio bruto do grupo completo corresponde a R$ 500,00 (50% de R$ 1.000,00).
+- 50% do preço efetivamente registrado em cada título é destinado ao fundo de premiação. O valor total do fundo do grupo é calculado a partir dos valores efetivos dos títulos que compõem aquele grupo; não presumir arrecadação fixa quando o preço for alterado.
 - O ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate do prêmio, conforme o prazo geral adotado na plataforma. Após esse prazo, se o prêmio não for resgatado, o crédito expirado fica destinado à plataforma APE.
 - Todos os cálculos monetários devem utilizar centavos inteiros.
 - Cada título deve preservar um snapshot imutável do preço e da distribuição percentual vigentes no momento da emissão. Alterações futuras não recalculam títulos já emitidos.
@@ -39,11 +39,11 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 
 - Existe **uma única fila global** de títulos do Pix Prêmio, alimentada por todas as lojas/cambistas habilitados.
 - Existe somente **um grupo global em formação por vez** para o Pix Prêmio.
-- Cada grupo contém exatamente **200 títulos confirmados**, correspondentes a **200 números da sorte distintos**.
-- O valor de cada título é R$ 5,00; portanto, a meta de arrecadação bruta de vendas confirmadas por grupo é R$ 1.000,00.
+- Cada grupo contém a quantidade de títulos confirmados registrada no snapshot `batchSize` do próprio grupo. O default inicial/histórico é **200 títulos**, mas o Administrador Geral pode configurar o tamanho global para os próximos grupos.
+- O preço do título é o valor global vigente no momento da compra. A arrecadação-alvo depende do preço e do tamanho gravados no grupo; não há meta fixa de R$ 1.000,00.
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
 - Cada um dos 200 títulos do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
-- Ao completar 200 títulos/números distintos, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando aleatoriamente um dos 200 números da sorte válidos daquele grupo. O resultado gera **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- Ao completar a quantidade `batchSize` gravada no grupo, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando um dos números válidos daquele grupo. O resultado gera **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
 - **O fechamento e o sorteio do grupo são independentes do fechamento financeiro do caixa dos cambistas.** O grupo é sorteado assim que atingir 200 títulos confirmados, sem aguardar o horário diário das 18h, a quitação de cobranças ou a liberação financeira de qualquer cambista. O fechamento de caixa não fecha, adia, antecipa, cancela nem altera grupo ou sorteio.
 - A seleção deve ser executada no servidor, sem escolha manual de número ou intervenção do operador, com registro auditável do grupo, conjunto elegível, método/versão do mecanismo aleatório, instante da execução, número sorteado e resultado.
 - O único ganhador recebe integralmente o fundo de premiação do grupo completo: R$ 500,00 brutos, correspondente aos 50% destinados ao prêmio.
@@ -52,7 +52,7 @@ Cada título confirmado tem preço fixo de R$ 5,00. A distribuição econômica 
 - Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder 200 títulos ou perder/duplicar títulos.
 - O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
-- A quantidade de 200 títulos/números distintos e a existência de um único ganhador por grupo são regras aprovadas. Não deixar esses valores como parâmetros livres por loja.
+- O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores permanece fixa em um.
 - Os 200 números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos da máscara deverá ser definida na implementação sem permitir perda dos zeros à esquerda.
 
 ## 4. Pagamento e condição para emissão do título
@@ -61,17 +61,17 @@ São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em 
 
 ### 4.1 Pagamento por Pix
 
-- A operação gera uma cobrança Pix de R$ 5,00.
+- A operação gera uma cobrança Pix pelo preço global vigente e persistido na compra.
 - A apresentação do QR Code ou a criação da cobrança não confirma o pagamento.
 - A emissão definitiva do Título de Capitalização e sua entrada na fila/grupo ficam condicionadas à confirmação efetiva do pagamento.
-- A cobrança Pix de R$ 5,00 será criada pela API do **Mercado Pago**. A confirmação deverá ocorrer por webhook autenticado e/ou consulta canônica à API do Mercado Pago, com reconciliação quando necessário. O sistema deve validar o identificador da cobrança, referência externa, valor exato de R$ 5,00, moeda BRL e estado efetivamente pago antes de emitir o título.
+- A cobrança Pix será criada pela API do **Mercado Pago** pelo valor persistido na compra. A confirmação deverá ocorrer por webhook autenticado e/ou consulta canônica à API do Mercado Pago, com reconciliação quando necessário. O sistema deve validar o identificador da cobrança, referência externa, valor exato registrado na compra, moeda BRL e estado efetivamente pago antes de emitir o título.
 - O servidor deve validar a cobrança, valor, moeda, referência e estado efetivo do pagamento.
 - Webhooks repetidos, atrasados ou fora de ordem não podem duplicar pagamento, título, posição na fila, participação, comissão ou registro financeiro.
 - Enquanto o Pix não estiver confirmado, a operação permanece pendente e não gera título definitivo nem ocupa vaga no grupo. Se a cobrança não for paga e expirar, a operação é encerrada sem número da sorte; a vaga continua livre para outro comprador.
 
 ### 4.2 Pagamento em dinheiro
 
-- O participante entrega R$ 5,00 em espécie ao operador/cambista da maquininha.
+- O participante entrega em espécie o preço vigente do título, conforme valor calculado e validado pelo servidor.
 - A emissão do título somente é autorizada depois que o operador confirmar manualmente o recebimento do dinheiro na própria operação.
 - A confirmação manual deve identificar o operador/cambista, a loja, a maquininha/sessão, o valor, a data e hora e a operação.
 - A confirmação em dinheiro não pode ser tratada como confirmação Pix nem gerar cobrança Pix de compra ao participante.
@@ -167,7 +167,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 ## 8. Segurança, auditoria e integridade
 
-- O preço de R$ 5,00, a distribuição 50%/30%/20%, a modalidade de pagamento, o grupo e o estado do título são definidos/validados no servidor.
+- O preço global configurável, a distribuição 50%/30%/20%, a modalidade de pagamento, o grupo e o estado do título são definidos/validados no servidor. Cada título preserva o preço efetivamente contratado.
 - Títulos, grupos, resultados, pagamentos, comissões, cobranças, quitações e resgates devem manter trilha de auditoria.
 - Nenhum título confirmado pode ser apagado, duplicado, transferido de grupo ou excluído da apuração por conveniência operacional.
 - A fila global e o fechamento de grupo devem ser protegidos contra concorrência.
@@ -192,15 +192,15 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 ## 11. Regras aprovadas — resumo operacional
 
-- Preço fixo por título: R$ 5,00.
+- Preço inicial padrão por título: R$ 5,00, configurável pelo Administrador Geral para novas compras.
 - Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
 - Uma única fila global do Pix Prêmio.
 - Um único grupo global em formação por vez.
-- 200 títulos confirmados e 200 números da sorte distintos por grupo, sem repetição, em sequência com zeros à esquerda.
+- Tamanho do grupo configurável globalmente pelo Administrador Geral (default 200), com números da sorte distintos e sem repetição; a alteração vale para o próximo grupo, preservando o snapshot do grupo ativo.
 - Um único sorteio automático pelo servidor por grupo fechado, selecionando um dos 200 números e gerando um único ganhador.
 - Prazo de resgate de até 7 dias; após a expiração, o crédito não resgatado fica para a plataforma APE.
 - Crédito dos 20% do cambista no fechamento automático das 18h, sem novo crédito na quitação.
-- Prêmio bruto do grupo completo: R$ 500,00, correspondente aos 50% destinados ao ganhador.
+- Prêmio do grupo: 50% da soma dos preços efetivamente registrados nos títulos daquele grupo.
 - Pagamento do participante por Pix via QR Code ou dinheiro em espécie.
 - Pix do participante só confirma por webhook validado/consulta confiável; dinheiro só confirma por ação manual do operador.
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
