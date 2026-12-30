@@ -1,25 +1,42 @@
-# aplicativo legado de impressão — Princípios de arquitetura e segurança
+# Arquitetura de segurança — princípios e guardrails da APE
 
-Este documento define guardrails de implementação, não uma afirmação de que controles já estejam implementados.
+**Escopo:** princípios obrigatórios de segurança para a plataforma APE.  
+**Status:** este documento define controles esperados; não afirma que todos já estejam implementados. A implementação deve ser verificada nas rotas, módulos, modelos, configurações e testes.
 
 ## Regras obrigatórias
-- Segredos somente em variáveis de ambiente ou secret manager do ambiente; manter `.env.example` sem valores reais e ignorar arquivos `.env*` com segredos.
-- Não colocar tokens de provedor Pix, credenciais de produção, chaves privadas, cookies, dados de clientes ou dumps no Git.
-- Validar no servidor toda entrada, papel, saldo, preço, janela de rodada e estado de pagamento. Nunca confiar em valores calculados pelo navegador.
-- Usar transações de banco de dados e restrições de unicidade para impedir apostas duplicadas, processamento duplicado de webhook, crédito duplicado de prêmio ou saque acima do saldo disponível.
-- Verificar autenticidade do webhook conforme documentação do provedor, persistir o evento de forma segura, tolerar reentregas e processar de forma idempotente.
-- Tratar o estado financeiro como livro-razão auditável; não corrigir saldo diretamente sem lançamento compensatório.
-- Segregar permissões por papel e por proprietário dos dados; não confiar apenas em ocultação de botões no frontend.
-- Proteger autenticação com hash de senha apropriado, cookies de sessão seguros, proteção contra CSRF quando aplicável, limitação de tentativas e logs sem segredos.
-- Auditar alterações administrativas, mudanças de configuração, correções de rodadas e ações financeiras.
-- Usar migrações reversíveis quando possível, backups verificados e plano de rollback antes de mudanças de produção.
-- Separar ambientes de desenvolvimento, teste e produção. Testar pagamentos em sandbox antes de considerar produção.
-- Nenhuma implantação, migração destrutiva ou alteração de serviço de produção sem revisão explícita de impacto.
 
-## Processo de trabalho
-1. Inspecionar o estado atual e documentar decisões antes de escolher a stack.
-2. Implementar exclusivamente na branch oficial `main`; não criar branches paralelas para o fluxo normal.
-3. Entregar mudanças pequenas, com testes e resumo dos arquivos/impactos.
-4. Revisar segurança, compatibilidade e migrações antes de abrir/mesclar PR.
+- Manter segredos somente em variáveis de ambiente ou gerenciador de segredos. O `.env.example` não deve conter valores reais; arquivos de ambiente com segredos não devem ser versionados.
+- Não colocar tokens de provedores Pix, credenciais de produção, chaves privadas, cookies, dados pessoais ou dumps no Git.
+- Validar no servidor toda entrada, papel, propriedade do registro, preço, saldo, janela de rodada e estado de pagamento. Nunca confiar em valores financeiros calculados pelo navegador.
+- Usar transações de banco de dados, restrições de unicidade e idempotência para impedir pagamentos, títulos, participações, comissões, créditos, baixas ou saques duplicados.
+- Verificar a autenticidade dos webhooks conforme a documentação do provedor; persistir eventos de forma segura, tolerar reentregas e processar notificações fora de ordem.
+- O QR Code de cobrança não comprova pagamento. A confirmação Pix deve ocorrer no servidor, por webhook validado e/ou consulta confiável de status, com reconciliação.
+- Manter o estado financeiro como registro auditável. Não corrigir saldo diretamente sem lançamento compensatório rastreável.
+- Segregar permissões por papel e propriedade dos dados. Ocultar ou desabilitar controles na interface não substitui autorização no backend.
+- Proteger autenticação com hash de senha apropriado, cookies de sessão seguros, proteção contra CSRF quando aplicável, limitação de tentativas e logs sem segredos.
+- Auditar alterações administrativas, mudanças de configuração, confirmações de pagamento, ajustes, fechamentos, comissões, cobranças, liberações e saques.
+- Usar migrações revisadas, backups verificados e plano de reversão antes de mudanças em ambientes compartilhados.
+- Separar desenvolvimento, teste e produção. Validar pagamentos em sandbox antes de considerar qualquer fluxo pronto para produção.
+- Não realizar implantação, migração destrutiva ou alteração de serviço de produção sem revisão e autorização explícitas.
+
+## Regras de trabalho do repositório
+
+1. Executar as alterações autorizadas na branch de trabalho registrada em `docs/BRANCH-STATUS.md`.
+2. Não assumir que `main` é a branch de desenvolvimento autorizada para esta etapa.
+3. Entregar mudanças pequenas, com testes e resumo dos arquivos e impactos.
+4. Revisar segurança, compatibilidade e migrações antes de propor merge.
 5. Confirmar variáveis e configurações de ambiente sem expor valores secretos.
-6. Validar em ambiente não produtivo e manter um caminho de reversão.
+6. Validar em ambiente não produtivo e manter caminho de reversão.
+7. Não fazer merge, release ou deploy sem autorização expressa do responsável pelo projeto.
+
+## Pagamentos e dados financeiros
+
+- **Mercado Pago:** fluxo de recebimento de pagamentos de compras/títulos.
+- **Asaas:** fluxo de transferência/saída Pix para pagamento de prêmios, conforme integração aprovada.
+- A confirmação de pagamento deve conferir provedor, identificador, valor, moeda, destinatário/conta e estado esperado, sem confiar apenas em parâmetros enviados pelo cliente.
+- Pagamentos em dinheiro exigem ação autenticada e autorização adequada no servidor.
+- Não implementar pagamento por cartão ou NFC.
+
+## Limite deste documento
+
+Estes princípios são requisitos de segurança e revisão. A presença de uma regra aqui não é evidência de que a funcionalidade esteja concluída. O estado real deve ser reportado com base no código e nos testes da branch validada.
