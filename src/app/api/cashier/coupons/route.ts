@@ -60,6 +60,9 @@ export async function POST(request: NextRequest) {
       idempotencyKey: parsed.data.idempotencyKey,
       purchaseAmountCents,
     });
+    if (!result.batch || !Number.isSafeInteger(result.coupon.numberInBatch)) {
+      return NextResponse.json({ error: "O título foi registrado, mas seus dados de numeração precisam de reconciliação administrativa." }, { status: 503, headers });
+    }
     const store = await authPrisma.store.findUnique({
       where: { id: result.coupon.storeId },
       select: { name: true },
