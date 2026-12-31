@@ -20,6 +20,25 @@ function validOrigin(request: NextRequest) {
   } catch { return false; }
 }
 
+export async function GET(request: NextRequest) {
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
+  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword) {
+    return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+  }
+  const setting = await authPrisma.setting.findUnique({ where: { key: "product_pricing" } });
+  let priceCents = DEFAULT_PRODUCT_PRICING.pixPremioTitleCents;
+  if (setting) {
+    let raw: unknown;
+    try { raw = JSON.parse(setting.value); }
+    catch { return NextResponse.json({ error: "A configuração do preço do título está inválida." }, { status: 503, headers }); }
+    const pricing = parseProductPricing(raw);
+    if (!pricing) return NextResponse.json({ error: "A configuração do preço do título está inválida." }, { status: 503, headers });
+    priceCents = pricing.pixPremioTitleCents;
+  }
+  return NextResponse.json({ priceCents, currency: "BRL" }, { headers });
+}
+
 export async function POST(request: NextRequest) {
   if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
