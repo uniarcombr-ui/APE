@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { authPrisma } from "@/lib/auth/session";
 import {
   processDueSuperSenaCashierClosures,
-  processSuperSenaRemittanceCharges,
+  processCashierRemittanceCharges,
 } from "@/modules/automatic-cashier-settlement";
 
 export const runtime = "nodejs";
