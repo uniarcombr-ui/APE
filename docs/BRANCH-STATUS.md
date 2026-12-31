@@ -352,3 +352,15 @@ A seção 10.12 continua correta quanto ao componente `admin-payment-requests.ts
 A rota de solicitação numérica usa `calculatePrizeFeeBatch` e grava `feeRuleVersion: "physical-prize-fees-v2"`. A implementação atual aplica, quando o prêmio agregado alcança `PRIZE_FEE_THRESHOLD_CENTS`, taxa administrativa de 5% e taxa de transação bancária de 5%, ambas calculadas sobre o valor bruto agregado do recibo e distribuídas proporcionalmente entre as linhas do lote. Abaixo do limite, ambas são zero.
 
 Esta regra foi observada no código, mas **não foi validada nesta revisão contra uma decisão comercial oficial vigente**. Não deve ser tratada como equivalente à divisão comercial de 50% ganhador, 30% plataforma e 20% cambista, nem alterada por inferência. Antes de unificar o payout, localizar o documento que aprovou o limite e as duas taxas, verificar se a taxa bancária é efetivamente custo suportado pelo prêmio ou se deve ser absorvida pela plataforma, e comparar com os snapshots e registros históricos. Preservar integralmente qualquer lote já criado.
+
+
+### 10.15 — Recuperação de solicitação numérica iniciada dentro do prazo (31/12/2026)
+
+- Corrigida a divergência identificada na seção 10.13: o POST de resgate não descarta mais, pelo filtro inicial de candidatos, uma linha cuja solicitação foi registrada dentro dos sete dias após a publicação do resultado, mesmo que a janela pública já tenha terminado.
+- A elegibilidade temporal foi centralizada em `src/domain/numeric-prize-claim-window.ts`. Uma nova solicitação continua proibida após o prazo; uma solicitação tempestiva permanece elegível apenas para recuperação.
+- A correção **não libera repetição de transferência ambígua**: permanecem obrigatórias as verificações posteriores de estado terminal do provedor, com concordância entre a solicitação e o lote em FAILED/CANCELLED. Lotes PROCESSING, timeout, ausência de ID ou estado ambíguo continuam bloqueados para retry.
+- Adicionado teste unitário para solicitação dentro do prazo, solicitação nova após o prazo, pedido tempestivo recuperado depois do prazo, pedido originalmente tardio e ausência de publicação.
+- A consulta de candidatos agora considera todas as rodadas concluídas daquele recibo e aplica a janela temporal no domínio, preservando somente linhas ainda no prazo ou com pedido tempestivo.
+- Nenhuma taxa, percentual, valor de prêmio, snapshot ou regra comercial foi alterado. Nenhuma transferência real foi iniciada.
+- **Validação CI pendente** para os commits desta correção; não declarar a correção validada até a conclusão da execução.
+
