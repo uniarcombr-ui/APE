@@ -51,7 +51,7 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 - A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
 - Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder o `batchSize` gravado no grupo ou perder/duplicar títulos.
-- O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
+- O fechamento, a apuração do fundo de premiação, a seleção e gravação de todos os ganhadores distintos e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
 - O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores é configurável por grupo, entre 1 e o tamanho do grupo.
 - Os números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos deve comportar o tamanho configurado do grupo sem perda de zeros à esquerda.
 
@@ -66,8 +66,8 @@ O título impresso identifica **PIX PRÊMIO**, contém **Nº DO GRUPO** e **Nº 
 ## 5. Apuração do prêmio e prazo de resgate
 
 - Cada grupo fechado realiza um único sorteio e contempla a quantidade de ganhadores registrada no snapshot do grupo.
-- O ganhador recebe o fundo de premiação definido na regra econômica própria do Pix Prêmio; o rateio do produto permanece 50% para o fundo do ganhador, 30% para a plataforma APE e 20% para o cambista.
-- O ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate. Após esse prazo, o direito ao prêmio expira e o valor fica destinado à APE, sujeito ao registro contábil próprio.
+- Os ganhadores dividem igualmente o fundo de premiação, que corresponde a 50% da arrecadação do grupo; o restante da distribuição econômica permanece 30% para a plataforma APE e 20% para o cambista.
+- Cada ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate. Após esse prazo, o direito ao prêmio expira e o valor fica destinado à APE, sujeito ao registro contábil próprio.
 - A forma de resgate é comum aos dois produtos: leitura do QR Code do Título de Capitalização, informação da chave Pix, validação pelo servidor e transferência de saída pelo provedor vigente. Os detalhes técnicos e de segurança desse fluxo ficam exclusivamente em `docs/INTEGRACAO_PRODUTOS_APE.md`.
 
 ## 6. Identificação e impressão do título
