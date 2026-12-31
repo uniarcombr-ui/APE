@@ -740,3 +740,32 @@ Decisão aprovada:
 7. Manter o cartão Pix Prêmio desabilitado até a conclusão desses itens e CI verde.
 
 **Estado:** a Área do Jogador apresenta os dois produtos, mas apenas o checkout PIX do Super Sena está disponível. A integração de compra e resgate Pix Prêmio para PLAYER e o pagamento por carteira continuam pendentes. Nenhum merge, deploy, APK ou pagamento real foi executado.
+
+
+### 10.28 — Auditoria aprofundada de titularidade e liquidação do Pix Prêmio (31/12/2026)
+
+**Verificações de código realizadas após a seção 10.27:**
+- `src/modules/benefits/issue-coupon.ts`: `issueCouponInTransaction` exige usuário `CASHIER` ativo com `storeId`, bloqueia/atualiza limite da loja e grava `Coupon.storeId` e `issuedById`. A função de emissão não recebe `purchaseId` nem `playerId`; a idempotência atual está baseada em chave de emissão do pagamento.
+- `src/modules/payments/confirm-payment.ts`: a ramificação `PIX_PREMIO` exige `paymentMethod === PIX`, provedor Mercado Pago e `purchase.cashierId`; em seguida emite o cupom usando o caixa como emissor. A compra do Super Sena segue outra ramificação. A transação compartilhada e a confirmação canônica devem ser preservadas, mas a ramificação Pix Prêmio precisa reconhecer a compra do Jogador.
+- `prisma/schema.prisma`: `Coupon` exige `storeId` e `issuedById`, não tem `purchaseId` nem `playerId`. `CouponPayout` e `CouponPayoutReceipt` também exigem `storeId`. `CouponBatch.storeId` já é opcional, e a fila global usa `CouponQueueState` com estado global; portanto, o bloqueio principal para compra direta não é a fila, mas a titularidade, emissão, cobrança e liquidação.
+- `src/modules/benefits/start-coupon-pix-payout.ts`: a função exige `storeId`, compara esse valor com `coupon.storeId` e autoriza ator público ou ator da loja. O resgate do ganhador aceita chave Pix fornecida para aquela solicitação e usa Asaas; a transferência é reservada antes da chamada externa, com tentativa persistida e reconciliação. A proteção contra transferência duplicada e a conciliação devem ser mantidas.
+- `src/app/api/public/coupons/[publicCode]/payout/route.ts`: a rota pública busca `coupon.storeId` e passa esse valor ao serviço de resgate. `src/app/api/public/coupons/[publicCode]/route.ts` expõe dados públicos mínimos do título, mas não verifica sessão nem titularidade. A Área do Jogador precisa de rota autenticada própria para apresentar seus títulos e iniciar resgate em nome do titular, sem remover o caminho público já usado pelos títulos do Vendedor.
+- `src/app/api/admin/coupons/route.ts`: o monitor administrativo filtra por `storeId` e apresenta a loja associada. Ao tornar a associação opcional, a listagem precisa distinguir título de venda do Vendedor e compra direta do Jogador, sem perder a rastreabilidade administrativa.
+- `src/app/api/cashier/coupons/pix/route.ts`: compra Pix do Vendedor cria `Purchase` com `cashierId`, `productCode: PIX_PREMIO` e Mercado Pago. Esse caminho deve continuar válido e continuar gerando comissão do Vendedor quando o Vendedor for o responsável pela venda.
+
+**Divergência econômica que exige correção antes de suportar novos canais:**
+- `calculatePrizeAllocationCents` calcula 50% para o fundo de prêmios, 30% para a plataforma e atribui os 20% restantes a `bankReservedCents`.
+- `confirmPixPayment` também cria `CashierCommission` de 20% para compras Pix Prêmio feitas por Vendedor. Assim, o modelo atual registra simultaneamente a reserva de 20% no lote e a comissão de 20% no ledger/fechamento do Vendedor. A semântica e a origem do saldo reservado precisam ser reconciliadas para impedir dupla contabilização ou classificar incorretamente os 20%.
+- A regra aprovada de 50%/30%/20% deve permanecer como snapshot explícito por modalidade/origem da venda. Compra direta do Jogador não pode receber comissão de Vendedor inexistente, nem atribuir essa comissão a um Vendedor fictício. O código e os testes devem distinguir a parcela econômica da comissão efetivamente devida e o destino contábil do saldo sem Vendedor.
+
+**Plano de implementação derivado da auditoria:**
+1. Modelar `Coupon.purchaseId` como vínculo único e obrigatório para títulos originados de compras APE, preservando títulos históricos se houver necessidade de migração compatível; derivar o titular pelo `Purchase.playerId` e manter `cashierId` para rastrear venda de Vendedor. Avaliar nulabilidade temporária somente se exigida pelos registros históricos existentes.
+2. Tornar a associação com `Store` opcional apenas nas entidades em que compra direta do Jogador não possui loja (`Coupon`, `CouponPayout` e `CouponPayoutReceipt`), mantendo constraints e índices para vendas originadas por Vendedor. Auditar todos os consumidores antes de aplicar a migração.
+3. Separar a emissão de cupom do requisito de `CASHIER`: permitir compra `PLAYER` sem loja, sem comissão de Vendedor e sem bypass de autenticação; manter a emissão de Vendedor vinculada ao `cashierId` e à loja real.
+4. Atualizar confirmação do Mercado Pago para emitir exatamente um cupom por compra Pix Prêmio confirmada, com idempotência ligada ao `purchaseId`; a confirmação do pagamento e a emissão devem permanecer na mesma transação.
+5. Criar endpoints autenticados do Jogador para consultar seus títulos Pix Prêmio e solicitar resgate; verificar `Purchase.playerId === session.user.id`, título ganhador, prazo de sete dias e inexistência de payout duplicado. Preservar o fluxo público para os títulos do Vendedor.
+6. Atualizar recibos, monitor administrativo, consultas de histórico, reconciliação Asaas, testes de integração PostgreSQL e fixtures para aceitar títulos sem loja sem relaxar a autorização.
+7. Resolver a classificação econômica dos 20% antes de liberar compras diretas; não lançar comissão de Vendedor sem Vendedor, não duplicar reserva e não alterar silenciosamente o split.
+8. Somente após a conclusão dos fluxos PIX de ambos os produtos, avançar para WALLET do Jogador com débito/ledger transacional, idempotência e concorrência.
+
+**Estado:** esta rodada ampliou a auditoria e registrou os bloqueios concretos, mas não alterou o schema nem os fluxos de produção. A compra direta Pix Prêmio pelo Jogador continua desabilitada. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
