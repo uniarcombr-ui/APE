@@ -60,6 +60,9 @@ export async function createCashPixPremioPurchase(
       idempotencyKey: input.idempotencyKey,
       purchaseAmountCents: input.purchaseAmountCents,
     });
+    if (issued.coupon.issuedById !== cashier.id || issued.coupon.purchaseAmountCents !== input.purchaseAmountCents) {
+      throw new Error("PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT");
+    }
     const updatedPurchase = await tx.purchase.update({
       where: { id: purchase.id },
       data: { receiptCode: issued.coupon.publicCode },
