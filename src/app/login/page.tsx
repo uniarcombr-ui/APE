@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: "Entrar | Meu Vale Pix",
-  description: "Acesse a área administrativa do Meu Vale Pix.",
+  description: "Acesse sua área na plataforma APE.",
 };
 
 export default function LoginPage() {
@@ -13,7 +13,7 @@ export default function LoginPage() {
       <SiteHeader />
       <section className="auth-card" aria-label="Entrar no Meu Vale Pix">
         <LoginForm />
-        <p className="security-note">Acessos administrativos são criados e gerenciados pelo administrador responsável pela plataforma ou pelo estabelecimento.</p>
+        <p className="security-note">O acesso é individual. Entre com o usuário e a senha fornecidos pelo responsável pela plataforma.</p>
       </section>
     </main>
   );
