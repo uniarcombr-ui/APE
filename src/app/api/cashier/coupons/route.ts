@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
-import { issueCoupon } from "@/modules/benefits/issue-coupon";
+import { createCashPixPremioPurchase } from "@/modules/benefits/create-cash-pix-premio-purchase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,8 +45,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await issueCoupon({
-      issuedById: user.id,
+    const result = await createCashPixPremioPurchase(authPrisma, {
+      cashierId: user.id,
       idempotencyKey: parsed.data.idempotencyKey,
       purchaseAmountCents: parsed.data.purchaseAmountCents,
     });
@@ -73,9 +73,10 @@ export async function POST(request: NextRequest) {
     }, { status: result.replayed ? 200 : 201, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code === "COUPON_ISSUE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
-    if (code === "COUPON_ISSUER_FORBIDDEN") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
+    if (code === "PIX_PREMIO_CASH_PURCHASE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
+    if (code === "PIX_PREMIO_CASHIER_NOT_ELIGIBLE") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
     if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do cambista está bloqueada até a quitação integral do repasse." }, { status: 409, headers });
+    if (code === "PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra compra." }, { status: 409, headers });
     if (code === "COUPON_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
     if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
     if (code === "COUPON_STORE_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A comissão desta loja ainda não foi configurada pelo Administrador Geral." }, { status: 503, headers });
