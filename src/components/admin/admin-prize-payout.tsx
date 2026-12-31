@@ -16,6 +16,7 @@ type Winner = {
     netCents: number;
     pixKey: string | null;
     pixKeyMasked: string;
+    providerTransferStatus?: string | null;
     pixKeyType: string | null;
   } | null;
 };
@@ -28,8 +29,6 @@ export function AdminPrizePayout() {
   const [winners, setWinners] = useState<Winner[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -50,38 +49,6 @@ export function AdminPrizePayout() {
     return () => { window.clearTimeout(timer); window.clearInterval(poll); };
   }, [load]);
 
-  async function copyPixKey(winner: Winner) {
-    const key = winner.paymentRequest?.pixKey;
-    if (!key) return;
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopied(winner.id);
-      window.setTimeout(() => setCopied((current) => current === winner.id ? null : current), 1800);
-    } catch {
-      setError("Não foi possível copiar a chave Pix.");
-    }
-  }
-
-  async function confirmPaid(winner: Winner) {
-    if (!winner.paymentRequest || !window.confirm("Confirma que o Pix de " + money(winner.paymentRequest.netCents) + " foi transferido e conferido no banco?")) return;
-    setBusy(winner.id);
-    setError("");
-    try {
-      const response = await fetch("/api/admin/prizes/" + encodeURIComponent(winner.id) + "/payout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível registrar o pagamento.");
-      setWinners((current) => current.filter((item) => item.id !== winner.id));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Falha ao confirmar pagamento.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
   const pending = winners.filter((winner) =>
     !winner.paid &&
     winner.paymentRequest !== null &&
@@ -98,17 +65,12 @@ export function AdminPrizePayout() {
           <div className="admin-payment-card-heading">
             <strong>{money(winner.paymentRequest!.netCents)}</strong>
           </div>
-          <p><span className="admin-payment-status">{winner.paymentRequest!.status === "PROCESSING" ? "EM PROCESSAMENTO" : "AGUARDANDO"}</span>{winner.receiptCode && <> · {winner.receiptCode}</>}</p>
-          <p className="admin-payment-pix">Pix: <strong>{winner.paymentRequest!.pixKey ?? winner.paymentRequest!.pixKeyMasked}</strong></p>
+          <p><span className="admin-payment-status">{winner.paymentRequest!.status === "PROCESSING" ? "TRANSFERÊNCIA EM PROCESSAMENTO" : "AGUARDANDO TRANSFERÊNCIA"}</span>{winner.receiptCode && <> · {winner.receiptCode}</>}</p>
+          <p className="admin-payment-pix">Destino Pix: <strong>{winner.paymentRequest!.pixKeyMasked}</strong></p>
+          {winner.paymentRequest!.providerTransferStatus && <p className="admin-payment-status">Asaas: {winner.paymentRequest!.providerTransferStatus}</p>}
+          <p>O pagamento é confirmado automaticamente após validação do webhook do Asaas.</p>
           {!winner.calculationConsistent && <p role="alert">Conferência necessária. Pagamento bloqueado.</p>}
-          <div className="admin-payment-actions">
-            <button type="button" className="secondary-button" disabled={!winner.paymentRequest!.pixKey} onClick={() => void copyPixKey(winner)}>
-              {copied === winner.id ? "Copiado" : "Copiar"}
-            </button>
-            <button type="button" disabled={busy !== null || !winner.calculationConsistent} onClick={() => void confirmPaid(winner)}>
-              {busy === winner.id ? "Salvando…" : "Confirmar"}
-            </button>
-          </div>
+
         </article>)}
       </div>}
     <button type="button" className="secondary-button admin-payment-refresh" disabled={loading} onClick={() => { setLoading(true); setError(""); void load(); }}>Atualizar</button>
