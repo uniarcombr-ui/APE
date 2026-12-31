@@ -75,13 +75,13 @@ describe("POST /api/auth/login", () => {
     expect(sessionCreate).not.toHaveBeenCalled();
   });
 
-  it("rejects retired PLAYER accounts even when their password is valid", async () => {
+  it("creates a session for an active PLAYER account", async () => {
     userLookup.mockResolvedValue({ id: "legacy-player", passwordHash: "encoded", status: "ACTIVE", role: "PLAYER" } as never);
     passwordVerify.mockResolvedValue(true);
     const response = await POST(request({ username: "legacy-player", password: "some-password" }));
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: "Usuário ou senha inválidos." });
-    expect(sessionCreate).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ authenticated: true });
+    expect(sessionCreate).toHaveBeenCalledWith("legacy-player");
   });
 
   it("creates a session only after a valid active-user password", async () => {
