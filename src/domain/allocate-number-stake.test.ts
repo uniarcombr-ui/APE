@@ -6,8 +6,8 @@ describe("allocateNumberStake", () => {
     expect(allocateNumberStake(500)).toEqual({ tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 });
   });
   it("assigns every remainder cent only to Dezena", () => {
-    expect(allocateNumberStake(101)).toEqual({ tensCents: 21, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 });
-    expect(allocateNumberStake(103)).toEqual({ tensCents: 23, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 });
+    expect(allocateNumberStake(501)).toEqual({ tensCents: 101, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 });
+    expect(allocateNumberStake(503)).toEqual({ tensCents: 103, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 });
   });
   it("splits R$10.00 equally", () => {
     expect(allocateNumberStake(1_000)).toEqual({ tensCents: 200, hundredsCents: 200, milharCents: 200, quinaCents: 200, senaCents: 200 });
