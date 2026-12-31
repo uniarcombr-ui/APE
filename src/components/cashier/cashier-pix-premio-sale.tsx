@@ -206,6 +206,7 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
           {checkout.qrCodeBase64 && <img src={`data:image/png;base64,${checkout.qrCodeBase64}`} alt="QR Code para pagamento Pix do título" width="240" height="240" />}
           {checkout.copyPaste && <button type="button" onClick={() => void copyPixCode()}>{copied ? "CÓDIGO PIX COPIADO" : "COPIAR CÓDIGO PIX"}</button>}
           <p role="status">{status}</p>
+          {["Cobrança Pix expirada.", "Cobrança Pix cancelada.", "Pagamento Pix não aprovado."].includes(status) && <button type="button" onClick={newTitle}>NOVA TENTATIVA</button>}
           <p>O título somente será emitido após confirmação efetiva do pagamento pelo servidor.</p>
         </>
       )}
