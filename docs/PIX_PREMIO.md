@@ -6,7 +6,7 @@
 **Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
 **Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
 
-> Este documento registra regras funcionais e financeiras aprovadas. O provedor de entrada é o Mercado Pago para pagamento/compra dos títulos. O Asaas é o provedor de saída para qualquer saque ou transferência para fora da APE, incluindo pagamento do prêmio ao ganhador e saque da carteira consolidada do cambista. Não inverter esses fluxos nem presumir que um provedor substitui o outro.
+> Este documento registra regras funcionais e financeiras aprovadas. A configuração de provedores é provisória: Mercado Pago recebe os pagamentos/compra dos títulos; Asaas executa qualquer saque ou transferência de saída, incluindo pagamento do prêmio ao ganhador e saque da carteira consolidada do cambista. Essa divisão permanece até que seja escolhido um único provedor que atenda aos dois fluxos. A arquitetura deve permitir a substituição dos adaptadores sem alterar as regras de negócio. Não inverter os fluxos atuais nem tratar os fornecedores como definitivos.
 
 ## 1. Objetivo e natureza do produto
 
@@ -207,7 +207,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
 - Prêmio em dinheiro, resgatável via Pix pela leitura do QR Code e informação da chave Pix.
 - Fechamento do acerto individual de cada cambista a cada 24 horas, às 18h; cobrança, bloqueio, quitação e desbloqueio seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
-- Provedor de recebimento das compras dos títulos: Mercado Pago. Provedor de todas as saídas/transferências, incluindo prêmios e saque da carteira do cambista: Asaas.
+- **Configuração provisória:** Mercado Pago para recebimento das compras dos títulos; Asaas para todas as saídas/transferências, incluindo prêmios e saque da carteira do cambista. A escolha será revista quando houver um único provedor adequado aos dois fluxos. As integrações devem ser desacopladas das regras de negócio para permitir a substituição futura.
 
 ## 12. Manutenção desta especificação
 
