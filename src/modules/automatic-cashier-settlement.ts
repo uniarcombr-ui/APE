@@ -39,7 +39,7 @@ function businessDate(cutoff: Date) {
  * Executes missed 18:00 closings per cashier login. Each boundary has a stable
  * idempotency key, and a cashier row lock serializes it against sales allocation.
  */
-export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, now = new Date()) {
+export async function processDueCashierClosures(prisma: PrismaClient, now = new Date()) {
   const cashiers = await prisma.user.findMany({
     where: { role: "CASHIER", status: "ACTIVE" },
     select: { id: true, createdAt: true },
@@ -52,14 +52,14 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
         const outcome = await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${cashier.id} AND "role" = 'CASHIER' FOR UPDATE`;
           const last = await tx.cashierSettlement.findFirst({
-            where: { cashierId: cashier.id, productCode: "SUPER_SENA" },
+            where: { cashierId: cashier.id },
             orderBy: [{ settledAt: "desc" }, { id: "desc" }],
             select: { settledAt: true },
           });
           const previous = last?.settledAt ?? cashier.createdAt;
           const cutoff = nextDailyCutoff(previous, now);
           if (!cutoff) return null;
-          const key = `super-sena:cashier-close:${cashier.id}:${cutoff.toISOString()}`;
+          const key = `ape:cashier-close:${cashier.id}:${cutoff.toISOString()}`;
           const already = await tx.cashierSettlement.findUnique({ where: { idempotencyKey: key }, select: { id: true } });
           if (already) return null;
 
@@ -67,7 +67,7 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
           const saved = await tx.cashierSettlement.create({
             data: {
               cashierId: cashier.id,
-              productCode: "SUPER_SENA",
+              productCode: "APE",
               periodStartAt: previous,
               businessDate: businessDate(cutoff),
               idempotencyKey: key,
@@ -90,12 +90,12 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
               data: {
                 userId: cashier.id,
                 settlementId: saved.id,
-                productCode: "SUPER_SENA",
+                productCode: "APE",
                 availableAt: calculation.cashSalesCents > 0 ? LOCKED_UNTIL_SETTLED : null,
                 type: "CASHIER_COMMISSION_CREDIT",
                 amountCents: calculation.commissionCents,
-                idempotencyKey: `super-sena:commission-credit:${saved.id}`,
-                description: "Comissão Super Sena — fechamento diário",
+                idempotencyKey: `ape:commission-credit:${saved.id}`,
+                description: "Comissão APE — fechamento diário",
               },
             });
           }
@@ -105,9 +105,9 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
               data: {
                 settlementId: saved.id,
                 cashierId: cashier.id,
-                productCode: "SUPER_SENA",
+                productCode: "APE",
                 provider: "MERCADO_PAGO",
-                idempotencyKey: `super-sena:remittance:${saved.id}`,
+                idempotencyKey: `ape:remittance:${saved.id}`,
                 amountCents: calculation.cashSalesCents,
                 status: "PENDING",
               },
@@ -116,12 +116,12 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
 
           await tx.auditEvent.create({
             data: {
-              action: "SUPER_SENA_CASHIER_DAILY_SETTLEMENT_CREATED",
+              action: "APE_CASHIER_DAILY_SETTLEMENT_CREATED",
               entityType: "CashierSettlement",
               entityId: saved.id,
               metadata: {
                 cashierId: cashier.id,
-                productCode: "SUPER_SENA",
+                productCode: "APE",
                 periodStartAt: previous.toISOString(),
                 cutoffAt: cutoff.toISOString(),
                 cashSalesCents: calculation.cashSalesCents,
@@ -141,7 +141,7 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") continue;
         result.failures += 1;
-        console.error("[super-sena-cashier-settlement] closing failed", {
+        console.error("[ape-cashier-settlement] closing failed", {
           cashierId: cashier.id,
           error: error instanceof Error ? error.message : String(error),
         });
