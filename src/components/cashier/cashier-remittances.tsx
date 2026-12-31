@@ -21,7 +21,7 @@ const money = (cents: number) =>
 
 export function CashierRemittances() {
   const [charges, setCharges] = useState<Charge[]>([]);
-  const [blocked, setBlocked] = useState(false);
+  const [financiallyBlocked, setFinanciallyBlocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function CashierRemittances() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível carregar as cobranças.");
       setCharges(body.charges as Charge[]);
-      setBlocked(Boolean(body.superSenaBlocked));
+      setFinanciallyBlocked(Boolean(body.financiallyBlocked));
       setError("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao carregar cobranças.");
@@ -61,13 +61,13 @@ export function CashierRemittances() {
   }
 
   return (
-    <section className="player-collapsible-section cashier-remittances" aria-label="Cobranças de repasse Super Sena">
+    <section className="player-collapsible-section cashier-remittances" aria-label="Cobranças de repasse">
       <div className="cashier-compact-summary">
-        <h3>Cobranças de repasse · Super Sena</h3>
-        {blocked ? (
-          <p role="status" className="note-inline">Super Sena bloqueado até a confirmação integral do repasse pendente.</p>
+        <h3>Cobranças de repasse</h3>
+        {financiallyBlocked ? (
+          <p role="status" className="note-inline">Os dois produtos estão bloqueados até a confirmação integral do repasse pendente.</p>
         ) : (
-          <p role="status" className="note-inline">Nenhuma cobrança pendente. Produto liberado.</p>
+          <p role="status" className="note-inline">Nenhuma cobrança pendente. Os dois produtos estão liberados.</p>
         )}
         {loading && <p>Carregando cobranças…</p>}
         {error && <p role="alert" className="note-inline">{error}</p>}
