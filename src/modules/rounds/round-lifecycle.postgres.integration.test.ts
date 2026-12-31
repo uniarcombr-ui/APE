@@ -140,7 +140,7 @@ suite("PostgreSQL numeric round lifecycle", () => {
     })).toBe(1);
   });
 
-  it("credits a simultaneous settlement once using the saved prize rules", async () => {
+  it("records a simultaneous prize obligation once using the saved prize rules", async () => {
     const round = await createRound(RoundStatus.COMPLETED, "123456");
     const { line } = await createLine(round.id, createNumericPrizeRuleSnapshot());
     const results = await Promise.all([
@@ -156,7 +156,7 @@ suite("PostgreSQL numeric round lifecycle", () => {
     const saved = await prisma.numericParticipationLine.findUniqueOrThrow({ where: { id: line.id } });
     // An exact six-digit match pays only the highest category (sena): 20 cents × 100,000.
     expect(saved.prizeCents).toBe(2_000_000);
-    expect(saved.prizeCreditedAt).not.toBeNull();
+    expect(saved.prizeCreditedAt).toBeNull();
     expect(await prisma.auditEvent.count({
       where: { entityType: "Round", entityId: round.id, action: "NUMERIC_ROUND_PRIZES_SETTLED_AUTOMATICALLY" },
     })).toBe(1);
