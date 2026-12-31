@@ -345,3 +345,10 @@ A seção 10.12 continua correta quanto ao componente `admin-payment-requests.ts
 5. O processamento numérico e o de CouponPayout continuam com modelos, reserva, tentativas, reconciliação e regras de retry distintas. A reutilização de Asaas/webhook não constitui ainda um ciclo de vida unificado. O modelo comum deve preservar snapshots, taxas, histórico, prazo e referência por item, sem reescrever valores históricos.
 
 **Próxima sequência técnica:** criar testes de rota para o POST numérico; reproduzir a divergência do prazo de sete dias com uma solicitação tempestiva ainda PROCESSING/UNKNOWN; definir e testar a política de retomada; testar concorrência de dois POSTs para o mesmo recibo, timeout após criação no Asaas, webhook antes de anexar o ID, webhook duplicado/fora de ordem e múltiplos prêmios no mesmo recibo. Só depois avaliar extração de um serviço comum de transferências/payouts. Nenhuma regra comercial ou financeira deve ser alterada nessa etapa.
+
+
+### 10.14 — Regra de taxas aplicada ao resgate numérico (pendente de validação documental)
+
+A rota de solicitação numérica usa `calculatePrizeFeeBatch` e grava `feeRuleVersion: "physical-prize-fees-v2"`. A implementação atual aplica, quando o prêmio agregado alcança `PRIZE_FEE_THRESHOLD_CENTS`, taxa administrativa de 5% e taxa de transação bancária de 5%, ambas calculadas sobre o valor bruto agregado do recibo e distribuídas proporcionalmente entre as linhas do lote. Abaixo do limite, ambas são zero.
+
+Esta regra foi observada no código, mas **não foi validada nesta revisão contra uma decisão comercial oficial vigente**. Não deve ser tratada como equivalente à divisão comercial de 50% ganhador, 30% plataforma e 20% cambista, nem alterada por inferência. Antes de unificar o payout, localizar o documento que aprovou o limite e as duas taxas, verificar se a taxa bancária é efetivamente custo suportado pelo prêmio ou se deve ser absorvida pela plataforma, e comparar com os snapshots e registros históricos. Preservar integralmente qualquer lote já criado.
