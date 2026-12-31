@@ -12,10 +12,10 @@ describe("calculateNumberPrizeCents", () => {
   it("pays only Dezena on the final two digits", () => expect(calculateNumberPrizeCents(line("123456"), "999956")).toBe(120 * 10));
   it("does not pay a one-digit-only match", () => expect(calculateNumberPrizeCents(line("123456"), "999996")).toBe(0));
   it("uses the Dezena remainder only for the Dezena prize", () => {
-    const wager = line("123456", 103);
-    expect(wager.tensCents).toBe(23);
-    expect(calculateNumberPrizeCents(wager, "999956")).toBe(230);
-    expect(calculateNumberPrizeCents(wager, "999456")).toBe(2_000);
+    const wager = line("123456", 503);
+    expect(wager.tensCents).toBe(103);
+    expect(calculateNumberPrizeCents(wager, "999956")).toBe(1_030);
+    expect(calculateNumberPrizeCents(wager, "999456")).toBe(10_000);
   });
   it("returns zero when no suffix matches", () => expect(calculateNumberPrizeCents(line("123456"), "999994")).toBe(0));
   it("uses leading zeroes literally", () => expect(calculateNumberPrizeCents(line("000007"), "123007")).toBe(120 * 100));
