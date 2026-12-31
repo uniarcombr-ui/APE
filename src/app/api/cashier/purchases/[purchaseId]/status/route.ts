@@ -91,5 +91,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
     providerStatus: purchase.payment?.providerStatus ?? null,
     providerStatusDetail: purchase.payment?.providerStatusDetail ?? null,
     receiptReady: confirmed,
+    receiptCode: confirmed ? purchase.receiptCode : null,
   }, { headers });
 }
