@@ -58,7 +58,7 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Configuração dos lotes compartilhados</span>
-              <span className="admin-accordion-description">Definir a quantidade de cupons e ganhadores dos lotes compartilhados.</span>
+              <span className="admin-accordion-description">Definir a quantidade de títulos por grupo compartilhado; o grupo mantém um ganhador fixo.</span>
             </summary>
             <div className="admin-accordion-content">
               <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
