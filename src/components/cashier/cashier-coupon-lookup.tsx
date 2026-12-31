@@ -6,6 +6,8 @@ import jsQR from "jsqr";
 type CouponLookup = {
   coupon: {
     code: string;
+    groupNumber: string;
+    luckyNumber: string;
     status: string;
     prizeAmountCents: number | null;
     purchaseAmountCents: number;
@@ -184,7 +186,9 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         {notice && <p role="status" className="note-inline">{notice}</p>}
         {result && <article className="cashier-coupon-summary">
           <strong>{statusLabel(result.coupon)}</strong>
-          <p>Cupom: <strong>{result.coupon.code}</strong></p>
+          <p>Título: <strong>{result.coupon.code}</strong></p>
+          <p>Nº do grupo: <strong>{result.coupon.groupNumber}</strong></p>
+          <p>Nº da sorte: <strong>{result.coupon.luckyNumber}</strong></p>
           {result.coupon.status === "WINNER" && <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular" : money(result.coupon.prizeAmountCents)}</strong></p>}
           {result.coupon.status === "WINNER" && <p>O ganhador deve abrir o QR Code no próprio celular e solicitar o pagamento na página pública. A maquininha não realiza saque nem transferência de prêmio.</p>}
         </article>}
