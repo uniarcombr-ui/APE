@@ -501,3 +501,20 @@ Esta seção reforça uma regra operacional já implementada; não solicita cria
 **CI:** a execução #483, run `52956316843`, no commit `a77c6e13fd56d34fe7b05c66019ca8cbcffa99bd`, terminou com sucesso em todos os passos do job `quality`: validação Prisma, TypeScript, testes unitários/rotas, lint, migrações em PostgreSQL limpo, testes de integração PostgreSQL e build web. A execução #481 foi cancelada; a #483 é a validação verde do commit `a77c6e13`. O commit textual `5dfefac` desta seção ainda precisa de sua própria execução de CI.
 
 Nenhuma migração, remoção de módulo, transferência real, geração de APK, merge ou deploy foi executado.
+
+### 10.20 — Relação entre loja, administrador e login do cambista (31/12/2026)
+
+A inspeção dos perfis e das rotas esclareceu parte do papel operacional de `Store`:
+
+- O enum `UserRole` mantém os perfis `ADMIN`, `STORE_ADMIN` e `CASHIER`, além de `PLAYER`.
+- O cadastro administrativo de loja cria o usuário `STORE_ADMIN` e associa o registro `Store`.
+- A página `src/app/store/page.tsx` oferece ao administrador da loja o painel da unidade e o controle de acesso operacional das maquininhas.
+- `src/app/api/store/terminals/route.ts` permite ao `STORE_ADMIN` criar um único usuário `CASHIER) vinculado à loja; a rota impede um segundo cadastro de acesso operacional para a mesma loja.
+- `src/app/api/store/terminals/[terminalId]/route.ts` permite atualizar login/senha desse acesso.
+- `src/app/cashier/page.tsx` usa o perfil `CASHIER`, e `src/app/api/cashier/remittances/route.ts` consulta as cobranças pelo ID desse usuário. O modelo atual, portanto, já implementa um login operacional único por loja, reutilizável nas maquininhas que usam essas credenciais.
+
+**Divergência de responsabilidade a resolver:** a decisão operacional registrada para APE determina que o Administrador Geral cria o cambista e que o login único desse cambista pode ser utilizado em várias maquininhas. O código atual cria a loja e seu `STORE_ADMIN` pelo Administrador Geral, mas delega ao `STORE_ADMIN` a criação do login `CASHIER`. A cardinalidade de um único login operacional por loja é compatível com a decisão; o ator responsável por criar esse login não está alinhado. Antes de refatorar, decidir se `CASHIER` deve ser criado diretamente pelo Administrador Geral ou se `STORE_ADMIN` permanece como responsável autorizado. Não alterar permissões nem criar contas neste passo.
+
+**Conclusão refinada do inventário:** o registro `Store` e a relação `Store → CASHIER` têm uso operacional real e não devem ser removidos sem substituição. A cobrança `StoreBilling` e a cobrança consolidada `CashierRemittanceCharge` são dois fluxos distintos; o segundo é o repasse atual aprovado. O painel financeiro antigo da loja precisa ser isolado/retirado depois de rastrear seus testes e dependências, sem remover o cadastro de loja, o login único do cambista, o vínculo de origem dos títulos ou o controle dos terminais.
+
+Nenhuma permissão, conta, cobrança, chave Pix ou regra financeira foi alterada nesta etapa.
