@@ -518,3 +518,41 @@ A inspeção dos perfis e das rotas esclareceu parte do papel operacional de `St
 **Conclusão refinada do inventário:** o registro `Store` e a relação `Store → CASHIER` têm uso operacional real e não devem ser removidos sem substituição. A cobrança `StoreBilling` e a cobrança consolidada `CashierRemittanceCharge` são dois fluxos distintos; o segundo é o repasse atual aprovado. O painel financeiro antigo da loja precisa ser isolado/retirado depois de rastrear seus testes e dependências, sem remover o cadastro de loja, o login único do cambista, o vínculo de origem dos títulos ou o controle dos terminais.
 
 Nenhuma permissão, conta, cobrança, chave Pix ou regra financeira foi alterada nesta etapa.
+
+### 10.21 — Auditoria dos painéis de prêmios, cobrança de loja e chave Pix (31/12/2026)
+
+**Painel de prêmios numéricos não pagos**
+
+- `AdminUnpaidPrizeDashboard` não é apenas um indicador visual: consulta `GET /api/admin/prizes/summary` e expõe duas ações administrativas.
+- A ação “Remover prêmio de teste” chama `POST /api/admin/prizes/[lineId]/discard`. A rota só admite registro de R$ 1,00 cuja apuração esteja inconsistente com o snapshot, exige confirmação do código do recibo, preserva a aposta e grava auditoria. Mantém bloqueios para pagamentos/transferências vinculados. Não é uma ação genérica para apagar prêmios legítimos.
+- A ação “Registrar baixa” chama `POST /api/admin/prizes/expired/[lineId]/acknowledge`. A rota só registra revisão de prêmio já expirado, bloqueia solicitação tempestiva e pagamento/transferência existente, e grava auditoria. Não envia dinheiro, não cria transferência e não substitui o prazo de sete dias nem a destinação do prêmio expirado à plataforma.
+- A rota de resumo calcula obrigações numéricas ainda não pagas, separa solicitações feitas e não feitas, identifica inconsistências e lista prêmios expirados pendentes de revisão. É um painel administrativo ativo, não um mecanismo de pagamento.
+- Não remover esse painel como se fosse o antigo resgate de prêmios por loja. Antes de qualquer simplificação, preservar a consulta de obrigações e o registro auditável de expiração, e reavaliar separadamente se a remoção de prêmios de teste deve continuar exposta na interface operacional.
+
+**Painel de indicadores de benefícios**
+
+- `AdminBenefitsOverview` consulta contagens de cupons, ganhadores, resgates, expirados, lojas e soma `Coupon.platformFeeCents`. Parte dos indicadores é útil para acompanhamento do Pix Prêmio; a nomenclatura “taxas calculadas” e o agregado `platformFeeCents` pertencem ao modelo legado de cobrança de loja e não representam, por si só, a distribuição financeira atual 50/30/20.
+- O painel precisa ser reformulado para exibir métricas APE derivadas dos registros canônicos atuais (vendas, prêmios, comissões e repasses), sem reutilizar `platformFeeCents` como se fosse receita da plataforma. Nenhum cálculo financeiro deve ser alterado sem definir a fonte de verdade e os testes correspondentes.
+
+**Cobrança StoreBilling — fluxo legado separado**
+
+- `createStoreBillingPixCharge` congela os cupons não vinculados a uma cobrança e gera QR Code estático Asaas com referência `meu-vale-pix-store-billing-...`. O valor é a soma de `Coupon.platformFeeCents`; a cobrança fica registrada em `StoreBilling` e os vínculos em `StoreBillingCoupon`.
+- `src/app/api/store/billing/route.ts` confirma pagamentos por consulta ao Asaas e chama `releasePaidStoreBillingCounter`, que decrementa `Store.outstandingCouponCount` pelo número de cupons da cobrança. `StoreBillingManager` apresenta o QR Code e acompanha a confirmação.
+- Esse ciclo é distinto do repasse aprovado de cambista: não usa `CashierRemittanceCharge`, não liquida o saldo CASH do fechamento, não usa Mercado Pago e não libera a comissão de 20% do cambista pelo serviço comum de repasse.
+- O fluxo não deve ser reaproveitado para a APE como se fosse a cobrança do cambista. A decisão sobre desativá-lo deve ser acompanhada por retirada da UI/rotas e posterior limpeza de modelos/migrations somente após rastrear todos os consumidores, testes e dados. Não foi removido nem alterado nesta auditoria.
+
+**Chave Pix da loja — alerta de validação de titularidade**
+
+- `saveStorePixKey` salva a chave criptografada e mascarada com `validatedAt = null`; a própria documentação do serviço reconhece que validação de formato não prova titularidade.
+- A criação administrativa em `src/app/api/admin/stores/route.ts`, entretanto, preenche `validatedAt` com a data atual quando o formulário recebe o checkbox `storePixKeyOwnershipConfirmed`. A atualização de chave em `src/app/api/admin/stores/[storeId]/route.ts` também deve ser tratada com a mesma cautela.
+- A confirmação por checkbox é uma declaração do operador, não uma verificação técnica independente do titular da chave. Portanto, o indicador “Titularidade validada” pode superestimar o nível de comprovação existente. Antes de usar essa chave para qualquer transferência, remover a equivalência entre autodeclaração e validação independente, ou implementar verificação real e testada. A chave Pix da loja não deve ser confundida com a chave informada pelo ganhador no resgate público nem com a chave de pagamento do cambista.
+
+**Decisões de continuidade:**
+
+1. Preservar o painel de obrigações/prêmios numéricos, mas separar suas funções de auditoria e correção de dados de teste.
+2. Reformular `AdminBenefitsOverview` para métricas APE e retirar indicadores baseados no financeiro legado.
+3. Desativar primeiro a interface e os pontos de entrada de `StoreBilling` somente após confirmar a decisão operacional; manter modelos e histórico até migração/limpeza controlada.
+4. Não usar `StorePixKey.validatedAt` como prova independente de titularidade quando o único fundamento for checkbox administrativo.
+5. Em etapa posterior, alinhar a criação do usuário `CASHIER` à decisão de que o Administrador Geral cria o cambista, preservando um login único compartilhado entre maquininhas.
+
+Nenhuma rota, modelo, chave, permissão, registro financeiro ou transferência foi alterado nesta etapa.
