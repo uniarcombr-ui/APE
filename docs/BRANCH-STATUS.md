@@ -185,3 +185,16 @@ Essas alterações são parciais. O fechamento automático agora usa identidade 
 A inspeção de `prisma/schema.prisma`, dos serviços de apuração e dos endpoints Asaas confirmou que a convergência do resgate ainda não pode ser feita com segurança por uma simples alteração no webhook. O modelo `PrizePaymentRequest` contém dados legados e alguns campos de transferência, mas falta o endpoint ativo que permita ao ganhador informar/confirmar sua chave Pix e criar uma solicitação de transferência. A autorização Asaas, o webhook e a reconciliação consultam somente `CouponPayoutTransferAttempt`.
 
 O próximo passo técnico deve criar um serviço de resgate numérico com reserva transacional e idempotência, reutilizar o adaptador Asaas existente, registrar ID e estado canônico da transferência, e ampliar autorização/webhook/reconciliação para o registro numérico. Só depois de validar esse caminho com testes de serviço, rota e PostgreSQL será seguro remover `PRIZE_CREDIT` direto da apuração e excluir a confirmação manual. Não apagar os modelos legados antes de mapear suas referências e registros.
+
+
+### 10.2 Implementação inicial do resgate numérico por Asaas
+
+- A rota pública `src/app/api/public/receipt-verification/[receiptCode]/request/route.ts` passou a cifrar a chave Pix e iniciar uma transferência Asaas para o lote consolidado de prêmios do recibo. O lote mantém referência externa exata antes da chamada ao provedor; resultados ambíguos permanecem reservados para conciliação, e rejeições definitivas são registradas como `FAILED`.
+- O webhook Asaas agora também correlaciona lotes numéricos pelo ID de transferência persistido e pela referência externa, valida valor e chave Pix no estado canônico do provedor, e cria `NumericPrizePayout` por linha somente quando o Asaas confirma `DONE`.
+- A autorização de transferências Asaas reconhece lotes numéricos em estado `PROCESSING`, verificando valor e destino.
+- A reconciliação independente consulta lotes numéricos em processamento, recupera transferências pela referência externa exata e reprocessa o estado canônico pelo webhook interno.
+- A apuração numérica deixou de creditar `PRIZE_CREDIT` na carteira. Ela apenas calcula e persiste a obrigação do prêmio; o pagamento efetivo passa pelo resgate Pix. A carteira permanece para comissões e saques do cambista.
+- Removidos o endpoint administrativo de confirmação manual de prêmio numérico e o serviço `registerNumericPrizePayout`, que permitiam marcar como pago um Pix feito fora do fluxo de transferência do provedor.
+- A listagem administrativa de prêmios deixou de retornar chave Pix em texto puro; exibe somente a chave mascarada e o estado da transferência.
+
+**Validação pendente:** as alterações precisam passar por TypeScript, testes de rotas/serviços, lint, migrações em banco PostgreSQL limpo e testes de integração. A cobertura ainda deve incluir: lote com vários prêmios, webhook duplicado, evento fora de ordem, rejeição definitiva, timeout após criação, recuperação por referência, divergência de chave/valor e concorrência entre resgate e expiração. Não declarar o resgate numérico concluído até essas validações.
