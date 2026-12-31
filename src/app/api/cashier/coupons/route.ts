@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 
 const schema = z.object({
   idempotencyKey: z.string().trim().min(16).max(200),
-  purchaseAmountCents: z.number().int().safe().min(1).max(2_147_483_647),
+  purchaseAmountCents: z.number().int().safe().min(100).max(2_147_483_647),
 }).strict();
 
 function validOrigin(request: NextRequest) {
