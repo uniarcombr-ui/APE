@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type VerifiedNumber = { participationLineId: string; numberValue: string; resultStatus: "AGUARDANDO" | "PREMIADA" | "NAO_PREMIADA" | "AGUARDANDO_APURACAO" | "EXPIRADO"; prizeCents: number | null; prizePaid: boolean; paidAt?: string | null; payoutChannel?: "PLATFORM_PIX" | "CASHIER_CASH" | null; paymentRequest?: { status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number; pixKeyMasked: string; batch?: { id: string; status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number } | null } | null };
+type VerifiedNumber = { participationLineId: string; numberValue: string; resultStatus: "AGUARDANDO" | "PREMIADA" | "NAO_PREMIADA" | "AGUARDANDO_APURACAO" | "EXPIRADO"; prizeCents: number | null; prizePaid: boolean; paidAt?: string | null; payoutChannel?: "PLATFORM_PIX" | "CASHIER_CASH" | null; paymentRequest?: { status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; providerTransferStatus?: string | null; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number; pixKeyMasked: string; batch?: { id: string; status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; providerTransferStatus?: string | null; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number } | null } | null };
 
 type VerifiedRound = {
   resultNumber: string | null;
@@ -79,11 +79,14 @@ function PrizePixRequestForm({ receiptCode, participationLineId, paymentRequest,
   }
 
   return <div style={{ margin: "8px 0" }}>
-    {paymentRequest?.status === "REJECTED" && <p role="alert" style={{ color: "#92400e", fontWeight: 700 }}>A transferência anterior não foi concluída. Seu prêmio continua disponível. Informe sua chave Pix para solicitar novamente.</p>}
+    {(paymentRequest?.status === "REJECTED" || (paymentRequest?.status === "FAILED" && ["FAILED", "CANCELLED"].includes(paymentRequest.providerTransferStatus ?? "") && paymentRequest.batch?.status === "FAILED" && paymentRequest.batch.providerTransferStatus === paymentRequest.providerTransferStatus)) && <p role="alert" style={{ color: "#92400e", fontWeight: 700 }}>A transferência anterior não foi concluída. Seu prêmio continua disponível. Confira sua chave Pix e solicite novamente.</p>}
     {paymentRequest?.status === "PENDING" ? <p role="status" style={{ color: "#92400e", fontWeight: 700 }}>Solicitação em análise.</p> : paymentRequest?.status === "PROCESSING" ? <p role="status" style={{ color: "#92400e", fontWeight: 700 }}>Pagamento em processamento. Aguarde a atualização do status antes de enviar outra solicitação.</p>
       : paymentRequest?.status === "PAID" ? <p role="status" style={{ color: "#166534", fontWeight: 700 }}>Prêmio pago com sucesso via Pix.</p>
-      : paymentRequest?.status === "FAILED" || paymentRequest?.status === "CANCELLED"
-        ? <p role="alert" style={{ color: "#92400e", fontWeight: 700 }}>A solicitação anterior precisa ser conferida pela administração. Após a liberação, você poderá enviar uma nova solicitação.</p>
+      : (paymentRequest?.status === "FAILED" || paymentRequest?.status === "CANCELLED")
+        && !(["FAILED", "CANCELLED"].includes(paymentRequest.providerTransferStatus ?? "")
+          && paymentRequest.batch?.status === "FAILED"
+          && paymentRequest.batch.providerTransferStatus === paymentRequest.providerTransferStatus)
+        ? <p role="alert" style={{ color: "#92400e", fontWeight: 700 }}>A solicitação anterior precisa ser conferida pela administração. Não envie outra solicitação enquanto a transferência não tiver um resultado definitivo do provedor.</p>
       : <>
       <form onSubmit={submit}>
         <label style={{ display: "block", margin: "10px 0 5px", color: "#111827", fontWeight: 700 }}>Tipo da chave Pix</label>
