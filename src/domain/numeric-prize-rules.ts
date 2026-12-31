@@ -6,7 +6,7 @@ export type NumericPrizeMultipliers = Record<NumericPrizeCategory, number>;
 export const NUMERIC_PRIZE_RULE_VERSION = "numeric-six-digit-five-prizes-v3";
 
 export const DEFAULT_NUMERIC_PRIZE_MULTIPLIERS: NumericPrizeMultipliers = {
-  tens: 20, hundreds: 200, milhar: 2_000, quina: 20_000, sena: 200_000,
+  tens: 10, hundreds: 100, milhar: 1_000, quina: 10_000, sena: 100_000,
 };
 
 export const APPROVED_NUMERIC_PRIZE_MULTIPLIERS = DEFAULT_NUMERIC_PRIZE_MULTIPLIERS;
