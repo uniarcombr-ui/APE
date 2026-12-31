@@ -73,7 +73,7 @@ describe("GET cashier settlement history", () => {
       pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     });
     expect(mocks.settlementFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { cashierId: "cashier-1", productCode: "SUPER_SENA" },
+      where: { cashierId: "cashier-1" },
       orderBy: [{ settledAt: "desc" }, { id: "desc" }],
     }));
   });
