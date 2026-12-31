@@ -13,7 +13,7 @@ As únicas diferenças entre os produtos são:
 - numeração e modalidade de sorteio;
 - cálculo, apuração e elegibilidade dos prêmios.
 
-**Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio e contempla exatamente um ganhador.
+**Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio que seleciona a quantidade de ganhadores definida no snapshot do grupo.
 
 **Super Sena:** títulos numéricos participam de rodadas; um sorteio pode contemplar vários ganhadores nas categorias dezena, centena, milhar, quina e sena.
 
