@@ -57,7 +57,7 @@ export default async function AdminPage() {
 
           <details className="admin-accordion">
             <summary>
-              <span>Configuração dos lotes compartilhados</span>
+              <span>Tamanho do grupo global Pix Prêmio</span>
               <span className="admin-accordion-description">Definir a quantidade de títulos por grupo compartilhado; o grupo mantém um ganhador fixo.</span>
             </summary>
             <div className="admin-accordion-content">
