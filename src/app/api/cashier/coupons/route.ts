@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { createCashPixPremioPurchase } from "@/modules/benefits/create-cash-pix-premio-purchase";
+import { DEFAULT_PRODUCT_PRICING, parseProductPricing } from "@/domain/product-pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +10,6 @@ const headers = { "Cache-Control": "no-store, private" };
 
 const schema = z.object({
   idempotencyKey: z.string().trim().min(16).max(200),
-  purchaseAmountCents: z.number().int().safe().min(100).max(2_147_483_647),
 }).strict();
 
 function validOrigin(request: NextRequest) {
@@ -41,14 +41,24 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe uma compra a partir de R$ 1,00 e uma chave de idempotência válida." }, { status: 400, headers });
+    return NextResponse.json({ error: "Informe uma chave de idempotência válida." }, { status: 400, headers });
   }
 
   try {
+    const pricingSetting = await authPrisma.setting.findUnique({ where: { key: "product_pricing" } });
+    let purchaseAmountCents = DEFAULT_PRODUCT_PRICING.pixPremioTitleCents;
+    if (pricingSetting) {
+      let raw: unknown;
+      try { raw = JSON.parse(pricingSetting.value); }
+      catch { return NextResponse.json({ error: "A configuração do preço do título está inválida." }, { status: 503, headers }); }
+      const pricing = parseProductPricing(raw);
+      if (!pricing) return NextResponse.json({ error: "A configuração do preço do título está inválida." }, { status: 503, headers });
+      purchaseAmountCents = pricing.pixPremioTitleCents;
+    }
     const result = await createCashPixPremioPurchase(authPrisma, {
       cashierId: user.id,
       idempotencyKey: parsed.data.idempotencyKey,
-      purchaseAmountCents: parsed.data.purchaseAmountCents,
+      purchaseAmountCents,
     });
     const store = await authPrisma.store.findUnique({
       where: { id: result.coupon.storeId },
