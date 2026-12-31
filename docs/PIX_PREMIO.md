@@ -43,16 +43,16 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 - O preço do título é o valor global vigente no momento da compra. A arrecadação-alvo depende do preço e do tamanho gravados no grupo; não há meta fixa de R$ 1.000,00.
 - O grupo é completado exclusivamente por títulos cuja emissão tenha sido confirmada conforme as regras de pagamento da seção 4.
 - Cada título do grupo recebe um número da sorte exclusivo dentro daquele grupo. Não pode haver número repetido no mesmo grupo.
-- Ao completar a quantidade `batchSize` gravada no grupo, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando um dos números válidos daquele grupo. O resultado gera **um único ganhador** por grupo. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
+- Ao completar a quantidade `batchSize` gravada no grupo, o grupo é fechado e o servidor realiza automaticamente **um único sorteio**, selecionando um dos números válidos daquele grupo. O resultado gera a quantidade de ganhadores registrada no snapshot do grupo, configurável pelo Administrador Geral. O sorteio ocorre no fechamento do grupo, não por agenda horária independente.
 - **O fechamento e o sorteio do grupo são independentes do fechamento financeiro do caixa dos cambistas.** O grupo é sorteado assim que atingir a quantidade de títulos registrada em seu snapshot `batchSize`, sem aguardar o horário diário das 18h, a quitação de cobranças ou a liberação financeira de qualquer cambista. O fechamento de caixa não fecha, adia, antecipa, cancela nem altera grupo ou sorteio.
 - A seleção deve ser executada no servidor, sem escolha manual de número ou intervenção do operador, com registro auditável do grupo, conjunto elegível, método/versão do mecanismo aleatório, instante da execução, número sorteado e resultado.
-- O único ganhador recebe integralmente o fundo de premiação do grupo completo, calculado pela soma de 50% do valor efetivamente registrado em cada título do grupo. O valor não é fixo: depende do preço de cada título e da quantidade `batchSize` gravada no snapshot do grupo.
+- O fundo de premiação do grupo completo corresponde a 50% da soma do valor efetivamente registrado em cada título. Esse fundo é dividido igualmente entre os ganhadores definidos no snapshot do grupo; por exemplo, com dois ganhadores, cada um recebe 25% da arrecadação total do grupo. O valor não é fixo: depende do preço de cada título e da quantidade `batchSize` gravada no snapshot do grupo.
 - Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
 - A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
 - Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder o `batchSize` gravado no grupo ou perder/duplicar títulos.
 - O fechamento, a apuração do fundo de premiação, a seleção e gravação do único ganhador e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
-- O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores permanece fixa em um.
+- O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores é configurável por grupo, entre 1 e o tamanho do grupo.
 - Os números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos deve comportar o tamanho configurado do grupo sem perda de zeros à esquerda.
 
 ## 4. Compra, pagamento e emissão do título
@@ -65,7 +65,7 @@ O título impresso identifica **PIX PRÊMIO**, contém **Nº DO GRUPO** e **Nº 
 
 ## 5. Apuração do prêmio e prazo de resgate
 
-- Cada grupo fechado realiza um único sorteio e contempla exatamente **um ganhador**.
+- Cada grupo fechado realiza um único sorteio e contempla a quantidade de ganhadores registrada no snapshot do grupo.
 - O ganhador recebe o fundo de premiação definido na regra econômica própria do Pix Prêmio; o rateio do produto permanece 50% para o fundo do ganhador, 30% para a plataforma APE e 20% para o cambista.
 - O ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate. Após esse prazo, o direito ao prêmio expira e o valor fica destinado à APE, sujeito ao registro contábil próprio.
 - A forma de resgate é comum aos dois produtos: leitura do QR Code do Título de Capitalização, informação da chave Pix, validação pelo servidor e transferência de saída pelo provedor vigente. Os detalhes técnicos e de segurança desse fluxo ficam exclusivamente em `docs/INTEGRACAO_PRODUTOS_APE.md`.
@@ -101,8 +101,9 @@ Autenticação, permissões, pagamento e confirmação de títulos, comissão de
 - Distribuição econômica: 50% ganhador/prêmio, 30% plataforma e 20% cambista.
 - Uma única fila global do Pix Prêmio.
 - Um único grupo global em formação por vez.
-- Tamanho do grupo configurável globalmente pelo Administrador Geral (default 200), com números da sorte distintos e sem repetição; a alteração vale para o próximo grupo, preservando o snapshot do grupo ativo.
-- Um único sorteio automático pelo servidor por grupo fechado, selecionando um dos números válidos do grupo conforme o seu snapshot e gerando um único ganhador.
+- Tamanho do grupo e quantidade de ganhadores configuráveis globalmente pelo Administrador Geral (default 200 títulos e 1 ganhador), com números da sorte distintos e sem repetição; as alterações valem para o próximo grupo, preservando o snapshot do grupo ativo.
+- Um único sorteio automático pelo servidor por grupo fechado, selecionando sem repetição a quantidade de ganhadores definida no snapshot.
+- O fundo de premiação permanece em 50% da arrecadação total do grupo e é dividido igualmente entre os ganhadores. Com 2 ganhadores, cada um recebe metade do fundo (25% da arrecadação total).
 - Prazo de resgate de até 7 dias; após a expiração, o crédito não resgatado fica para a plataforma APE.
 - Crédito dos 20% do cambista no fechamento automático das 18h, sem novo crédito na quitação.
 - Prêmio do grupo: 50% da soma dos preços efetivamente registrados nos títulos daquele grupo.
