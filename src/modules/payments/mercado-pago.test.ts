@@ -110,10 +110,10 @@ describe("Mercado Pago order parsing", () => {
     const originalDomain = process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     try {
-      const first = syntheticPayerEmail("player-123");
-      expect(first).toBe(syntheticPayerEmail("player-123"));
+      const first = syntheticPayerEmail("seller-123");
+      expect(first).toBe(syntheticPayerEmail("seller-123"));
       expect(first).toMatch(/^pagador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
-      expect(first).not.toContain("player-123");
+      expect(first).not.toContain("seller-123");
     } finally {
       if (originalDomain === undefined) delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
       else process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN = originalDomain;
@@ -124,7 +124,7 @@ describe("Mercado Pago order parsing", () => {
     const originalDomain = process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN = "not a domain";
     try {
-      expect(() => syntheticPayerEmail("player-123")).toThrow("MERCADOPAGO_PAYER_EMAIL_DOMAIN is invalid");
+      expect(() => syntheticPayerEmail("seller-123")).toThrow("MERCADOPAGO_PAYER_EMAIL_DOMAIN is invalid");
     } finally {
       if (originalDomain === undefined) delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
       else process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN = originalDomain;
@@ -229,7 +229,7 @@ describe("Mercado Pago cashier remittance order creation", () => {
       external_reference: "ape_cashier_remittance_settlement-123",
       transactions: { payments: [{ amount: "125.00", payment_method: { id: "pix", type: "bank_transfer" } }] },
     });
-    expect(body.payer.email).toMatch(/^jogador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
+    expect(body.payer.email).toMatch(/^pagador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
   });
 
   it("rejects zero-value or malformed remittance requests before contacting Mercado Pago", async () => {
