@@ -64,8 +64,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
       }, select: { id: true } });
       if (openBatch) throw new Error("BATCH_ALREADY_EXISTS");
 
-      const candidates = await tx.numericParticipationLine.findMany({ where: {
-        participation: { purchaseId: purchase.id, status: "CONFIRMED", round: { status: "COMPLETED", resultNumber: { not: null }, resultPublishedAt: { gt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } } },
+      const candidateRows = await tx.numericParticipationLine.findMany({ where: {
+        participation: { purchaseId: purchase.id, status: "CONFIRMED", round: { status: "COMPLETED", resultNumber: { not: null }, resultPublishedAt: { not: null } } },
         prizeCents: { gt: 0 }, prizeExpiredAt: null, prizeCreditedAt: null, prizePayout: null,
       }, select: {
         id: true, numberValue: true, prizeCents: true, prizeCreditedAt: true,
@@ -74,6 +74,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         participation: { select: { round: { select: { resultNumber: true, resultPublishedAt: true } } } },
         prizePaymentRequest: { select: { id: true, status: true, providerTransferStatus: true, batchId: true, batch: { select: { status: true, providerTransferStatus: true } } } },
       }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+      // A timely request remains eligible for recovery after the public
+      // seven-day window, but only the terminal-provider checks below can
+      // unlock a retry. Unrequested expired prizes are excluded.
+      const nowMs = Date.now();
+      const candidates = candidateRows.filter(line => {
+        const publishedAt = line.participation.round.resultPublishedAt;
+        if (!publishedAt) return false;
+        const deadline = publishedAt.getTime() + 7 * 24 * 60 * 60 * 1000;
+        const requestedAt = line.prizePaymentRequest?.requestedAt;
+        return nowMs < deadline || Boolean(requestedAt && requestedAt.getTime() <= deadline);
+      });
       if (!candidates.length || !candidates.some(line => line.id === selected.id)) throw new Error("PRIZE_NOT_AVAILABLE");
       if (candidates.some(line => {
         const previous = line.prizePaymentRequest;
