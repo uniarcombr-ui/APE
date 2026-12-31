@@ -470,3 +470,34 @@ A decisão operacional é manter **uma única cobrança de repasse por fechament
 - A baixa manual não substitui nem desativa o QR Code Pix, que continua sendo o meio principal de cobrança e pagamento na maquininha.
 
 Esta seção reforça uma regra operacional já implementada; não solicita criação de uma segunda cobrança nem alteração de percentuais, prazos ou valores. A validação por CI e os testes de concorrência entre confirmação Pix e baixa manual devem continuar sendo acompanhados antes de declarar o fluxo concluído.
+
+### 10.19 — Continuação do inventário Store/benefícios e correção de texto administrativo (31/12/2026)
+
+**Correção de interface realizada:**
+
+- Em `src/app/admin/page.tsx`, a descrição do painel de configuração do grupo Pix Prêmio deixou de afirmar que existe um ganhador fixo. O texto agora informa que o Administrador Geral define quantidade de títulos e ganhadores e que o grupo preserva o snapshot configurado na criação.
+- A correção é somente textual; não altera `winnersPerBatch`, sorteio, distribuição 50/30/20 ou qualquer valor.
+- Commit: `5dfefacdb4663bc411b3eba897a5635a1bd2c02e`.
+
+**Dependências Store confirmadas no código:**
+
+- `src/app/admin/page.tsx` importa e renderiza `AdminStoreManager` e `AdminBenefitsOverview`; portanto, esses componentes não são órfãos.
+- `src/app/store/page.tsx` é uma página ativa protegida por `requireRole("STORE_ADMIN")`. Ela renderiza gestão de cobrança, terminais, chave Pix e histórico de cupons.
+- `src/app/api/admin/stores/route.ts` cria em transação um usuário `STORE_ADMIN`, um registro `Store` e uma `StorePixKey`; a interface administrativa permite consultar lojas, alterar chave Pix e bloquear/ativar a loja.
+- A emissão global do Pix Prêmio em `src/modules/benefits/issue-coupon.ts` usa `CouponQueueState.id = "global"` e cria `CouponBatch` com `storeId = null`, mas cada `Coupon` ainda exige `storeId` e `issuedById`. A loja permanece, portanto, como vínculo de origem/atribuição operacional dos títulos, mesmo quando a fila e o sorteio são globais.
+- O painel da loja mostra o grupo global e a quantidade de ganhadores do snapshot. O cadastro da loja configura `couponDrawMode = SHARED`; não cria uma fila individual.
+- A rota `src/app/api/store/coupon-claims/route.ts` responde HTTP 410 e informa que o resgate de prêmios pela loja foi descontinuado. Essa rota não deve ser confundida com a emissão global de títulos nem com o resgate Pix do ganhador.
+
+**Legado financeiro/benefícios ainda ativo e que exige decisão antes de remoção:**
+
+- `StoreBilling`, `StoreBillingCoupon`, `StorePixKey`, `createStoreBillingPixCharge`, `releasePaidStoreBillingCounter` e `src/app/api/store/billing/route.ts` sustentam uma cobrança Pix separada da loja via Asaas, calculada a partir de `Coupon.platformFeeCents`. O painel `StoreBillingManager` ainda a expõe.
+- Esse fluxo não corresponde ao modelo financeiro comum atualmente aprovado para APE: distribuição Pix Prêmio 50/30/20, comissão de cambista de 20%, fechamento consolidado por login às 18h e repasse CASH via Mercado Pago. Não tratar a cobrança antiga da loja como substituta do repasse do cambista.
+- `StorePixKey` é criada e editada pelo cadastro/administração de loja, mas a chave é salva como não verificada no serviço `saveStorePixKey`; a confirmação de titularidade informada pelo formulário administrativo precisa ser revista separadamente antes de se considerar essa chave validada.
+- `AdminBenefitsOverview` agrega indicadores de cupons, prêmios e lojas; `AdminCouponMonitor` consulta cupons e contém ações de retry de `CouponPayout`. Esses elementos ainda são consumidos pela administração ativa e não podem ser apagados sem mapear suas substituições.
+- `src/components/store/store-coupon-history.tsx`, `store-terminal-manager.tsx`, `store-pix-key-manager.tsx` e `store-billing-manager.tsx` são importados pela página ativa de loja. O inventário deve rastrear seus endpoints, modelos, permissões e testes antes de remover ou migrar o perfil `STORE_ADMIN`.
+
+**Conclusão desta etapa:** não remover modelos ou rotas Store em bloco. Primeiro definir, com base nas regras APE já aprovadas, se o cadastro `Store` e o perfil `STORE_ADMIN` permanecem como identidade administrativa da unidade operacional, ou se devem ser substituídos pelo cadastro único de cambista. Em seguida, separar os vínculos mínimos necessários à emissão/auditoria global dos módulos financeiros antigos de loja, especialmente StoreBilling e a chave Pix da loja. Nenhuma alteração financeira foi feita nesta etapa.
+
+**CI:** a execução #483, run `52956316843`, no commit `a77c6e13fd56d34fe7b05c66019ca8cbcffa99bd`, terminou com sucesso em todos os passos do job `quality`: validação Prisma, TypeScript, testes unitários/rotas, lint, migrações em PostgreSQL limpo, testes de integração PostgreSQL e build web. A execução #481 foi cancelada; a #483 é a validação verde do commit `a77c6e13`. O commit textual `5dfefac` desta seção ainda precisa de sua própria execução de CI.
+
+Nenhuma migração, remoção de módulo, transferência real, geração de APK, merge ou deploy foi executado.
