@@ -25,6 +25,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         id: true,
         publicCode: true,
         purchaseAmountCents: true,
+        prizeAmountCents: true,
         status: true,
         issuedAt: true,
         drawnAt: true,
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       coupon: {
         code: coupon.publicCode,
         purchaseAmountCents: coupon.purchaseAmountCents,
-        prizeAmountCents: coupon.batch.prizePerWinnerCents
+        prizeAmountCents: coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents
           ?? (coupon.batch.storeId === null && coupon.batch.status === "DRAWN" ? coupon.purchaseAmountCents : null),
         status: coupon.status,
         issuedAt: coupon.issuedAt.toISOString(),
