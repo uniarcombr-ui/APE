@@ -207,7 +207,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
       id: batch.id, grossCents: batch.grossCents, administrativeFeeCents: batch.administrativeFeeCents,
       transactionFeeCents: batch.transactionFeeCents, netCents: batch.netCents, lineCount: batch.lineCount,
       transferId, transferStatus,
-    }, status: "PROCESSING", message: "Solicitação recebida. A transferência Pix foi iniciada e só será considerada paga após confirmação do Asaas." }, { status: 202, headers });
+    }, status: transferStatus === "REJECTED" ? "FAILED" : "PROCESSING", message: transferStatus === "REJECTED" ? "O Asaas recusou a transferência. O prêmio permanece registrado para nova tentativa após conferência." : "Solicitação recebida. A transferência Pix foi iniciada e só será considerada paga após confirmação do Asaas." }, { status: 202, headers });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
       return NextResponse.json({ error: "Este recibo foi atualizado simultaneamente ou já possui uma solicitação. Atualize o recibo e tente novamente." }, { status: 409, headers });
