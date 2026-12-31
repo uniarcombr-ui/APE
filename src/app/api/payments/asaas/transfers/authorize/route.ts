@@ -78,7 +78,26 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!attempt || attempt.provider !== "ASAAS" || attempt.payout.provider !== "ASAAS"
+    if (!attempt) {
+      const batch = await authPrisma.prizePaymentBatch.findUnique({
+        where: { providerTransferId: transferId },
+        select: { status: true, netCents: true, pixKeyEncrypted: true, pixKeyType: true },
+      });
+      if (!batch || batch.status !== "PROCESSING" || batch.netCents !== Math.round(amount * 100)) {
+        return result("REFUSED", "Transferência numérica não localizada ou divergente do lote registrado.");
+      }
+      const receivedPixKey = payload.transfer.bankAccount?.pixAddressKey?.trim();
+      if (receivedPixKey) {
+        if (!batch.pixKeyEncrypted || !batch.pixKeyType) return result("REFUSED", "Chave Pix de destino não encontrada no lote.");
+        const savedPixKey = decryptStorePixKey(batch.pixKeyEncrypted);
+        const keyType = batch.pixKeyType as PixKeyType;
+        if (normalizePixKeyForComparison(receivedPixKey, keyType) !== normalizePixKeyForComparison(savedPixKey, keyType)) {
+          return result("REFUSED", "Chave Pix de destino divergente do lote registrado.");
+        }
+      }
+      return result("APPROVED");
+    }
+    if (attempt.provider !== "ASAAS" || attempt.payout.provider !== "ASAAS"
       || attempt.status !== "PROCESSING" || attempt.payout.status !== "PROCESSING"
       || attempt.amountCents !== attempt.payout.amountCents
       || Math.round(amount * 100) !== attempt.amountCents) {
