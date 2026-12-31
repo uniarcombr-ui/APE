@@ -13,11 +13,23 @@ describe("Pix Prêmio configurable title price and fixed economic split", () => 
     expect(calculatePlatformFeeCents(500, 2000)).toBe(150);
     expect(calculatePrizeAllocationCents(100_000n, 1)).toEqual({
       totalCommissionCents: 100_000n, prizePoolCents: 50_000n, platformShareCents: 30_000n,
-      bankReservedCents: 20_000n, prizePerWinnerCents: 50_000,
+      bankReservedCents: 20_000n, prizePerWinnerCents: 50_000, remainderCents: 0,
     });
   });
-  it("rejects configurable winner counts and non-fixed amounts", () => {
-    expect(() => calculatePrizeAllocationCents(100_000n, 2)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+  it("divides the same 50% prize pool equally among configured winners", () => {
+    expect(calculatePrizeAllocationCents(100_000n, 2)).toMatchObject({
+      prizePoolCents: 50_000n, prizePerWinnerCents: 25_000, remainderCents: 0,
+    });
+    expect(calculatePrizeAllocationCents(100_002n, 2)).toMatchObject({
+      prizePoolCents: 50_001n, prizePerWinnerCents: 25_000, remainderCents: 1,
+    });
+    expect(calculatePrizeAllocationCents(100_000n, 1)).toMatchObject({
+      prizePoolCents: 50_000n, prizePerWinnerCents: 50_000, remainderCents: 0,
+    });
+  });
+  it("rejects invalid winner counts and insufficient prize pools", () => {
+    expect(() => calculatePrizeAllocationCents(100_000n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+    expect(() => calculatePrizeAllocationCents(100_000n, 100_001)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
     expect(() => calculatePrizeAllocationCents(0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   });
 });
