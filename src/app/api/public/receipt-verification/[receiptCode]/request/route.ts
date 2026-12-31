@@ -162,6 +162,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         externalReference: batch.paymentReference,
         description: "APE - prêmio Super Sena",
       });
+      if (!transfer.id) throw new Error("ASAAS_TRANSFER_ID_MISSING");
       transferId = transfer.id;
       transferStatus = transfer.status ?? "PENDING";
       await authPrisma.$transaction(async tx => {
