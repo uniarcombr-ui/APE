@@ -82,9 +82,9 @@ A remoção deve ser feita após mapear dependências e testes, para não apagar
 ### 5.4 Resgate e pagamento de prêmios
 
 - Pix Prêmio utiliza atualmente `CouponPayout` e `CouponPayoutTransferAttempt`, com transferência Asaas.
-- Super Sena utiliza `PrizePaymentRequest` e `PrizePaymentBatch`, além de rota de confirmação manual administrativa em `src/app/api/admin/prizes/[lineId]/payout/route.ts`.
-- O webhook Asaas auditado em `src/app/api/payments/asaas/transfers/webhook/route.ts` processa tentativas `CouponPayoutTransferAttempt`, mas não processa o fluxo numérico de `PrizePaymentRequest`/`PrizePaymentBatch`.
-- `src/modules/rounds/settle-numeric-round-prizes.ts` ainda credita prêmio de compra online em `LedgerEntry`, em vez de conduzir todo ganhador pelo resgate Pix comum.
+- Super Sena utiliza `PrizePaymentRequest` e `PrizePaymentBatch`. A árvore atual **não contém** a rota `src/app/api/admin/prizes/[lineId]/payout/route.ts`; a página administrativa ativa usa `AdminPrizePayout`, que é somente de acompanhamento.
+- O webhook Asaas em `src/app/api/payments/asaas/transfers/webhook/route.ts` processa os dois modelos em ramificações separadas: `CouponPayoutTransferAttempt` para cupons Pix Prêmio e `PrizePaymentBatch`/`PrizePaymentRequest` para prêmios numéricos. O endpoint é compartilhado, mas o ciclo de vida ainda não é unificado em um único serviço/modelo.
+- `src/modules/rounds/settle-numeric-round-prizes.ts` calcula e persiste a obrigação de prêmio em `NumericParticipationLine.prizeCents`; o próprio comentário e o fluxo confirmam que não credita carteira nem marca como pago. O resgate/transferência posterior continua separado e deve ser integrado ao fluxo comum.
 - A interface `src/components/admin/admin-payment-requests.tsx` ainda apresenta confirmação manual de pagamento de prêmio para itens `RECIBO`; a confirmação de saque de carteira é uma ação distinta e não deve ser removida sem substituir o fluxo de saque.
 - **Correção necessária:** unificar o ciclo de vida do resgate e transferência de prêmio. A regra de cálculo e elegibilidade continua própria de cada produto; QR Code, chave Pix, validação, solicitação de transferência, webhook, conciliação, idempotência e estados de pagamento são comuns. Remover a confirmação manual de prêmio depois de substituí-la por transferência real validada pelo servidor. Preservar as ações administrativas legítimas de gestão da carteira.
 
@@ -352,11 +352,11 @@ A seção 10.12 continua correta quanto ao componente `admin-payment-requests.ts
 
 ### 10.14 — Regra de taxas extraordinárias no resgate de prêmios (documentada e corrigida em 31/12/2026)
 
-A regra comercial comum aos dois produtos está formalizada em `docs/INTEGRACAO_PRODUTOS_APE.md`, seção 7.1, e referenciada nos documentos funcionais. As taxas são avaliadas **por prêmio individual/ganhador**, nunca sobre a soma do recibo: quando um prêmio bruto individual for de R$ 1.000,00 ou mais, incidem 5% de taxa administrativa e 5% de taxa de transação bancária sobre aquele prêmio. O limite é inclusivo e não existe teto máximo: R$ 1.000,00, R$ 1.001,00, R$ 1.002,00, R$ 2.000,00, R$ 10.000,00 e qualquer valor superior também sofrem as duas taxas. Somente prêmio individual abaixo de R$ 1.000,00 fica isento. Vários ganhadores são avaliados separadamente; por exemplo, dez ganhadores com prêmio individual de R$ 1.000,00 pagam as duas taxas cada um.
+A regra comercial comum está registrada neste documento oficial, na seção 10.14. Nenhum documento temporário de produto ou integração constitui fonte normativa paralela. As taxas são avaliadas **por prêmio individual/ganhador**, nunca sobre a soma do recibo: quando um prêmio bruto individual for de R$ 1.000,00 ou mais, incidem 5% de taxa administrativa e 5% de taxa de transação bancária sobre aquele prêmio. O limite é inclusivo e não existe teto máximo: R$ 1.000,00, R$ 1.001,00, R$ 1.002,00, R$ 2.000,00, R$ 10.000,00 e qualquer valor superior também sofrem as duas taxas. Somente prêmio individual abaixo de R$ 1.000,00 fica isento. Vários ganhadores são avaliados separadamente; por exemplo, dez ganhadores com prêmio individual de R$ 1.000,00 pagam as duas taxas cada um.
 
 No Super Sena, o acerto de categorias inferiores que acompanha um acerto de categoria superior não constitui prêmios adicionais: paga-se exclusivamente a categoria de maior precisão, e as taxas são calculadas uma única vez sobre esse único prêmio. No Pix Prêmio, a mesma regra fica preparada para quando o valor individual do prêmio alcançar o limite; o valor atualmente configurado de R$ 500,00 não atinge o limite e, portanto, não gera descontos.
 
-**Correção técnica:** o commit `30d3338` alterou `calculatePrizeFeeBatch` para aplicar `calculatePrizeFees` individualmente a cada linha/ganhador, e depois somar os valores calculados. O commit `5225b67` substituiu os testes de agregação por testes de incidência individual, incluindo múltiplos ganhadores, prêmios abaixo do limite cuja soma ultrapassa R$ 1.000,00 e lotes mistos. Documentação dos dois produtos e da regra comum atualizada. A tela de resgate ainda deve ser auditada para garantir que apresente os valores bruto, taxas discriminadas e líquido de cada ganhador antes da confirmação. Não recalcular nem alterar registros históricos.
+**Correção técnica:** o commit `30d3338` alterou `calculatePrizeFeeBatch` para aplicar `calculatePrizeFees` individualmente a cada linha/ganhador, e depois somar os valores calculados. O commit `5225b67` acrescentou testes de incidência individual, incluindo múltiplos ganhadores, prêmios abaixo do limite cuja soma ultrapassa R$ 1.000,00 e lotes mistos. A rota GET pública retorna a prévia de taxas calculada no servidor e o componente `ReceiptVerification` exibe bruto, taxa administrativa, taxa bancária, total de descontos e líquido antes da solicitação Pix. Alterações nos commits `1a67dab` e `ff3ddcd`; CI #476 concluiu com sucesso no commit `ff3ddcd`. Essa evidência valida o código até esse commit, não alterações documentais posteriores. Não recalcular nem alterar registros históricos.
  
 ### 10.15 — Recuperação de solicitação numérica iniciada dentro do prazo (31/12/2026)
 
@@ -366,5 +366,42 @@ No Super Sena, o acerto de categorias inferiores que acompanha um acerto de cate
 - Adicionado teste unitário para solicitação dentro do prazo, solicitação nova após o prazo, pedido tempestivo recuperado depois do prazo, pedido originalmente tardio e ausência de publicação.
 - A consulta de candidatos agora considera todas as rodadas concluídas daquele recibo e aplica a janela temporal no domínio, preservando somente linhas ainda no prazo ou com pedido tempestivo.
 - Nenhuma taxa, percentual, valor de prêmio, snapshot ou regra comercial foi alterado. Nenhuma transferência real foi iniciada.
-- **Validação CI pendente** para os commits desta correção; não declarar a correção validada até a conclusão da execução.
+- A CI #476, no commit `ff3ddcdc7dc29016d7ca85773bc0474ac68077ed`, concluiu com sucesso e validou a correção de recuperação temporal. A atualização documental posterior não teve execução de CI própria até este registro.
 
+
+ 
+### 10.16 — Cruzamento do documento oficial com a estrutura da branch (31/12/2026)
+
+Auditoria realizada sobre a árvore recursiva do commit `acdc87c31fa6bb62ac9c02ad60d185c6a89ef539`, a documentação de acompanhamento, o schema Prisma, rotas, componentes e serviços relacionados aos dois produtos.
+
+**Divergências documentais corrigidas:**
+- `README.md` descrevia a antiga plataforma de benefícios, perfis STORE_ADMIN, prêmios abandonados após 30 dias e fluxos de saque para loja. Foi reescrito para apresentar APE, Pix Prêmio e Super Sena, as regras financeiras atuais e o documento oficial único.
+- `ARCHITECTURE.md` afirmava que Pix Prêmio sempre teria exatamente um ganhador. O código de `src/app/api/admin/coupon-draw-config/route.ts`, `src/components/admin/admin-shared-coupon-draw-config.tsx` e `src/modules/benefits/issue-coupon.ts` confirma quantidade configurável de 1 até o tamanho do grupo, persistida em `CouponBatch.winnersPerBatch`. A arquitetura técnica foi corrigida para refletir o snapshot.
+- `ARCHITECTURE.md` informava faixa de preço iniciada em R$ 1,00. O piso comercial atual é R$ 5,00; o texto técnico foi corrigido.
+- `ARCHITECTURE.md` foi reclassificado como referência técnica complementar, sem autoridade normativa independente. Sua seção de referência aponta somente para este documento oficial.
+- `src/app/admin/page.tsx` ainda identificava a gestão como Meu Vale Pix, descrevia os resgates como se a administração registrasse pagamentos manualmente e limitava os repasses ao Super Sena. Os textos foram alinhados à marca APE, ao acompanhamento automático de resgates e aos repasses consolidados.
+
+**Divergências do próprio registro de auditoria corrigidas:**
+- A seção 5.4 dizia que o webhook Asaas não tratava os lotes numéricos. A leitura de `src/app/api/payments/asaas/transfers/webhook/route.ts` confirmou que trata CouponPayout e PrizePaymentBatch em ramificações separadas.
+- A seção 5.4 dizia que `settleNumericRoundPrizes` creditava prêmio em LedgerEntry. A implementação atual apenas calcula e persiste a obrigação em `NumericParticipationLine.prizeCents`; não credita carteira nem marca o prêmio como pago.
+- A seção 5.4 citava uma rota administrativa de pagamento numérico que não existe na árvore. O componente `AdminPrizePayout` ativo é somente de consulta.
+- A seção 10.14 foi atualizada para apontar a regra de taxas neste documento, e não para uma especificação temporária externa.
+- A seção 10.15 foi atualizada: CI #476 passou no commit `ff3ddcdc7dc29016d7ca85773bc0474ac68077ed`. O commit documental posterior não foi validado por uma CI própria.
+
+**Pendências reais confirmadas pela estrutura:**
+1. **Unificação do resgate:** `CouponPayout`/`CouponPayoutTransferAttempt` e `PrizePaymentBatch`/`PrizePaymentRequest` ainda são ciclos de vida e persistência separados. O webhook e a reconciliação compartilham endpoint/caso de entrada, mas mantêm ramificações e modelos distintos. Extrair o serviço comum de resgate/transferência e padronizar estados, idempotência, retries, conciliação e auditoria sem apagar snapshots ou histórico.
+2. **Reconciliação:** `src/app/api/internal/asaas/transfers/reconcile/route.ts` possui rotinas separadas para tentativas CouponPayout e PrizePaymentBatch. Criar cobertura PostgreSQL de concorrência, múltiplas correspondências, timeout, webhook duplicado/fora de ordem e transferência sem ID vinculada.
+3. **Administração:** `src/components/admin/admin-payment-requests.tsx` permanece órfão e chama endpoints que não existem. Não está importado pela página administrativa ativa. Remover após confirmar dependências e testes; não reativar baixa manual de prêmio.
+4. **Legado de benefícios/loja:** a página administrativa ainda importa `AdminStoreManager`, `AdminBenefitsOverview`, `AdminUnpaidPrizeDashboard` e outros componentes de loja/benefícios. Há rotas e modelos de StoreBilling, StoreBillingCoupon, StorePixKey e reivindicação de cupons. A política de banco novo e ausência de importação não basta para remover automaticamente; mapear referências e separar o que é necessário para cadastro operacional de cambistas do que é legado de loja/benefícios, então remover o excedente.
+5. **Android:** existe `.github/workflows/build-unified-apk.yml`, mas é workflow manual (`workflow_dispatch`) e separado da CI de qualidade. Não foi executado nesta auditoria. Manter sem disparar até autorização expressa e conclusão da integração Android.
+6. **Documentação temporária:** a árvore ainda contém documentos de especificação e auditoria de etapas anteriores em `docs/`, incluindo arquivos Pix Prêmio, Super Sena e integração. Eles não podem ser tratados como fontes oficiais. A consolidação/retirada desses materiais deve preservar `docs/originais/` e evitar apagar pesquisas técnicas que ainda sustentem decisões de implementação. Nenhum arquivo histórico foi apagado nesta auditoria.
+
+**Ordem de continuidade para não perder o rumo:**
+1. concluir inventário de dependências de Store/benefícios e identificar o mínimo de cadastro/relacionamento necessário aos cambistas;
+2. unificar resgate e transferência dos dois produtos, começando por testes de contrato/integração e sem ativar transferências reais;
+3. concluir testes de segurança, concorrência e reconciliação dos resgates;
+4. alinhar a interface administrativa e do cambista ao fluxo comum;
+5. concluir integração ponta a ponta do Android sem gerar APK;
+6. atualizar este documento com cada evidência e só avançar de etapa após CI verde.
+
+Nenhuma regra comercial foi alterada nesta auditoria. Nenhum dado foi migrado, nenhuma transferência real foi iniciada e nenhum APK foi gerado.
