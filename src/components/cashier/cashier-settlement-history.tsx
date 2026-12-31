@@ -9,10 +9,7 @@ type Settlement = {
   pixSalesCents: number;
   totalSalesCents: number;
   salesCount: number;
-  gamesCount: number;
   commissionCents: number;
-  cashPrizePayoutCount: number;
-  cashPrizePayoutCents: number;
   pendingCashSalesCount: number;
   pendingCashSalesCents: number;
   netBalanceCents: number;
@@ -33,7 +30,7 @@ export function CashierSettlementHistory() {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/api/cashier/settlements?page=" + page + "", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/cashier/settlements?page=" + page, { cache: "no-store", signal: controller.signal });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "Não foi possível carregar o histórico.");
         if (!controller.signal.aborted) { setItems(body.settlements as Settlement[]); setTotalPages(body.pagination.totalPages); }
@@ -62,9 +59,8 @@ export function CashierSettlementHistory() {
           <article className="cashier-summary-tile"><span>Vendas em Pix</span><strong>{money(item.pixSalesCents)}</strong></article>
           <article className="cashier-summary-tile"><span>Total vendido</span><strong>{money(item.totalSalesCents)}</strong></article>
           <article className="cashier-summary-tile"><span>Comissão</span><strong>{money(item.commissionCents)}</strong></article>
-          <article className="cashier-summary-tile"><span>Prêmios pagos em dinheiro ({item.cashPrizePayoutCount})</span><strong>{money(item.cashPrizePayoutCents)}</strong></article>
           <article className="cashier-summary-tile"><span>Dinheiro em vendas levado ao próximo período ({item.pendingCashSalesCount})</span><strong>{money(item.pendingCashSalesCents)}</strong></article>
-          <article className="cashier-summary-tile"><span>Vendas · jogos</span><strong>{item.salesCount} · {item.gamesCount}</strong></article>
+          <article className="cashier-summary-tile"><span>Quantidade de vendas</span><strong>{item.salesCount}</strong></article>
         </div>
         <p><strong>Resultado do acerto:</strong> {item.cashierOwesPlatformCents > 0
           ? "Você repassou à plataforma " + money(item.cashierOwesPlatformCents) + "."
