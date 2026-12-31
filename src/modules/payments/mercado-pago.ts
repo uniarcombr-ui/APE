@@ -136,15 +136,15 @@ export async function getVerifiedPixOrder(orderId: string): Promise<VerifiedPixO
  * operational fallback with a deterministic synthetic address. It is not
  * used for contact and must never be presented as the player's real email.
  */
-export function syntheticPayerEmail(playerId: string): string {
-  const digest = createHash("sha256").update(playerId).digest("hex").slice(0, 20);
+export function syntheticPayerEmail(payerId: string): string {
+  const digest = createHash("sha256").update(payerId).digest("hex").slice(0, 20);
   const domain = (process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN || "meuvalepix.com.br")
     .trim()
     .toLowerCase();
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) {
     throw new Error("MERCADOPAGO_PAYER_EMAIL_DOMAIN is invalid");
   }
-  return `jogador-${digest}@${domain}`;
+  return `pagador-${digest}@${domain}`;
 }
 
 function getAccessToken() {
@@ -181,7 +181,7 @@ async function requestOrder(orderId: string): Promise<MercadoPagoOrder> {
 export async function createPixOrder(input: {
   purchaseId: string;
   paymentIdempotencyKey: string;
-  playerId: string;
+  payerId: string;
   amountCents: number;
   productCode?: "SUPER_SENA" | "PIX_PREMIO";
 }): Promise<PixCheckout | null> {
@@ -204,7 +204,7 @@ export async function createPixOrder(input: {
       processing_mode: "automatic",
       total_amount: amount,
       external_reference: `${input.productCode === "PIX_PREMIO" ? "ape_pix_premio_purchase" : "ape_super_sena_purchase"}_${input.purchaseId}`,
-      payer: { email: syntheticPayerEmail(input.playerId) },
+      payer: { email: syntheticPayerEmail(input.payerId) },
       transactions: {
         payments: [{
           amount,
