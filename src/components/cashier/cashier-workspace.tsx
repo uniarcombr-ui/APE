@@ -6,6 +6,7 @@ import { CashierWallet } from "@/components/cashier/cashier-wallet";
 import { CashierSettlementHistory } from "@/components/cashier/cashier-settlement-history";
 import { CashierSaleForm } from "@/components/cashier/cashier-sale-form";
 import { CashierRemittances } from "@/components/cashier/cashier-remittances";
+import { CashierPixPremioWorkspace } from "@/components/cashier/cashier-pix-premio-sale";
 
 type Product = "SUPER SENA" | "PIX PRÊMIO";
 type Screen = "home" | "product" | "cashier-menu";
@@ -201,9 +202,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
             {product === "SUPER SENA" ? (
               <CashierSaleForm />
             ) : (
-              <p role="status" style={{ textAlign: "center", fontSize: 14 }}>
-                O fluxo de venda do Pix Prêmio será conectado conforme as regras próprias dos Títulos de Capitalização.
-              </p>
+              <CashierPixPremioWorkspace appMode={appMode} />
             )}
             <button type="button" style={backButtonStyle} onClick={goHome}>
               VOLTAR
