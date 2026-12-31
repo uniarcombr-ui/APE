@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { getNumericPrizeReview } from "@/domain/numeric-prize-review";
+import { isNumericPrizeClaimWindowOpen } from "@/domain/numeric-prize-claim-window";
 import { calculatePrizeFeeBatch } from "@/domain/prize-fees";
 import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
 import { createAsaasPixTransfer } from "@/modules/payments/asaas";
@@ -77,14 +78,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
       // A timely request remains eligible for recovery after the public
       // seven-day window, but only the terminal-provider checks below can
       // unlock a retry. Unrequested expired prizes are excluded.
-      const nowMs = Date.now();
-      const candidates = candidateRows.filter(line => {
-        const publishedAt = line.participation.round.resultPublishedAt;
-        if (!publishedAt) return false;
-        const deadline = publishedAt.getTime() + 7 * 24 * 60 * 60 * 1000;
-        const requestedAt = line.prizePaymentRequest?.requestedAt;
-        return nowMs < deadline || Boolean(requestedAt && requestedAt.getTime() <= deadline);
-      });
+      const now = new Date();
+      const candidates = candidateRows.filter(line =>
+        isNumericPrizeClaimWindowOpen(
+          line.participation.round.resultPublishedAt,
+          line.prizePaymentRequest?.requestedAt ?? null,
+          now,
+        ),
+      );
       if (!candidates.length || !candidates.some(line => line.id === selected.id)) throw new Error("PRIZE_NOT_AVAILABLE");
       if (candidates.some(line => {
         const previous = line.prizePaymentRequest;
