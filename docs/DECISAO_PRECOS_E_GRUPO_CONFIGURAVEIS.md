@@ -12,7 +12,7 @@ Os valores comerciais não ficam mais fixados no código como regra imutável. O
 2. **Valor da jogada Super Sena**.
 3. **Tamanho do grupo global Pix Prêmio**.
 
-Os valores iniciais continuam sendo R$ 5,00 para o título Pix Prêmio e R$ 5,00 para a jogada Super Sena. O tamanho inicial/histórico do grupo é 200 títulos. A quantidade de ganhadores do grupo Pix Prêmio continua fixa em **1** e não é configurável nesta decisão.
+Os valores iniciais continuam sendo R$ 5,00 para o título Pix Prêmio e R$ 5,00 para a jogada Super Sena. O tamanho inicial/histórico do grupo é 200 títulos. A quantidade inicial de ganhadores é **1**, mas o Administrador Geral pode configurá-la para grupos futuros, sempre sem superar a quantidade de títulos do grupo.
 
 ## 2. Preços globais
 
@@ -50,7 +50,7 @@ Uma alteração de preço afeta somente novas compras. Compras já criadas, cobr
 
 - O Administrador Geral pode configurar o tamanho do grupo global.
 - Validação de servidor: inteiro de 1 a 100.000.
-- A quantidade de ganhadores permanece exatamente 1 (`winnersPerBatch = 1`).
+- A quantidade de ganhadores (`winnersPerBatch`) é configurável globalmente entre 1 e `batchSize`; cada grupo grava sua quantidade no snapshot.
 - A fila continua global e compartilhada entre lojas e cambistas.
 - Não criar uma fila por loja ou por cambista.
 
