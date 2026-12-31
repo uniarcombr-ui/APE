@@ -63,18 +63,28 @@ export function PlayerDashboard() {
       <h1>Minhas participações</h1>
       <p>Acompanhe suas compras, números, resultados e situação dos prêmios.</p>
     </section>
-    <section className="player-purchase-card player-new-purchase">
-      <h2>Participar da Super Sena</h2>
-      <p>Uma participação por compra. Valor atual definido pela plataforma; pagamento somente por Pix nesta área.</p>
-      <button type="button" onClick={buySuperSena} disabled={purchaseLoading}>{purchaseLoading ? "Preparando Pix…" : "Gerar cobrança Pix"}</button>
-      {purchaseNotice && <p role="status">{purchaseNotice}</p>}
-      {pixCheckout && <div className="player-pix-checkout">
-        {pixCheckout.qrCodeBase64 && <img alt="QR Code Pix da compra" src={`data:image/png;base64,${pixCheckout.qrCodeBase64}`} />}
-        <label htmlFor="player-pix-copy-paste">Pix copia e cola</label>
-        <textarea id="player-pix-copy-paste" readOnly value={pixCheckout.copyPaste} />
-        <button type="button" onClick={() => { void navigator.clipboard.writeText(pixCheckout.copyPaste); }}>Copiar código Pix</button>
-        {pixCheckout.ticketUrl && <a href={pixCheckout.ticketUrl} target="_blank" rel="noreferrer">Abrir cobrança</a>}
-      </div>}
+    <section className="player-product-grid" aria-label="Produtos APE">
+      <article className="player-purchase-card player-new-purchase">
+        <p className="eyebrow">Produto APE</p>
+        <h2>SUPER SENA</h2>
+        <p>Escolha seus números e acompanhe as participações, rodadas, resultados e prêmios em sua conta.</p>
+        <button type="button" onClick={buySuperSena} disabled={purchaseLoading}>{purchaseLoading ? "Preparando Pix…" : "Participar da Super Sena"}</button>
+        {purchaseNotice && <p role="status">{purchaseNotice}</p>}
+        {pixCheckout && <div className="player-pix-checkout">
+          {pixCheckout.qrCodeBase64 && <img alt="QR Code Pix da compra" src={`data:image/png;base64,${pixCheckout.qrCodeBase64}`} />}
+          <label htmlFor="player-pix-copy-paste">Pix copia e cola</label>
+          <textarea id="player-pix-copy-paste" readOnly value={pixCheckout.copyPaste} />
+          <button type="button" onClick={() => { void navigator.clipboard.writeText(pixCheckout.copyPaste); }}>Copiar código Pix</button>
+          {pixCheckout.ticketUrl && <a href={pixCheckout.ticketUrl} target="_blank" rel="noreferrer">Abrir cobrança</a>}
+        </div>}
+      </article>
+      <article className="player-purchase-card player-new-purchase">
+        <p className="eyebrow">Produto APE</p>
+        <h2>PIX PRÊMIO</h2>
+        <p>Consulte seus títulos, grupos, sorteios e prêmios do Pix Prêmio na mesma conta APE.</p>
+        <p role="status">O fluxo de compra do Pix Prêmio está em integração e ainda não pode ser iniciado nesta área.</p>
+        <button type="button" disabled aria-disabled="true">Compra Pix Prêmio indisponível</button>
+      </article>
     </section>
     {loading && <p role="status">Carregando suas participações…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
