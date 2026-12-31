@@ -1,55 +1,63 @@
 import { describe, expect, it } from "vitest";
-import { calculatePrizeFees, PRIZE_FEE_THRESHOLD_CENTS } from "./prize-fees";
+import { calculatePrizeFees, calculatePrizeFeeBatch, PRIZE_FEE_THRESHOLD_CENTS } from "./prize-fees";
 
 describe("calculatePrizeFees", () => {
-  it("does not charge prizes below R$ 1,000.00", () => {
+  it("does not charge a single prize below R$ 1,000.00", () => {
     expect(calculatePrizeFees(PRIZE_FEE_THRESHOLD_CENTS - 1)).toMatchObject({
       administrativeFeeCents: 0, transactionFeeCents: 0, netCents: 99_999,
     });
   });
 
-  it("charges 5% administrative and 5% bank transaction fees from R$ 1,000.00", () => {
+  it("charges 5% administrative and 5% bank transaction fees on a single prize from R$ 1,000.00", () => {
     expect(calculatePrizeFees(PRIZE_FEE_THRESHOLD_CENTS)).toMatchObject({
       grossCents: 100_000, administrativeFeeCents: 5_000,
       transactionFeeCents: 5_000, totalFeeCents: 10_000, netCents: 90_000,
     });
   });
-
 });
 
 describe("calculatePrizeFeeBatch", () => {
-  it("applies the threshold to the receipt total, not to each prize line", async () => {
-    const { calculatePrizeFeeBatch } = await import("./prize-fees");
+  it("applies the threshold independently to each winner's single prize", () => {
     const result = calculatePrizeFeeBatch([
-      { id: "line-a", grossCents: 60_000 },
-      { id: "line-b", grossCents: 50_000 },
+      { id: "winner-a", grossCents: 100_000 },
+      { id: "winner-b", grossCents: 100_000 },
     ]);
-    expect(result).toMatchObject({ grossCents: 110_000, administrativeFeeCents: 5_500, transactionFeeCents: 5_500, netCents: 99_000 });
+    expect(result).toMatchObject({
+      grossCents: 200_000, administrativeFeeCents: 10_000,
+      transactionFeeCents: 10_000, totalFeeCents: 20_000, netCents: 180_000,
+    });
+    expect(result.allocations).toEqual([
+      { id: "winner-a", grossCents: 100_000, administrativeFeeCents: 5_000, transactionFeeCents: 5_000, netCents: 90_000 },
+      { id: "winner-b", grossCents: 100_000, administrativeFeeCents: 5_000, transactionFeeCents: 5_000, netCents: 90_000 },
+    ]);
   });
 
-  it("allocates rounded fees proportionally without losing cents", async () => {
-    const { calculatePrizeFeeBatch } = await import("./prize-fees");
+  it("does not charge fees on two individual prizes below R$ 1,000.00 even when their sum exceeds the threshold", () => {
     const result = calculatePrizeFeeBatch([
-      { id: "line-a", grossCents: 100_001 },
-      { id: "line-b", grossCents: 100_003 },
-      { id: "line-c", grossCents: 99_997 },
+      { id: "winner-a", grossCents: 60_000 },
+      { id: "winner-b", grossCents: 50_000 },
     ]);
-    expect(result.allocations.reduce((sum, line) => sum + line.administrativeFeeCents, 0)).toBe(result.administrativeFeeCents);
-    expect(result.allocations.reduce((sum, line) => sum + line.transactionFeeCents, 0)).toBe(result.transactionFeeCents);
-    expect(result.allocations.reduce((sum, line) => sum + line.netCents, 0)).toBe(result.netCents);
+    expect(result).toMatchObject({
+      grossCents: 110_000, administrativeFeeCents: 0,
+      transactionFeeCents: 0, totalFeeCents: 0, netCents: 110_000,
+    });
   });
 
-  it("does not charge fees when the aggregate is below the threshold", async () => {
-    const { calculatePrizeFeeBatch } = await import("./prize-fees");
+  it("charges only the individual prize that reaches the threshold", () => {
     const result = calculatePrizeFeeBatch([
-      { id: "line-a", grossCents: 50_000 },
-      { id: "line-b", grossCents: 49_999 },
+      { id: "winner-a", grossCents: 100_000 },
+      { id: "winner-b", grossCents: 50_000 },
+      { id: "winner-c", grossCents: 99_999 },
     ]);
-    expect(result).toMatchObject({ administrativeFeeCents: 0, transactionFeeCents: 0, netCents: 99_999 });
+    expect(result.allocations.map(line => [line.id, line.administrativeFeeCents, line.transactionFeeCents, line.netCents])).toEqual([
+      ["winner-a", 5_000, 5_000, 90_000],
+      ["winner-b", 0, 0, 50_000],
+      ["winner-c", 0, 0, 99_999],
+    ]);
+    expect(result).toMatchObject({ administrativeFeeCents: 5_000, transactionFeeCents: 5_000, netCents: 239_999 });
   });
 
-  it("rejects empty, duplicate, and invalid batches", async () => {
-    const { calculatePrizeFeeBatch } = await import("./prize-fees");
+  it("rejects empty, duplicate, and invalid batches", () => {
     expect(() => calculatePrizeFeeBatch([])).toThrow();
     expect(() => calculatePrizeFeeBatch([{ id: "same", grossCents: 1 }, { id: "same", grossCents: 2 }])).toThrow();
     expect(() => calculatePrizeFeeBatch([{ id: "bad", grossCents: 0 }])).toThrow();
