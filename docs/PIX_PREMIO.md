@@ -55,127 +55,31 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 - O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores permanece fixa em um.
 - Os números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos deve comportar o tamanho configurado do grupo sem perda de zeros à esquerda.
 
-## 4. Pagamento e condição para emissão do título
+## 4. Compra, pagamento e emissão do título
 
-São aceitas duas modalidades de pagamento: **Pix via QR Code** e **dinheiro em espécie**.
+As formas de pagamento e a confirmação financeira seguem o fluxo único da APE descrito em `docs/INTEGRACAO_PRODUTOS_APE.md`: Pix pela integração de entrada vigente ou dinheiro recebido pelo cambista. A confirmação de Pix é sempre validada pelo servidor; QR Code de cobrança não confirma pagamento.
 
-### 4.1 Pagamento por Pix
+Regra própria do Pix Prêmio: somente após a compra ser confirmada, o servidor atribui o título ao grupo global e gera seu número da sorte sem repetição dentro daquele grupo. A emissão deve ser transacional e idempotente. A venda em dinheiro só pode ser emitida após confirmação do recebimento pelo operador.
 
-- A operação gera uma cobrança Pix pelo preço global vigente e persistido na compra.
-- A apresentação do QR Code ou a criação da cobrança não confirma o pagamento.
-- A emissão definitiva do Título de Capitalização e sua entrada na fila/grupo ficam condicionadas à confirmação efetiva do pagamento.
-- A cobrança Pix será criada pela API do **Mercado Pago** pelo valor persistido na compra. A confirmação deverá ocorrer por webhook autenticado e/ou consulta canônica à API do Mercado Pago, com reconciliação quando necessário. O sistema deve validar o identificador da cobrança, referência externa, valor exato registrado na compra, moeda BRL e estado efetivamente pago antes de emitir o título.
-- O servidor deve validar a cobrança, valor, moeda, referência e estado efetivo do pagamento.
-- Webhooks repetidos, atrasados ou fora de ordem não podem duplicar pagamento, título, posição na fila, participação, comissão ou registro financeiro.
-- Enquanto o Pix não estiver confirmado, a operação permanece pendente e não gera título definitivo nem ocupa vaga no grupo. Se a cobrança não for paga e expirar, a operação é encerrada sem número da sorte; a vaga continua livre para outro comprador.
+O título impresso identifica **PIX PRÊMIO**, contém **Nº DO GRUPO** e **Nº DA SORTE**, QR Code de consulta/autenticação e identificação da mantenedora no rodapé. O QR Code do título não é QR Code de cobrança.
 
-### 4.2 Pagamento em dinheiro
+## 5. Apuração do prêmio e prazo de resgate
 
-- O participante entrega em espécie o preço vigente do título, conforme valor calculado e validado pelo servidor.
-- A emissão do título somente é autorizada depois que o operador confirmar manualmente o recebimento do dinheiro na própria operação.
-- A confirmação manual deve identificar o operador/cambista, a loja, a maquininha/sessão, o valor, a data e hora e a operação.
-- A confirmação em dinheiro não pode ser tratada como confirmação Pix nem gerar cobrança Pix de compra ao participante.
-- A emissão, a confirmação do recebimento e a vinculação ao grupo devem ser consistentes e protegidas contra duplicidade.
+- Cada grupo fechado realiza um único sorteio e contempla exatamente **um ganhador**.
+- O ganhador recebe o fundo de premiação definido na regra econômica própria do Pix Prêmio; o rateio do produto permanece 50% para o fundo do ganhador, 30% para a plataforma APE e 20% para o cambista.
+- O ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate. Após esse prazo, o direito ao prêmio expira e o valor fica destinado à APE, sujeito ao registro contábil próprio.
+- A forma de resgate é comum aos dois produtos: leitura do QR Code do Título de Capitalização, informação da chave Pix, validação pelo servidor e transferência de saída pelo provedor vigente. Os detalhes técnicos e de segurança desse fluxo ficam exclusivamente em `docs/INTEGRACAO_PRODUTOS_APE.md`.
 
-### 4.3 Emissão e impressão
+## 6. Identificação e impressão do título
 
-- A emissão definitiva acontece somente após a confirmação válida de uma das duas modalidades.
-- O documento emitido é um **Título de Capitalização**, não um cupom.
-- O título impresso seguirá o modelo visual fornecido em 27/12/2026: fundo preto, moldura fina arredondada, identificação do produto em destaque no topo como **PIX PRÊMIO** (não usar APE como nome principal do título), subtítulo **TÍTULO DE CAPITALIZAÇÃO**, linha com **Nº DO GRUPO** e **Nº DA SORTE**, QR Code do título em área central, instrução de consulta e identificação institucional no rodapé.
-- O campo **Nº DO GRUPO** identifica o grupo global ao qual o título pertence; o campo **Nº DA SORTE** identifica a numeração individual do título.
-- O rodapé deve exibir **APE — Assessoria de Promoção e Eventos**, como mantenedora/plataforma responsável pelo produto. APE não substitui o nome comercial do produto no cabeçalho.
-- O QR Code impresso é o QR Code do título, para consulta/autenticação e acesso ao fluxo correspondente; não confundir com QR Code de cobrança Pix.
-- A imagem enviada é referência de formato e hierarquia visual, não define dimensões finais, acabamento ou especificação técnica de impressão.
-- O QR Code do título deve permitir consulta/autenticação do título e acesso ao fluxo de prêmio, conforme autorização validada no servidor.
-- A emissão deve ser idempotente: reenvios da mesma operação não podem produzir títulos adicionais.
+- O documento emitido é um **Título de Capitalização**.
+- O título impresso segue o modelo visual aprovado: fundo preto, moldura fina arredondada, identificação do produto em destaque no topo como **PIX PRÊMIO**, subtítulo **TÍTULO DE CAPITALIZAÇÃO**, linha com **Nº DO GRUPO** e **Nº DA SORTE**, QR Code central, instrução de consulta e identificação institucional no rodapé.
+- O campo **Nº DO GRUPO** identifica o grupo global; **Nº DA SORTE** identifica a numeração individual do título.
+- O rodapé exibe **APE — Assessoria de Promoção e Eventos** como mantenedora. APE não substitui o nome comercial do produto no cabeçalho.
 
-## 5. Prêmio e resgate via Pix
+## 7. Regras comuns da plataforma
 
-- O prêmio é pago em dinheiro via Pix.
-- O ganhador inicia o resgate pela leitura do QR Code do Título de Capitalização e informa sua chave Pix no fluxo existente.
-- O QR Code, isoladamente, não comprova que o título é premiado nem autoriza pagamento. O servidor valida título, grupo, resultado, titularidade/estado do prêmio e elegibilidade.
-- O pagamento do prêmio será realizado exclusivamente por transferência Pix pela **API do Asaas**. O ganhador lê o QR Code do título no próprio celular, informa sua chave Pix e confirma a solicitação. O servidor valida o título, o resultado, o prazo, o valor e a chave Pix; reserva o resgate de forma transacional/idempotente; solicita a transferência pela API do Asaas; e só marca o prêmio como pago após confirmação canônica do estado da transferência. Timeout ou resposta ambígua não autoriza repetir a transferência.
-- Todo prêmio é resgatado exclusivamente pelo fluxo digital da plataforma, mediante QR Code do título e transferência Pix validada pelo servidor. Não existe entrega externa, pagamento em espécie ou premiação em mercadoria.
-- A operação de resgate deve ser única, auditável, transacional e idempotente. Repetições, concorrência ou timeout não podem causar pagamento duplicado.
-- O ganhador deve visualizar o valor do prêmio e as condições aplicáveis antes de confirmar a solicitação.
-- O prazo de resgate é de até 7 dias corridos contados da publicação do resultado; após esse prazo, o crédito de prêmio não resgatado expira e fica destinado à plataforma APE.
-- **Ressalva de implementação:** a expiração operacional e o registro de auditoria do valor vencido estão implementados; o lançamento contábil próprio da plataforma para reconhecer esse valor ainda está pendente de implementação e validação. Até a conclusão dessa etapa, o estado `EXPIRED` e o evento de auditoria não devem ser tratados como prova de crédito financeiro efetivado à APE.
-
-## 6. Fechamento de caixa, repasse do cambista e bloqueio do produto
-
-O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacional já especificado para o Super Sena, respeitando os percentuais próprios do Pix Prêmio. A referência de processo é a seção 9 de `docs/SUPER_SENA.md`.
-
-### 6.1 Fechamento individual do cambista
-
-- O fechamento é individual por cambista/login. Não agrupar vendas, obrigações ou cobranças de cambistas diferentes. Cada ciclo de acerto considera as vendas do respectivo período de 24 horas encerrado às 18h, horário de Brasília (`America/Sao_Paulo`).
-- Reutilizar, quando tecnicamente compatível, a infraestrutura de fechamento existente (incluindo `CashierSettlement`), com apuração, prévia/revalidação, snapshot imutável, concorrência controlada e proteção contra duplicidade.
-- O fechamento deve apurar separadamente as vendas Pix e as vendas em dinheiro, além da distribuição econômica do Pix Prêmio.
-- O valor recebido em espécie permanece no caixa do cambista até o fechamento e deve ser repassado integralmente conforme a cobrança de acerto.
-- A cobrança de repasse corresponde ao valor bruto integral das vendas em dinheiro do período. Não descontar dela a participação de 20% do cambista nem qualquer outra parcela.
-- A participação do cambista (20%) é calculada separadamente sobre as vendas elegíveis confirmadas, de acordo com o snapshot de distribuição dos títulos. Não compensar esse crédito com a cobrança de dinheiro em espécie.
-- A participação de 20% do cambista é lançada automaticamente na **carteira digital única do cambista** no próprio fechamento diário às 18h, junto com a apuração e geração da cobrança de repasse, independentemente da quitação posterior da cobrança. O lançamento fica identificado como originário do Pix Prêmio e bloqueado para saque até a quitação integral do acerto deste produto. A carteira e o saque são compartilhados com os demais produtos APE; os fechamentos, cobranças, apurações e estados de bloqueio permanecem independentes por produto.
-
-### 6.2 Momento e geração da cobrança
-
-- O fechamento automático do acerto do cambista ocorre a cada 24 horas, às **18h**, no horário de Brasília (`America/Sao_Paulo`, atualmente UTC−03:00), seguindo o mesmo mecanismo de fechamento, cobrança, bloqueio, quitação e desbloqueio do Super Sena.
-- O fechamento é processado a cada 24 horas, às **18h**, separadamente por cambista/login. Cada cambista possui seu próprio ciclo de 24 horas; não agrupar cambistas nem fechar por grupo de títulos. O grupo global do Pix Prêmio continua sendo fechado ao completar o `batchSize` gravado no grupo, independentemente do horário do acerto financeiro.
-- Gerar uma cobrança Pix individual para cada cambista, correspondente ao valor bruto integral das vendas em dinheiro do período.
-- A cobrança deve conter valor exato em centavos, identificador único e vínculo inequívoco com o cambista e o fechamento.
-- A execução deve ser resiliente a indisponibilidade, reinicialização e reprocessamento; não pode perder fechamentos nem criar cobranças duplicadas.
-
-### 6.3 Bloqueio após fechamento e desbloqueio após acerto
-
-- Após a geração da cobrança de fechamento, bloquear novas emissões do Pix Prêmio para o login do cambista até a quitação integral do acerto.
-- O bloqueio é por produto e por login/cambista, não por maquininha física. Todas as sessões e maquininhas vinculadas ao mesmo login devem respeitá-lo.
-- A pendência do Pix Prêmio bloqueia somente o Pix Prêmio; não deve bloquear o Super Sena nem outros produtos que estejam regulares.
-- O bloqueio deve ser aplicado no backend em toda operação de emissão. Desabilitar controles na interface não é suficiente.
-- O sorteio e a contemplação do grupo não dependem de o cambista já ter quitado seu acerto. A situação de pagamento do cambista não pode alterar, excluir, suspender ou invalidar títulos confirmados nem interferir na seleção do ganhador.
-- O estado de acerto de cada cambista é individual. O sistema deve manter a situação de cada fechamento/cobrança separada, inclusive quando houver vários cambistas com vendas no mesmo grupo.
-
-### 6.4 Quitação automática por Pix
-
-- Quando o cambista pagar a cobrança de acerto por Pix, o sistema reconhece a confirmação por webhook validado e/ou consulta confiável, com reconciliação.
-- Após a confirmação integral, marcar cobrança e fechamento como quitados, registrar a quitação e desbloquear automaticamente o Pix Prêmio para aquele login. A participação de 20% já terá sido creditada uma única vez no fechamento automático e não pode ser creditada novamente na quitação.
-- A quitação, o crédito e o desbloqueio devem ser consistentes, transacionais e idempotentes.
-- Webhooks repetidos ou consultas concorrentes não podem duplicar quitação, crédito ou desbloqueio.
-- Se o provedor confirmar o pagamento e ocorrer falha interna, o sistema deve reconciliar e concluir o processamento sem exigir intervenção manual.
-
-### 6.5 Quitação presencial e confirmação administrativa
-
-- Quando o cambista fizer o acerto presencialmente em dinheiro, o Administrador Geral confirma o recebimento integral por um botão/ação no painel administrativo.
-- A ação deve identificar cambista e fechamento/cobrança, registrar o valor integral recebido, administrador responsável, data/hora e observação/referência opcional.
-- Depois da confirmação administrativa, o sistema executa automaticamente a quitação do fechamento e o desbloqueio do Pix Prêmio. A participação de 20% já terá sido creditada no fechamento automático e não pode ser creditada novamente.
-- O botão serve para confirmar o recebimento presencial; não deve ser necessário executar manualmente etapas adicionais de crédito ou desbloqueio.
-- Não permitir baixa parcial. Divergência de valor deve permanecer pendente para tratamento administrativo, sem liberar o produto.
-- A confirmação manual e a confirmação por webhook devem convergir para a mesma rotina central de quitação.
-
-### 6.6 Integridade do fechamento
-
-- Cada cobrança pertence a um único cambista e a um único fechamento.
-- O total bruto CASH devido e a participação de 20% do cambista são valores distintos e não compensáveis. A participação do cambista é creditada uma única vez no fechamento automático das 18h.
-- A quitação deve ser integral, auditável e idempotente.
-- Registrar e manter auditável o histórico gerado pela própria APE desde sua implantação. Não importar histórico de plataformas, bancos de dados ou operações anteriores.
-- Não lançar vendas em dinheiro como débitos na carteira do cambista nem criar saldo negativo para representar repasse. A carteira de comissão é única por cambista e acumula os créditos liberados de todos os produtos APE; cada lançamento preserva produto de origem, fechamento e cobrança relacionados. Valores ainda bloqueados não integram o saldo disponível para saque.
-- Não permitir que a situação financeira de um cambista afete o fechamento, sorteio ou prêmio de outro cambista.
-
-## 7. Áreas, permissões e responsabilidades
-
-- **Administrador Geral:** administra lojas e cambistas, acompanha grupos, títulos, sorteios, prêmios, fechamentos, cobranças, quitações e bloqueios; confirma recebimentos presenciais integrais.
-- **Administrador da Loja:** acompanha a operação e os registros da própria loja, conforme permissões da plataforma.
-- **Cambista/operador:** emite títulos após recebimento confirmado, consulta suas vendas e fechamentos e realiza o acerto devido.
-- **Participante/ganhador:** consulta o título e, se contemplado, solicita o recebimento do prêmio via Pix.
-- Toda autorização, vínculo de loja, operador, título e prêmio é validada no servidor.
-
-## 8. Segurança, auditoria e integridade
-
-- O preço global configurável, a distribuição 50%/30%/20%, a modalidade de pagamento, o grupo e o estado do título são definidos/validados no servidor. Cada título preserva o preço efetivamente contratado.
-- Títulos, grupos, resultados, pagamentos, comissões, cobranças, quitações e resgates devem manter trilha de auditoria.
-- Nenhum título confirmado pode ser apagado, duplicado, transferido de grupo ou excluído da apuração por conveniência operacional.
-- A fila global e o fechamento de grupo devem ser protegidos contra concorrência.
-- Webhooks e reconciliações devem convergir para rotinas centrais idempotentes.
-- Timeouts ou respostas incertas do provedor não autorizam repetição cega de transferências.
-- Não executar deploy, migrações em produção, transferências reais ou geração de APK sem autorização expressa.
-- Esta especificação descreve o comportamento esperado; não prova que esteja implementado. Antes de alterar código, auditar modelos, serviços, rotas, workers, integrações e testes existentes.
+Autenticação, permissões, pagamento e confirmação de títulos, comissão de 20% do cambista, fechamento diário único às 18h, cobrança de repasse, carteira consolidada, saque, transferência de prêmios, segurança e auditoria são comuns aos dois produtos e devem ser implementados uma única vez, conforme `docs/INTEGRACAO_PRODUTOS_APE.md` e `ARCHITECTURE.md`. Este documento não cria fluxos financeiros próprios do Pix Prêmio.
 
 ## 9. Identidade da plataforma e portfólio de produtos
 
