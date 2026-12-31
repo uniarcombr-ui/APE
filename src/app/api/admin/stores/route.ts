@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = createSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual entre 0,01% e 100% e limite de cupons." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador e chave Pix." }, { status: 400, headers });
 
   const whatsapp = parsed.data.whatsapp.replace(/\D/g, "");
   const parsedPixKey = parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
