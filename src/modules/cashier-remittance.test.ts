@@ -30,7 +30,7 @@ describe("settleCashierRemittance", () => {
     expect(tx.ledgerEntry.updateMany).not.toHaveBeenCalled();
   });
 
-  it("releases only the commission already linked to the settled Super Sena closing", async () => {
+  it("releases every commission already linked to the consolidated closing", async () => {
     const { prisma, tx } = fixture();
     const result = await settleCashierRemittance(prisma as never, "charge-1", {
       source: "MANUAL", adminId: "admin-1", receivedAmountCents: 50000, reference: "recibo presencial",
@@ -43,7 +43,7 @@ describe("settleCashierRemittance", () => {
     }));
     expect(tx.ledgerEntry.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
-        settlementId: "settlement-1", productCode: "SUPER_SENA",
+        settlementId: "settlement-1",
         type: "CASHIER_COMMISSION_CREDIT", availableAt: { not: null },
       },
       data: { availableAt: expect.any(Date) },
