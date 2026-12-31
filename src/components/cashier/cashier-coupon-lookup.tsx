@@ -25,7 +25,7 @@ function couponCodeFromValue(value: string): string | null {
   try {
     const url = new URL(cleaned);
     if (typeof window !== "undefined" && url.origin !== window.location.origin) return null;
-    return url.pathname.match(/^\/cupom\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
+    return url.pathname.match(/^\/Título de Capitalização\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
   } catch {
     return null;
   }
@@ -65,7 +65,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   async function lookup(rawValue: string) {
     const normalized = couponCodeFromValue(rawValue);
     if (!normalized) {
-      setError("Informe ou leia o QR Code completo de um cupom.");
+      setError("Informe ou leia o QR Code completo de um Título de Capitalização.");
       return;
     }
     setLoading(true);
@@ -76,11 +76,11 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     try {
       const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(normalized), { cache: "no-store" });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o cupom.");
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o Título de Capitalização.");
       setResult(body as CouponLookup);
-      setNotice("Consulta realizada. O resgate do prêmio é feito pelo próprio ganhador na página pública do cupom.");
+      setNotice("Consulta realizada. O resgate do prêmio é feito pelo próprio ganhador na página pública do Título de Capitalização.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Falha ao consultar o cupom.");
+      setError(reason instanceof Error ? reason.message : "Falha ao consultar o Título de Capitalização.");
     } finally {
       setLoading(false);
     }
@@ -122,7 +122,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             stopScanner();
             const scannedCode = couponCodeFromValue(scanned.data);
             if (scannedCode) void lookup(scannedCode);
-            else setError("QR Code inválido. Aponte para o QR Code de um cupom Meu Vale Pix.");
+            else setError("QR Code inválido. Aponte para o QR Code de um Título de Capitalização Meu Vale Pix.");
             return;
           }
         }
@@ -141,7 +141,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   }
 
   function statusLabel(coupon: CouponLookup["coupon"]) {
-    if (coupon.status === "ACTIVE" && coupon.batchStatus === "DRAWN") return "Cupom não premiado";
+    if (coupon.status === "ACTIVE" && coupon.batchStatus === "DRAWN") return "Título de Capitalização não premiado";
     const labels: Record<string, string> = {
       ACTIVE: "Aguardando sorteio",
       WINNER: "Premiado",
@@ -163,24 +163,24 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         </div>
       )}
       <section className={`feature-card cashier-coupon-lookup${isApk ? " cashier-terminal-lookup" : ""}`} aria-labelledby="cashier-coupon-lookup-heading">
-        {!isApk && <span className="feature-label">Consulta de cupons</span>}
-        <h2 id="cashier-coupon-lookup-heading">{isApk ? "Consultar cupom" : "Ler QR Code e consultar cupom"}</h2>
-        {!isApk && <p className="cashier-coupon-lookup-description">Consulte a situação do cupom. O ganhador solicita o prêmio diretamente pelo próprio celular, na página pública do cupom, informando sua chave Pix.</p>}
+        {!isApk && <span className="feature-label">Consulta de Títulos de Capitalização</span>}
+        <h2 id="cashier-coupon-lookup-heading">{isApk ? "Consultar Título de Capitalização" : "Ler QR Code e consultar Título de Capitalização"}</h2>
+        {!isApk && <p className="cashier-coupon-lookup-description">Consulte a situação do Título de Capitalização. O ganhador solicita o prêmio diretamente pelo próprio celular, na página pública do Título de Capitalização, informando sua chave Pix.</p>}
         <div className="cashier-qr-scanner">
           <div className="cashier-qr-camera" hidden={!scanning}>
-            <video ref={videoRef} muted playsInline aria-label="Câmera para leitura do QR Code do cupom" />
-            <p>Aponte a câmera para o QR Code do cupom.</p>
+            <video ref={videoRef} muted playsInline aria-label="Câmera para leitura do QR Code do Título de Capitalização" />
+            <p>Aponte a câmera para o QR Code do Título de Capitalização.</p>
             <button type="button" className="cashier-qr-cancel" onClick={stopScanner}>Cancelar leitura</button>
           </div>
           {!scanning && <button type="button" className="cashier-qr-start" onClick={() => void startScanner()} disabled={loading}>
-            {loading ? "Consultando cupom…" : "Ler QR Code"}
+            {loading ? "Consultando Título de Capitalização…" : "Ler QR Code"}
           </button>}
           <canvas ref={canvasRef} className="cashier-qr-canvas" aria-hidden="true" />
         </div>
         {!isApk && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
-          <label htmlFor="cashier-coupon-code">Ou digite o código do cupom</label>
+          <label htmlFor="cashier-coupon-code">Ou digite o código do Título de Capitalização</label>
           <input id="cashier-coupon-code" value={code} onChange={(event) => setCode(event.target.value)} maxLength={512} autoComplete="off" inputMode="text" />
-          <button type="submit" disabled={loading || !couponCodeFromValue(code)}>{loading ? "Consultando…" : "Consultar cupom"}</button>
+          <button type="submit" disabled={loading || !couponCodeFromValue(code)}>{loading ? "Consultando…" : "Consultar Título de Capitalização"}</button>
         </form>}
         {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         {notice && <p role="status" className="note-inline">{notice}</p>}
