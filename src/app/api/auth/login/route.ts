@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     },
   });
   const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
-  if (!user || user.status !== "ACTIVE" || user.role === "PLAYER"
+  if (!user || user.status !== "ACTIVE"
     || (user.role === "CASHIER" && user.store?.status !== "ACTIVE")
     || (user.role === "STORE_ADMIN" && user.administeredStore?.status !== "ACTIVE")
     || !validPassword) {
