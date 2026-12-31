@@ -9,7 +9,7 @@ const KEY = "product_pricing";
 const headers = { "Cache-Control": "no-store, private" };
 const schema = z.object({
   pixPremioTitleCents: z.number().int().min(500).max(100_000_000),
-  superSenaPlayCents: z.number().int().min(100).max(100_000_000),
+  superSenaPlayCents: z.number().int().min(500).max(100_000_000),
 }).strict();
 
 async function admin(request: NextRequest) {
