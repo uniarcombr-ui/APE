@@ -6199,3 +6199,30 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   .player-purchase-card { padding: 15px; }
   .player-purchase-card > header { flex-direction: column; }
 }
+
+
+.player-new-purchase button,
+.player-pix-checkout button {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.player-new-purchase button:disabled { opacity: .6; cursor: wait; }
+.player-pix-checkout { display: grid; gap: 10px; margin-top: 16px; }
+.player-pix-checkout img { display: block; width: min(100%, 240px); height: auto; margin: 0 auto; }
+.player-pix-checkout textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background, #fff);
+  color: var(--foreground, #172033);
+}
+.player-pix-checkout a { overflow-wrap: anywhere; }
