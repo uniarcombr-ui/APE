@@ -25,7 +25,7 @@ A configuração é persistida em `Setting`, chave `product_pricing`, com a estr
 }
 ```
 
-Os valores são inteiros em centavos. Cada preço aceita de 100 a 100.000.000 centavos (R$ 1,00 a R$ 1.000.000,00). Na ausência de configuração persistida, o backend utiliza os defaults de R$ 5,00.
+Os valores são inteiros em centavos. Cada preço aceita de **500 a 100.000.000 centavos (R$ 5,00 a R$ 1.000.000,00)**. O mínimo de R$ 5,00 aplica-se igualmente ao título Pix Prêmio (Meu Vale Pix) e à jogada Super Sena. Na ausência de configuração persistida, o backend utiliza os defaults de R$ 5,00.
 
 ### Fluxo administrativo
 
@@ -78,15 +78,16 @@ O fechamento e sorteio continuam automáticos ao atingir a capacidade registrada
 ## 5. Invariantes obrigatórios
 
 1. Nenhum valor enviado pelo cliente pode substituir o preço calculado no servidor.
-2. A cobrança do provedor deve corresponder ao total persistido na compra.
-3. Idempotência sempre preserva o valor da operação original.
-4. Valores são armazenados em centavos inteiros.
-5. Toda alteração administrativa é auditada e mantém histórico anterior/novo.
-6. O grupo ativo não muda de tamanho por alteração administrativa.
-7. A quantidade de ganhadores Pix Prêmio é configurável por grupo, sempre entre 1 e a quantidade de títulos daquele grupo.
-8. Não alterar registros históricos nem executar migrações/ações em produção sem autorização.
-9. Rateio Pix Prêmio permanece 50% ganhador, 30% plataforma e 20% cambista; esta decisão não altera percentuais.
-10. Esta decisão não autoriza merge em `main` nem deploy.
+2. O preço mínimo de cada produto é R$ 5,00; a API, o domínio e a interface administrativa devem rejeitar qualquer valor inferior.
+3. A cobrança do provedor deve corresponder ao total persistido na compra.
+4. Idempotência sempre preserva o valor da operação original.
+5. Valores são armazenados em centavos inteiros.
+6. Toda alteração administrativa é auditada e mantém histórico anterior/novo.
+7. O grupo ativo não muda de tamanho por alteração administrativa.
+8. A quantidade de ganhadores Pix Prêmio é configurável por grupo, sempre entre 1 e a quantidade de títulos daquele grupo.
+9. Não alterar registros históricos nem executar migrações/ações em produção sem autorização.
+10. Rateio Pix Prêmio permanece 50% ganhador, 30% plataforma e 20% cambista; esta decisão não altera percentuais.
+11. Esta decisão não autoriza merge em `main` nem deploy.
 
 ## 6. Regras fixas de premiação da Super Sena
 
