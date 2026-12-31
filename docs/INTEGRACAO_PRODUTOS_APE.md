@@ -119,15 +119,13 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 - Portanto, não está implementado o bloqueio/desbloqueio independente do Pix Prêmio por quitação diária do repasse. A carteira única, por si só, não supre esse fluxo.
 
 ### 10.3 Correção necessária antes de ativação
-1. Persistir a origem e o estado financeiro de cada nova emissão Pix Prêmio por meio de uma compra canônica, sem alterar a fila global.
-2. Como o banco será novo e não receberá registros anteriores, não criar mecanismo de migração/reconciliação de títulos históricos inexistentes. Garantir que o schema inicial represente corretamente as modalidades CASH e PIX desde a primeira operação.
-3. Implementar fechamento Pix Prêmio separado, idempotente por cambista e corte diário de 18h, apurando somente vendas confirmadas no período.
-4. Calcular comissão de 20% sobre a base correta do Pix Prêmio, creditar uma única vez na carteira consolidada com `productCode=PIX_PREMIO` e manter o crédito bloqueado enquanto houver repasse pendente.
-5. Cobrar integralmente o bruto das vendas em dinheiro, sem deduzir comissão; usar Mercado Pago para a cobrança Pix do repasse e permitir confirmação presencial integral pelo Administrador Geral.
-6. Fazer a quitação liberar somente os créditos `PIX_PREMIO` vinculados àquela cobrança e bloquear/desbloquear somente o Pix Prêmio daquele cambista.
-7. Acrescentar testes unitários e PostgreSQL para cortes, vendas CASH/PIX, idempotência, concorrência, reconciliação, baixa manual, carteira consolidada e isolamento entre produtos.
 
-Não ativar o fluxo em produção sem os testes de ponta a ponta. Não existe cenário de classificação de títulos históricos: a base começa vazia e somente receberá operações novas.
+1. Unificar a origem de toda venda em uma compra canônica (`Purchase`) para Pix Prêmio e Super Sena, com produto, modalidade de pagamento, valor, cambista, estado e vínculo ao título/participação. Não manter emissão paralela fora do fluxo de compra.
+2. Fazer o fechamento diário consolidar as vendas dos dois produtos em um único fechamento por cambista, com comissão de 20% sobre a base elegível total, uma única cobrança do valor bruto CASH e um único bloqueio financeiro por login.
+3. Integrar os dois produtos ao mesmo serviço de comissão e à mesma carteira consolidada. `productCode` permanece apenas como origem para relatório e auditoria, não como chave para duplicar rotinas financeiras.
+4. Unificar a confirmação de pagamento de títulos e a confirmação da cobrança de repasse no fluxo de entrada atual; unificar resgate de prêmios e saque da carteira no fluxo de transferência de saída.
+5. Remover caminhos legados de emissão, resgate, pagamento manual de prêmio, carteira/fechamento por produto e compatibilidade com entidades de sistemas anteriores quando não forem necessários às regras atuais. Como o banco será novo e vazio, não criar migrações de dados históricos nem manter código exclusivamente para preservá-los.
+6. Cobrir com testes unitários e PostgreSQL os dois produtos no mesmo fechamento, comissão de 20%, vendas PIX/CASH, idempotência, concorrência, cobrança única, desbloqueio comum, carteira consolidada, resgate de múltiplos ganhadores e isolamento das regras de sorteio.
 
 ## 11. Critérios de aceite
 
@@ -137,11 +135,11 @@ Não ativar o fluxo em produção sem os testes de ponta a ponta. Não existe ce
 - Todas as sessões refletem o mesmo estado da conta.
 - O Administrador Geral cria cambistas e acompanha o financeiro.
 - Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por cambista/login, com a mesma rotina para os dois produtos.
-- Comissão fica visível na carteira única e bloqueada para saque até a quitação da cobrança correspondente ao produto de origem.
-- Pagamento Pix confirmado pelo servidor quita a cobrança, libera na carteira única os créditos já lançados vinculados àquela cobrança e desbloqueia automaticamente somente o produto correspondente.
+- Comissão de 20% dos dois produtos fica visível na carteira única e bloqueada para saque até a quitação da cobrança única do fechamento do cambista.
+- Pagamento Pix confirmado pelo servidor quita a cobrança única, libera os créditos já lançados e desbloqueia os dois produtos para aquele cambista.
 - O cambista possui um único saldo disponível consolidado e realiza um único saque, sem separar valores por produto.
 - Pagamento presencial exige somente confirmação manual do Administrador Geral; o restante é automático.
-- A situação financeira e os bloqueios seguem uma regra comum da plataforma; a origem dos movimentos continua identificada por produto.
+- A situação financeira e os bloqueios seguem uma única regra comum para os dois produtos; a origem dos movimentos é mantida apenas para relatório e auditoria.
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
 - Na configuração provisória atual, Mercado Pago é o provedor de entrada para pagamentos de títulos e Asaas é o provedor de saída para todos os saques e transferências, incluindo prêmios e saque da carteira consolidada do cambista. A escolha é substituível e não constitui decisão definitiva de fornecedor.
@@ -162,34 +160,20 @@ A área administrativa do cambista deve ser simples, compacta e predominantement
 - Disponibilizar o botão **Sacar via Pix** para solicitar um único saque consolidado, utilizando todo ou parte do saldo disponível conforme as regras de saque aprovadas.
 - Abaixo ou em detalhe secundário, pode ser consultado o total bloqueado, sem confundi-lo com o saldo sacável.
 
-### 13.2 Resumo separado por produto
+### 13.2 Resumo de vendas dos produtos
 
-Exibir Pix Prêmio e Super Sena na mesma tela, cada um em seu próprio bloco compacto. Em cada bloco mostrar apenas informações diretas:
-- valor total das vendas do fechamento;
-- comissão do cambista, com indicação clara de disponível ou bloqueada;
-- valor integral que deve ser repassado à plataforma;
-- estado da cobrança/fechamento;
-- botão para gerar/exibir o QR Code Pix de pagamento quando houver cobrança pendente.
+A tela pode mostrar Pix Prêmio e Super Sena em blocos visuais separados para o cambista acompanhar suas vendas. Essa separação é somente informativa: comissão, fechamento, cobrança, bloqueio, carteira e saque são consolidados em um único fluxo por cambista.
 
-Os valores, percentuais, apurações, cobranças e obrigações continuam independentes por produto. A comissão mostrada enquanto bloqueada é informativa e não deve ser abatida do valor integral a repassar. Não consolidar as cobranças em um único QR Code.
+### 13.3 Fechamento e cobrança únicos
 
-### 13.3 Crédito da comissão após quitação
-
-- A comissão é lançada uma única vez na carteira única no fechamento diário, conforme as regras do produto.
-- Após confirmação efetiva, pelo servidor, do pagamento integral da cobrança daquele produto, liberar imediatamente o crédito de comissão já lançado e vinculado àquela cobrança.
-- A quitação não gera um segundo crédito.
-- A liberação aumenta o saldo disponível consolidado da carteira e passa a integrar o valor que pode ser sacado.
-- A quitação de um produto libera somente os créditos vinculados à cobrança quitada e não altera a situação do outro produto.
+- Exibir um único total consolidado do fechamento, incluindo vendas dos dois produtos, com detalhamento por produto apenas quando necessário.
+- Exibir comissão total de 20%, valor bruto CASH a repassar e estado da única cobrança do período.
+- Disponibilizar um único QR Code de cobrança para o fechamento do cambista. Não gerar cobranças ou ações de pagamento separadas por produto.
+- Após a quitação integral, liberar a comissão consolidada e os dois produtos para aquele login.
 
 ### 13.4 Situação visível na tela principal da maquininha
 
-A tela principal da maquininha/APK, antes de entrar no menu administrativo, deve apresentar a situação atual de cada produto ao lado ou junto ao respectivo acesso:
-- produto regular: indicar visualmente que está **Liberado**;
-- produto com cobrança pendente: destacar **Bloqueado para pagamento** e apresentar, já nessa tela, o botão para **Pagar e liberar** ou equivalente, que gera/exibe o QR Code da cobrança pendente daquele produto.
-
-O cambista deve identificar imediatamente, ao abrir a maquininha, qual produto está liberado e qual está bloqueado, sem precisar entrar na administração. A mesma cobrança e ação de pagamento também devem estar disponíveis no bloco correspondente da tela administrativa.
-
-A quitação confirmada pelo servidor atualiza a situação do produto em todas as maquininhas autenticadas com o mesmo login. A interface não substitui a validação obrigatória do bloqueio no backend.
+A tela principal pode identificar visualmente os dois produtos, mas o estado de bloqueio financeiro é único por cambista/login. Se a cobrança consolidada estiver pendente, ambos os produtos ficam bloqueados para novas emissões e a tela oferece uma única ação **Pagar e liberar**. Após confirmação do servidor, os dois acessos são liberados em todas as maquininhas vinculadas ao login.
 
 ### 13.5 Diretriz visual e limite desta especificação
 
