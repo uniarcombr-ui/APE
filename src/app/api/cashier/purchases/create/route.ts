@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof PurchaseServiceError) {
       const status = error.code === "INVALID_ACTOR" ? 403
-        : error.code === "IDEMPOTENCY_CONFLICT" || error.code === "ROUND_UNAVAILABLE" ? 409 : 400;
+        : error.code === "IDEMPOTENCY_CONFLICT" || error.code === "ROUND_UNAVAILABLE" || error.code === "CASHIER_FINANCIAL_BLOCKED" ? 409 : 400;
       return NextResponse.json({ error: error.message, code: error.code }, { status, headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ error: "Não foi possível registrar a venda agora." }, { status: 500, headers: { "Cache-Control": "no-store" } });
