@@ -178,7 +178,7 @@ O acerto financeiro do Super Sena é independente do Pix Prêmio. O dinheiro rec
 
 ### 9.2 Quitação automática por Pix
 
-- O provedor de recebimento/pagamento Pix dos títulos permanece sendo o **Mercado Pago**, sem migração ou substituição nesta fase. Toda saída financeira da plataforma, sem exceção, usa as APIs do **Asaas**, incluindo transferência de prêmios aos ganhadores e saque da carteira consolidada do cambista.
+- **Configuração provisória:** o Mercado Pago recebe os pagamentos Pix dos títulos; o Asaas executa toda saída financeira da plataforma, sem exceção, incluindo transferência de prêmios aos ganhadores e saque da carteira consolidada do cambista. Essa divisão será mantida até que seja escolhido um único provedor que atenda aos dois fluxos. Não tratar os fornecedores atuais como definitivos.
 - O sistema reconhece a confirmação efetiva da cobrança pelo Mercado Pago, por webhook validado e/ou consulta confiável de status e reconciliação.
 - Após a confirmação integral, o servidor marca cobrança e fechamento como quitados, registra a quitação, libera para saque a comissão que já foi lançada no fechamento e desbloqueia o Super Sena para aquele login.
 - A quitação não cria um segundo crédito de comissão. O crédito ocorre uma única vez no fechamento.
@@ -252,7 +252,7 @@ As regras comerciais e operacionais já confirmadas foram incorporadas às seç�
 
 ### Regras já definidas — não são pendências
 
-- Provedor de entrada para pagamento dos títulos via Pix: Mercado Pago. Provedor de saída para todos os saques e transferências, incluindo prêmios do Super Sena e saque da carteira consolidada do cambista: Asaas.
+- Configuração provisória: Mercado Pago para pagamento dos títulos e Asaas para todos os saques e transferências, incluindo prêmios do Super Sena e saque da carteira consolidada do cambista. A arquitetura deve permitir substituir os dois adaptadores por um único provedor futuramente, mediante decisão expressa.
 - Sorteios a cada 15 minutos, durante 24 horas: 96 sorteios por dia.
 - Números repetidos em títulos diferentes da mesma rodada são permitidos.
 - Fechamento automático e individual do caixa de cada cambista a cada 24 horas, às 18h, horário `America/Sao_Paulo`.
