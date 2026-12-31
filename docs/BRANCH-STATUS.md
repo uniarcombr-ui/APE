@@ -1,79 +1,52 @@
 # Estado do projeto — APE
 
-**Atualizado em:** 2026-12-30  
+**Atualizado em:** 2026-12-31  
 **Repositório:** `uniarcombr-ui/APE`  
-**Branch de trabalho autorizada:** `feature/meu-vale-pix-desenvolvimento`
+**Branch autorizada:** `feature/meu-vale-pix-desenvolvimento`
 
-## Estado e limites de entrega
+## Direção aprovada
 
-- O desenvolvimento, a auditoria e as correções desta etapa devem permanecer na branch indicada acima.
-- Não fazer merge em `main`, publicar release ou executar deploy sem autorização expressa.
-- Não alterar dados de produção nem executar migrações em produção.
-- Não importar dados operacionais, usuários, vendas, sorteios, resultados, prêmios, saldos ou comissões de sistemas anteriores.
-- Preservar os documentos de origem em `docs/originais/`; mudanças nas especificações vigentes devem ser feitas nos documentos ativos e acompanhadas de testes.
+A APE é uma única plataforma com dois produtos: **Pix Prêmio** e **Super Sena**.
 
-## Direção atual do produto
+As únicas diferenças entre os produtos são as regras de emissão/numeração, sorteio e cálculo/apuração dos prêmios:
+- **Pix Prêmio:** um sorteio por grupo, com exatamente um ganhador.
+- **Super Sena:** sorteio numérico que pode contemplar vários ganhadores nas categorias dezena, centena, milhar, quina e sena.
 
-A plataforma é **APE — Assessoria de Promoção e Eventos**, com dois produtos vigentes: **Pix Prêmio** e **Super Sena**. Referências a módulos antigos de Eventos/Sorteios não representam escopo ativo.
+Todo o restante é comum e deve existir uma única vez: autenticação, cadastros, compra e pagamento dos títulos, confirmação, resgate dos prêmios por leitura do QR Code e informação da chave Pix, transferências, comissão de 20% do cambista, fechamento, cobrança, bloqueio, carteira consolidada, saque, administração, segurança, auditoria e conciliação.
 
-As regras comerciais e operacionais atuais estão descritas nos documentos específicos de cada produto e em `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`. A arquitetura técnica e a estrutura do código estão documentadas em `ARCHITECTURE.md`.
+## Regras financeiras comuns
 
-## Premissa obrigatória de implantação — banco novo e sem carga histórica
+- Pagamento/compra dos títulos: Mercado Pago, provisoriamente.
+- Toda transferência de saída, incluindo prêmio de qualquer produto e saque da carteira do cambista: Asaas, provisoriamente.
+- A divisão Mercado Pago/Asaas é temporária, até que a APE encontre um único provedor que atenda aos dois fluxos. A arquitetura deve permitir a substituição por adaptadores sem reconstruir os módulos de negócio.
+- Comissão do cambista: 20% nos dois produtos.
+- Um único fechamento diário por cambista/login, às 18h de Brasília, consolidando vendas dos dois produtos.
+- Uma única cobrança de repasse por cambista e por fechamento, pelo total bruto das vendas CASH, sem desconto da comissão.
+- Uma única carteira por cambista e um único fluxo de saque sobre o saldo disponível consolidado.
+- A quitação da cobrança libera a comissão e remove o bloqueio financeiro dos dois produtos para aquele login.
+- Venda CASH significa dinheiro recebido pelo cambista na compra do título; prêmio nunca é pago em espécie.
 
-A plataforma APE será implantada com banco de dados novo e vazio. Não haverá importação ou reaproveitamento de dados de sistemas anteriores: usuários, lojas, produtos, mercadorias, títulos, vendas, sorteios, resultados, prêmios, saldos, comissões, cobranças ou pagamentos. Não é necessário manter compatibilidade operacional com registros antigos inexistentes nessa base. Os documentos em `docs/originais/` permanecem apenas como material documental de referência, não como dados a importar.
+## Banco novo e limpeza
 
-Todo prêmio dos dois produtos é sacável exclusivamente pelo fluxo da própria plataforma: leitura do QR Code do Título de Capitalização, informação da chave Pix e transferência validada pelo servidor. Não existe entrega de prêmio em mercadoria, em espécie ou por fora da APE. Portanto, enumerações, rotas e serviços de premiação em mercadoria, resgate por loja ou pagamento externo não fazem parte do produto vigente e devem ser removidos após verificar dependências, em vez de serem mantidos por suposta preservação de histórico operacional.
+A implantação será feita com banco novo e vazio. Não haverá importação de usuários, lojas, vendas, títulos, sorteios, resultados, prêmios, saldos, comissões, cobranças ou pagamentos de sistemas anteriores. Não manter modelos, campos, rotas, serviços, enums ou compatibilidade apenas para preservar esses dados. Manter somente os registros que a própria APE gerar depois da implantação.
 
-Esta premissa corrige as ressalvas anteriores deste documento que recomendavam preservar registros legados, compatibilidade de dados antigos ou reconciliação de títulos históricos. As auditorias e testes devem considerar exclusivamente o schema inicial e as operações novas da APE. O histórico a manter é somente aquele que a própria APE gerar após sua implantação.
+Os documentos em `docs/originais/` permanecem como material de origem, não como fonte de compatibilidade operacional. As especificações ativas são `ARCHITECTURE.md`, `docs/INTEGRACAO_PRODUTOS_APE.md`, `docs/PIX_PREMIO.md` e `docs/SUPER_SENA.md`.
 
-## Regra arquitetural consolidada — um núcleo, dois produtos
+## Auditoria do código — lacunas identificadas
 
-- Pix Prêmio e Super Sena compartilham uma única plataforma e todas as estruturas operacionais e financeiras. A única diferença é a regra própria de emissão/numeração, sorteio e cálculo/apuração dos prêmios.
-- Pix Prêmio contempla um ganhador por grupo. Super Sena pode contemplar vários ganhadores no mesmo sorteio, nas categorias dezena, centena, milhar, quina e sena.
-- Pagamento de títulos, resgate de prêmios por QR Code e chave Pix, transferências, comissão de 20%, fechamento diário às 18h, cobrança, carteira e saque são comuns. Há um único fechamento e uma única cobrança por cambista, consolidando os dois produtos; o bloqueio financeiro é único por login.
-- Mercado Pago (entrada) e Asaas (saída) são provedores temporários. A arquitetura deve permitir substituí-los por um único provedor futuramente, sem alterar os domínios dos produtos.
-- A base de implantação será nova e vazia. Não manter código, modelos, rotas, enums ou migrations de compatibilidade apenas para preservar dados operacionais de sistemas anteriores. Manter somente auditoria e histórico gerados pela própria APE após implantação.
+1. **Fechamento:** `automatic-cashier-settlement.ts` e o worker chamam funções específicas de Super Sena. O fechamento precisa ser consolidado para ambos os produtos em uma única rotina por cambista.
+2. **Comissão/carteira:** a apuração atual consulta `CashierCommission` ligado a `Purchase`; a emissão Pix Prêmio ainda possui caminho direto por `issueCoupon` que não entra integralmente nessa apuração. As novas emissões dos dois produtos precisam usar uma compra canônica.
+3. **Cobrança de repasse:** o serviço atual grava `productCode=SUPER_SENA` e cria a cobrança pelo caminho específico desse produto. Deve haver uma única cobrança e quitação por fechamento consolidado.
+4. **Resgate de prêmios:** o fluxo Pix Prêmio usa `CouponPayout`/`CouponPayoutTransferAttempt` com transferência Asaas. O Super Sena mantém `PrizePaymentRequest`/`PrizePaymentBatch`, além de uma rota de confirmação manual administrativa. O webhook de transferência Asaas auditado processa as tentativas de `CouponPayoutTransferAttempt`, não o fluxo numérico. Esses caminhos precisam convergir para um único serviço de transferência de prêmio, preservando apenas as regras de cálculo/eligibilidade de cada produto.
+5. **Crédito de prêmios:** `settleNumericRoundPrizes` ainda credita prêmio de compra online em `LedgerEntry`, em vez de conduzir todo ganhador pelo resgate Pix comum. Corrigir para que todos os prêmios sejam solicitados pelo QR Code do título e pagos por transferência validada.
+6. **Código legado:** permanecem módulos e rotas de benefícios/loja, resgate em mercadoria, pagamento manual e estruturas antigas de loja. Auditar dependências e remover os caminhos que não fazem parte das regras atuais; não preservá-los por causa de histórico que não será importado.
 
-## Estado da implementação
+Esses itens descrevem o estado auditado do código e não são novas regras de produto. A implementação ainda não está concluída.
 
-- Os preços dos produtos são configuráveis pelo Administrador Geral para novas compras; compras existentes preservam seus valores registrados.
-- O tamanho dos novos grupos Pix Prêmio é configurável; grupos existentes preservam seu snapshot.
-- A configuração de ganhadores por grupo permanece fixa em um.
-- O APK Android possui estrutura nativa Kotlin e fluxo de impressão Bluetooth/ESC-POS. As opções PIX/DINHEIRO e partes do menu ainda não devem ser consideradas fluxos financeiros integralmente integrados sem validação específica.
-- A documentação funcional descreve comportamento esperado; não comprova por si só que cada fluxo esteja implementado e testado.
+## Validação e limites de entrega
 
-## Validação
-
-A validação durante esta etapa abrange Prisma, TypeScript, lint, testes, PostgreSQL descartável e build web. A compilação/geração do APK fica fora dos gates até a conclusão e autorização expressa. Consultar a execução de CI vinculada ao commit mais recente da branch. Uma execução de CI de commit anterior não valida alterações posteriores.
-
-## Auditoria e correções em andamento
-
-- A alocação de compras pagas do Super Sena foi corrigida para validar o valor persistido da compra, sem exigir o antigo total fixo de 500 centavos. Foi acrescentado teste PostgreSQL com total configurado de 700 centavos.
-- O prazo do ganhador do Pix Prêmio permanece de sete dias. O scheduler agora marca como expirado o prêmio não resgatado, sem transferir o direito de resgate à loja. A rota de saque de prêmio expirado pela loja está desativada (HTTP 410).
-- **Falha contábil identificada:** a expiração altera o estado do título para `EXPIRED` e registra um `AuditEvent`, mas não cria lançamento financeiro de transferência/reconhecimento do prêmio expirado para a APE. O modelo `LedgerEntry` exige `userId` e representa a carteira de usuários/cambistas; não existe no schema atual um razão financeiro próprio da plataforma para esse movimento. O painel geral conta títulos expirados, mas não consolida o valor monetário expirado. Portanto, a regra "o prêmio não resgatado fica destinado à plataforma" ainda não está comprovada contabilmente nem implementada como lançamento financeiro.
-- **Pendente de implementação:** definir e implementar um lançamento financeiro idempotente e auditável para o prêmio expirado (com origem no grupo/título, valor, data de vencimento e destino contábil APE), além de indicadores monetários no painel. Não criar crédito na carteira do cambista nem simular receita sem um modelo contábil explícito.
-- O webhook do Mercado Pago registra duas ocorrências de pagamento aprovado sem emissão automática: `PIX_PAYMENT_APPROVED_AFTER_PURCHASE_TERMINAL` (compra já terminal) e `PIX_PAYMENT_APPROVED_WITHOUT_AVAILABLE_ROUNDS` (sem rodada válida no instante da confirmação). Ambas preservam a compra sem emitir título/participação.
-- Foi incluída no painel do Administrador Geral a seção **Conciliação de pagamentos Pix**, que lista até 100 ocorrências recentes, identifica compra/produto/valor/situação e exibe o retorno do provedor. A tela é deliberadamente somente de consulta: não confirma compra, não emite título, não altera status e não inicia estorno.
-- O registro de `PIX_PAYMENT_APPROVED_AFTER_PURCHASE_TERMINAL` agora serializa notificações concorrentes por meio de lock transacional sobre a compra e o pagamento antes da consulta ao histórico, evitando a criação duplicada do evento para a mesma compra. Foram adicionados testes específicos para verificar a ordem do lock e a não criação de um segundo evento quando já existe registro.
-- **Pendente:** definir procedimento administrativo formal e auditável para resolver financeiramente essas ocorrências (por exemplo, restituição ou outra destinação aprovada), com autorização, prevenção de duplicidade e registro do resultado. Até essa definição, nenhuma ação financeira manual foi criada e a fila não deve ser considerada resolvida apenas por estar visível no painel.
-- A execução CI **#228**, vinculada ao commit `e51ddc82306eea1f553cd748ffb7919de1b8d421`, concluiu com sucesso no job `quality`: validação Prisma, geração do client, TypeScript, testes unitários e de rotas, lint, migrações em PostgreSQL limpo, testes de integração PostgreSQL e build de produção web. A execução #227 foi cancelada pela chegada do commit de testes seguinte; a #228 validou o commit `e51ddc8`. Essa validação não inclui geração ou empacotamento de APK.
-- **Auditoria do fluxo de venda em dinheiro do Pix Prêmio:** a tela atual `CashierWorkspace` oferece o formulário operacional apenas para Super Sena e mostra Pix Prêmio como fluxo ainda não conectado. Existe uma rota legada `POST /api/cashier/coupons` que recebe `purchaseAmountCents` do cliente e chama `issueCoupon` diretamente, sem criar o registro `Purchase` usado pelo fechamento diário; o componente `CashierCouponForm` ainda usa essa rota e a nomenclatura antiga de cupom/compra. Em paralelo, o endpoint `POST /api/cashier/coupons/pix` cria uma `Purchase` Pix de Pix Prêmio com preço global, mas não há rota equivalente de dinheiro integrada à tela oficial. **Lacuna confirmada:** o fluxo de dinheiro Pix Prêmio não está integrado de ponta a ponta ao contrato atual de compra, preço configurado, registro de venda, fechamento das 18h e carteira consolidada. Remover a rota e o componente legados e integrar a emissão CASH à mesma compra canônica usada pelos dois produtos; não manter compatibilidade com registros antigos.
-- **Ressalva de nomenclatura contábil no Pix Prêmio:** `calculatePrizeAllocationCents` calcula 50% para `prizePoolCents`, 30% para `platformShareCents` e o residual de 20% para `bankReservedCents`; o modelo `CouponBatch` também usa `totalCommissionCents` para armazenar a soma integral das vendas do grupo. Em paralelo, cada `Coupon` guarda 20% em `commissionRateBasisPoints` e 30% em `platformFeeCents`. Os nomes `bankReservedCents` e `totalCommissionCents` não identificam claramente o destino econômico aprovado de cada parcela e não equivalem a crédito financeiro liquidado. Antes de criar o fechamento/ledger Pix Prêmio, reconciliar formalmente esses campos e snapshots com o rateio 50% ganhador / 30% APE / 20% cambista; não renomear nem reinterpretar dados históricos sem migração e testes.
-- **Auditoria dos cálculos de comissão e da carteira consolidada (30/12/2026):** no Super Sena, `calculateCashierSettlement` soma registros `CashierCommission` ligados a `Purchase` confirmada e o fechamento grava `CASHIER_COMMISSION_CREDIT` em `LedgerEntry`, inicialmente bloqueado quando há venda em dinheiro; a quitação da cobrança libera somente os créditos daquele fechamento e produto. No Pix Prêmio, `Coupon` guarda `commissionRateBasisPoints` (20%) e `platformFeeCents` (30%) como snapshots por título, mas não possui relação com `CashierCommission` nem com `LedgerEntry`. O ramo Pix Prêmio de `confirmPixPayment` emite o título e confirma `Payment`/`Purchase`, sem criar comissão financeira; `calculateCashierSettlement` consulta somente `CashierCommission` vinculada a `Purchase`, portanto não apura a comissão dos títulos Pix Prêmio. A rota da carteira soma apenas `LedgerEntry`, então a comissão Pix Prêmio não aparece no saldo consolidado nem pode ser liberada por quitação. **Lacuna confirmada:** os percentuais comerciais 50%/30%/20% estão refletidos parcialmente no cálculo/snapshot do título, mas o crédito de 20% do cambista ainda não chega à carteira. Como a base será nova e vazia, não criar reconciliação histórica. Redesenhar a associação de compra/título para novas operações e alimentar o serviço financeiro comum, usando a regra de comissão de 20% e uma única cobrança/fechamento por cambista.
-- **Auditoria do fechamento diário e da maquininha (30/12/2026):** o worker `src/app/api/internal/cashier-settlement/route.ts` chama exclusivamente `processDueSuperSenaCashierClosures` e `processSuperSenaRemittanceCharges`. O serviço `src/modules/automatic-cashier-settlement.ts` cria fechamentos e cobranças de repasse somente para `SUPER_SENA`; a rota administrativa de confirmação manual também rejeita cobranças de outro produto. A interface do cambista carrega histórico de fechamento filtrado para Super Sena e informa explicitamente que a situação financeira do Pix Prêmio será integrada em etapa posterior. Não foi localizado fluxo equivalente de fechamento/repasse diário para `PIX_PREMIO` no código auditado. **Lacuna confirmada:** a implementação atual fecha e cobra somente o Super Sena e separa o estado financeiro por produto, contrariando a arquitetura unificada agora aprovada. Refatorar para um único worker/serviço/fechamento/cobrança por cambista, consolidando os dois produtos e mantendo `productCode` apenas para relatório/auditoria.
-- **A implementação ainda não está concluída:** permanecem a definição contábil dos prêmios expirados, o procedimento de resolução dos pagamentos em conciliação e a auditoria funcional/integral dos fluxos Android e demais módulos. Não considerar o projeto pronto para entrega antes dessas etapas e da validação final da branch.
-
-## Documentos legados
-
-Documentos identificados como históricos, supersedidos ou de sistemas anteriores não devem ser tratados como especificação atual. Em caso de conflito, verificar a decisão vigente e a implementação real; registrar a reconciliação no documento ativo correspondente.
-
-
-- **Detalhamento do contrato de dados para a integração financeira Pix Prêmio (30/12/2026):** a auditoria direta do schema confirma que `Purchase` já possui `productCode`, `paymentMethod`, `totalCents`, `cashierId`, `status` e `confirmedAt`, além de uma relação opcional única com `CashierCommission`. Esse é o contrato existente que permite representar uma venda por produto e modalidade sem inventar uma segunda fonte de verdade. Em contraste, `Coupon` não possui `purchaseId`, `paymentMethod` nem relação com `Purchase`; a emissão direta via `issueCoupon` deixa o título fora da apuração baseada em compras. O caminho de implementação a validar é fazer cada nova emissão Pix Prêmio (CASH ou PIX) referenciar uma `Purchase` canônica e manter a associação com o título, preservando os snapshots imutáveis de valor e percentuais já gravados no `Coupon`. A comissão de 20% deve ser derivada do snapshot do título, não recalculada por configuração atual; o crédito deve continuar sendo criado somente no fechamento e vinculado ao `CashierSettlement`/cobrança correspondente. Definir uma relação canônica de compra e título para novas operações e remover campos/entidades sem uso após conferir dependências. Não criar compatibilidade para registros anteriores, pois não haverá carga histórica.
-
-## Configuração provisória de provedores financeiros (31/12/2026)
-
-- **Mercado Pago:** provedor provisório de entrada para o pagamento/compra dos Títulos de Capitalização dos dois produtos, Pix Prêmio e Super Sena.
-- **Asaas:** provedor provisório de saída para toda e qualquer transferência ou saque realizado pela plataforma, sem exceção. Inclui pagamento de prêmios Pix aos ganhadores dos dois produtos e saque via Pix da carteira digital consolidada do cambista.
-- A carteira do cambista permanece única e consolidada entre os produtos. A origem de cada crédito continua identificada por produto, mas todas as solicitações de saque são processadas pelo Asaas.
-- **Caráter temporário:** essa divisão será usada enquanto a APE não encontrar um único provedor que atenda aos requisitos de pagamento/recebimento e saque/transferência. Quando houver candidato adequado, a escolha será reavaliada e dependerá de decisão expressa. Não considerar Mercado Pago e Asaas fornecedores definitivos.
-- **Requisito arquitetural:** manter integrações de entrada e saída desacopladas das regras de negócio, por adaptadores/contratos substituíveis, evitando dependência direta de SDKs e formatos específicos dos provedores no domínio financeiro. A futura troca por um único provedor deverá exigir alteração dos adaptadores/configuração e testes de integração, sem reconstruir os módulos de compra, premiação e carteira. A documentação funcional ativa foi alinhada em `docs/INTEGRACAO_PRODUTOS_APE.md`, `docs/PIX_PREMIO.md` e `docs/SUPER_SENA.md`. A implementação técnica ainda deve ser auditada e validada; esta atualização documental não declara os fluxos como concluídos.
+- A CI #228 validou o commit `e51ddc8`, não as alterações posteriores. Consultar a CI vinculada ao HEAD atual antes de declarar validação.
+- A validação deve abranger Prisma, TypeScript, testes, lint, PostgreSQL descartável e build web.
+- Não gerar nem empacotar APK até a implementação e auditoria estarem concluídas e haver autorização expressa.
+- Não fazer merge em `main`, release ou deploy sem autorização expressa.
+- Não ativar transferências ou cobranças reais nem alterar credenciais sem autorização operacional expressa.
