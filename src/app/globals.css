@@ -6160,6 +6160,11 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
 .player-dashboard-heading { margin: 0 0 24px; }
 .player-dashboard-heading h1 { font-size: clamp(2rem, 5vw, 3rem); }
 .player-dashboard-heading p:last-child { color: var(--muted); }
+.player-product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.player-product-grid > .player-purchase-card { min-width: 0; }
+.player-product-grid .player-new-purchase > p { line-height: 1.55; }
+.player-product-grid .player-new-purchase button:disabled { cursor: not-allowed; opacity: .58; }
+@media (max-width: 680px) { .player-product-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 .player-purchase-list { display: grid; gap: 16px; }
 .player-purchase-card {
   padding: 20px;
