@@ -212,7 +212,7 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 ### 10.4 — Parâmetros editáveis e multiplicadores fixos
 
 - A tela de preços do Administrador Geral mantém editáveis somente o valor do título Pix Prêmio e o valor da jogada Super Sena.
-- A tela global de grupo Pix Prêmio permite alterar somente o tamanho do próximo grupo; o grupo em andamento preserva seu `batchSize` original e o próximo grupo recebe a configuração global mais recente. O número de ganhadores continua fixo em 1.
+- A tela global de grupo Pix Prêmio permite alterar o tamanho do próximo grupo e a quantidade de ganhadores (de 1 até o tamanho do grupo); o grupo em andamento preserva seu snapshot de tamanho e quantidade de ganhadores, e o próximo grupo recebe a configuração global mais recente.
 - A tela de multiplicadores da Super Sena foi convertida para consulta, sem campos de edição. A API administrativa passou a responder 405 para PUT.
 - A criação de novas compras Super Sena usa os multiplicadores oficiais fixos de `docs/SUPER_SENA.md`: Dezena 10×, Centena 100×, Milhar 1.000×, Quina 10.000× e Sena 100.000×. Os snapshots históricos permanecem inalterados.
 - A configuração antiga em `Setting.numeric_prize_multipliers` não é mais lida na criação de novas compras; o valor aprovado fica no domínio do produto. O registro antigo não é removido automaticamente.
