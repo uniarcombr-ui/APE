@@ -78,7 +78,7 @@ describe("createNumericPurchase", () => {
       }),
     }));
   });
-  it("blocks new cashier tickets while the Super Sena remittance is pending", async () => {
+  it("blocks new cashier tickets while any consolidated remittance is pending", async () => {
     const chargeLookup = vi.fn().mockResolvedValue({ id: "charge-pending-1" });
     const purchaseCreate = vi.fn();
     const tx = {
@@ -91,10 +91,10 @@ describe("createNumericPurchase", () => {
 
     await expect(createNumericPurchase(prisma as never, {
       idempotencyKey: "blocked-cashier-pix-0001", cashierId: "cashier-1", paymentMethod: "PIX",
-    })).rejects.toMatchObject({ code: "CASHIER_PRODUCT_BLOCKED" });
+    })).rejects.toMatchObject({ code: "CASHIER_FINANCIAL_BLOCKED" });
 
     expect(chargeLookup).toHaveBeenCalledWith({
-      where: { cashierId: "cashier-1", productCode: "SUPER_SENA", status: "PENDING" },
+      where: { cashierId: "cashier-1", status: "PENDING" },
       select: { id: true },
     });
     expect(purchaseCreate).not.toHaveBeenCalled();
