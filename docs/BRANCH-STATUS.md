@@ -291,3 +291,11 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - O fixture foi corrigido para total de 500 centavos e 100 centavos em cada categoria. Em uma correspondência exata de seis algarismos, somente Sena é paga: 100 centavos × 100.000 = **10.000.000 centavos (R$ 100.000,00)**.
 - Essa correção altera somente os dados do teste; não altera o preço mínimo, a divisão, os multiplicadores ou a regra de pagar apenas a categoria de maior precisão.
 - Os valores de R$ 0,20 e R$ 2.000.000 registrados nas seções históricas 10.6 e 10.8 descrevem o fixture incorreto anterior e **não são regra comercial nem valor de referência da aposta mínima**.
+
+### 10.10 — Validação do mínimo comercial de R$ 5,00
+
+- A validação de preço dos produtos agora rejeita valores inferiores a **500 centavos (R$ 5,00)**, tanto no parser de domínio quanto na API e na tela administrativa de preços.
+- A função de divisão da aposta Super Sena também rejeita totais inferiores a 500 centavos. Na aposta mínima, cada uma das cinco modalidades recebe exatamente 100 centavos.
+- Os testes de divisão e cálculo foram atualizados para não usar apostas abaixo do mínimo comercial. Os cenários de sobra de centavos continuam cobertos com apostas a partir de R$ 5,00.
+- O preço continua configurável pelo Administrador Geral para novas compras, respeitando o piso de R$ 5,00. Compras e snapshots históricos não são recalculados.
+- Commits desta correção: `d006b16`, `16e0e30`, `36f2226`, `1783e20`, `4b9b11b`, `b920914`, `f3d45a7`.
