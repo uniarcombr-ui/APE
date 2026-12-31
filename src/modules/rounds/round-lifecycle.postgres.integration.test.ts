@@ -56,7 +56,7 @@ suite("PostgreSQL numeric round lifecycle", () => {
         playerId,
         status: PurchaseStatus.CONFIRMED,
         paymentMethod: PaymentMethod.CASH,
-        totalCents: 100,
+        totalCents: 500,
         idempotencyKey: `it-round-${suffix}-${purchaseIds.length}`,
         confirmedAt: new Date(),
       },
@@ -75,10 +75,10 @@ suite("PostgreSQL numeric round lifecycle", () => {
       data: {
         participationId: participation.id,
         numberValue: "123456",
-        tensCents: 20,
-        hundredsCents: 20,
-        milharCents: 20,
-        quinaCents: 20, senaCents: 20,
+        tensCents: 100,
+        hundredsCents: 100,
+        milharCents: 100,
+        quinaCents: 100, senaCents: 100,
         ruleVersion: NUMERIC_PRIZE_RULE_VERSION,
         ruleSnapshot: snapshot as Prisma.InputJsonValue,
       },
@@ -154,8 +154,8 @@ suite("PostgreSQL numeric round lifecycle", () => {
       where: { idempotencyKey: `numeric-prize-credit:${line.id}` },
     })).toBe(0);
     const saved = await prisma.numericParticipationLine.findUniqueOrThrow({ where: { id: line.id } });
-    // An exact six-digit match pays only the highest category (sena): 20 cents × 100,000.
-    expect(saved.prizeCents).toBe(2_000_000);
+    // The R$5.00 stake allocates R$1.00 to each category. An exact match pays only Sena: R$1.00 × 100,000.
+    expect(saved.prizeCents).toBe(10_000_000);
     expect(saved.prizeCreditedAt).toBeNull();
     expect(await prisma.auditEvent.count({
       where: { entityType: "Round", entityId: round.id, action: "NUMERIC_ROUND_PRIZES_SETTLED_AUTOMATICALLY" },
