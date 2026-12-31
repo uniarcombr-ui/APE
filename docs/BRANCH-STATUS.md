@@ -266,3 +266,12 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A implementação `calculateNumberPrizeCents` paga somente a categoria correspondente mais alta. Para correspondência exata, a categoria vencedora é sena; o snapshot padrão aplica multiplicador 100.000. Portanto, o valor determinístico é `20 × 100.000 = 2.000.000` centavos, não a soma de várias categorias.
 - O teste foi corrigido para refletir essa regra já implementada, sem alterar cálculo, multiplicadores ou regra de premiação, no commit `2b26d750925cf8a6ffebc34c49ed7a566ea2a3dd`.
 - **Validação pendente:** a nova CI desse commit precisa terminar. A execução #426 não deve ser considerada aprovada. Os logs também registraram conflitos de serialização PostgreSQL (`40001`) durante cenários concorrentes; embora o teste de liquidação tenha chegado à asserção e a única falha reportada tenha sido a expectativa de valor, esses conflitos devem continuar sob observação nas próximas execuções.
+
+### 10.7 — Obrigatoriedade do agendador Super Sena
+
+- A auditoria confirmou que a expiração automática dos prêmios numéricos não era garantida pela inicialização do worker: `SUPER_SENA_ROUND_SCHEDULER_SECRET` estava documentado como opcional e o worker desativava silenciosamente esse job quando o segredo não estava configurado.
+- Esse mesmo job é responsável pelo ciclo de vida das rodadas (criação, abertura, fechamento, sorteio, apuração e expiração de prêmios não solicitados após sete dias da publicação efetiva do resultado). A ausência do job comprometeria mais do que a manutenção de prêmios.
+- O worker agora trata a ausência/invalidade desse segredo como dependência obrigatória de inicialização, assim como `ROUND_SCHEDULER_SECRET`, no commit `ac6f56706d86c53f2e1ac4124729a4f3529bb69e`.
+- O arquivo `.env.example` agora identifica `SUPER_SENA_ROUND_SCHEDULER_SECRET` como obrigatório e explica sua responsabilidade, no commit `7af10c999b7ca7dd6bd59ed66a6248bbadb0969c`.
+- **Operação:** o ambiente de execução precisa receber um segredo aleatório independente de pelo menos 32 caracteres, igual no worker e na configuração do endpoint. Não foi alterado nem acessado nenhum segredo real.
+- **Validação pendente:** a CI deve validar a sintaxe e os testes; a configuração efetiva do ambiente de hospedagem ainda precisa ser confirmada antes de considerar a rotina ativa em produção. Nenhum deploy foi realizado.
