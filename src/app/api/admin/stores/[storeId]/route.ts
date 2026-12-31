@@ -61,14 +61,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         select: { keyMasked: true, keyType: true, validatedAt: true },
       });
       await tx.auditEvent.create({ data: {
-        actorId: user.id, action: "STORE_PIX_KEY_UPDATED", entityType: "Store", entityId: store.id,
+        actorId: user.id, action: "STORE_PIX_KEY_UPDATED", entityType: "Store", entityId: existing.id,
         metadata: {
-          storeName: store.name, previousKeyMasked: previous?.keyMasked ?? null,
+          storeName: existing.name, previousKeyMasked: previous?.keyMasked ?? null,
           newKeyMasked: saved.keyMasked, keyType: saved.keyType,
           ownershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
         },
       } });
-      return { id: store.id, name: store.name, storePixKey: { keyMasked: saved.keyMasked, keyType: saved.keyType, validated: Boolean(saved.validatedAt) } };
+      return { id: existing.id, name: existing.name, storePixKey: { keyMasked: saved.keyMasked, keyType: saved.keyType, validated: Boolean(saved.validatedAt) } };
     });
     return NextResponse.json({ store }, { headers });
   } catch (error) {
