@@ -83,7 +83,7 @@ O fechamento e sorteio continuam automáticos ao atingir a capacidade registrada
 4. Valores são armazenados em centavos inteiros.
 5. Toda alteração administrativa é auditada e mantém histórico anterior/novo.
 6. O grupo ativo não muda de tamanho por alteração administrativa.
-7. O número de ganhadores Pix Prêmio permanece 1.
+7. A quantidade de ganhadores Pix Prêmio é configurável por grupo, sempre entre 1 e a quantidade de títulos daquele grupo.
 8. Não alterar registros históricos nem executar migrações/ações em produção sem autorização.
 9. Rateio Pix Prêmio permanece 50% ganhador, 30% plataforma e 20% cambista; esta decisão não altera percentuais.
 10. Esta decisão não autoriza merge em `main` nem deploy.
@@ -95,11 +95,12 @@ O fechamento e sorteio continuam automáticos ao atingir a capacidade registrada
 - O Administrador Geral pode consultar os multiplicadores, mas a tela não oferece campos de edição e a API administrativa rejeita tentativas de alteração.
 - Novas compras gravam snapshot dos multiplicadores oficiais. Compras e títulos antigos continuam usando exclusivamente o snapshot originalmente registrado, sem recálculo retroativo.
 - A configuração antiga persistida em `Setting.numeric_prize_multipliers` não deve controlar novas compras. Não é apagada automaticamente para preservar histórico; o serviço de compra utiliza a constante aprovada no código.
-- Portanto, os únicos parâmetros comerciais configuráveis neste escopo são: preço Pix Prêmio, preço Super Sena e tamanho do grupo global Pix Prêmio. A quantidade de ganhadores Pix Prêmio permanece fixa em 1.
+- Portanto, os parâmetros configuráveis neste escopo são: preço Pix Prêmio, preço Super Sena, tamanho do grupo global Pix Prêmio e quantidade de ganhadores por grupo.
 
 ## 7. Sem configuração comercial por loja
 
 - O cadastro/edição de loja no Administrador Geral não permite configurar comissão, modalidade de sorteio, tamanho de lote, quantidade de ganhadores ou limite de cupons por loja.
-- As lojas participam da fila global Pix Prêmio; o tamanho do grupo é configurado exclusivamente na tela global descrita na seção 3.
+- As lojas participam da fila global Pix Prêmio; o tamanho do grupo e a quantidade de ganhadores são configurados exclusivamente na tela global descrita na seção 3.
 - A comissão do cambista é fixa em 20% nos dois produtos e não é editável por loja.
+- O fundo de premiação do Pix Prêmio é sempre 50% da arrecadação do grupo. Esse montante é dividido igualmente entre a quantidade de ganhadores definida para aquele grupo. O grupo guarda a quantidade de ganhadores no snapshot, e cada título vencedor guarda o valor exato individual em centavos.
 - A edição de cadastro da loja permanece voltada aos dados administrativos, chave Pix operacional e status da loja. Os campos legados de configuração por loja que ainda existem no schema não devem ser usados para criar filas ou regras comerciais distintas.
