@@ -347,7 +347,13 @@ A seção 10.12 continua correta quanto ao componente `admin-payment-requests.ts
 **Próxima sequência técnica:** criar testes de rota para o POST numérico; reproduzir a divergência do prazo de sete dias com uma solicitação tempestiva ainda PROCESSING/UNKNOWN; definir e testar a política de retomada; testar concorrência de dois POSTs para o mesmo recibo, timeout após criação no Asaas, webhook antes de anexar o ID, webhook duplicado/fora de ordem e múltiplos prêmios no mesmo recibo. Só depois avaliar extração de um serviço comum de transferências/payouts. Nenhuma regra comercial ou financeira deve ser alterada nessa etapa.
 
 
-### 10.14 — Regra de taxas aplicada ao resgate numérico (pendente de validação documental)
+### 10.14 — Regra de taxas extraordinárias no resgate de prêmios (documentada em 31/12/2026)
+
+A regra comercial foi formalizada em `docs/INTEGRACAO_PRODUTOS_APE.md`, seção 7.1, como regra comum e obrigatória para Pix Prêmio e Super Sena, e referenciada nos dois documentos funcionais. Para o total bruto agregado dos prêmios do mesmo recibo/lote de resgate igual ou superior a R$ 1.000,00, aplicam-se 5% de taxa administrativa e 5% de taxa de transação bancária. Abaixo do limite, ambas são zero. As taxas são alocadas proporcionalmente entre as linhas do lote.
+
+A tela de resgate acessada pela leitura do QR Code deve apresentar, antes da confirmação, valor bruto, taxa administrativa, taxa de transação bancária, total de descontos e valor líquido. O servidor calcula em centavos inteiros e persiste a versão da regra e os valores do resgate; a transferência Pix ao ganhador deve usar exatamente o valor líquido. A regra não se aplica ao saque da carteira do cambista e não altera a distribuição comercial 50%/30%/20% do Pix Prêmio nem a comissão de 20%.
+
+**Estado técnico:** `src/domain/prize-fees.ts` já implementa as duas taxas sobre o agregado do lote, com alocação proporcional. A rota de resgate numérico utiliza esse cálculo. A documentação agora estabelece a regra para os dois produtos, mas isso não comprova que o fluxo Pix Prêmio já apresente todos os valores na tela nem que os dois fluxos estejam totalmente unificados; essas partes devem ser auditadas e testadas antes de declarar o requisito implementado. Nenhum lote histórico deve ser recalculado ou alterado.
 
 A rota de solicitação numérica usa `calculatePrizeFeeBatch` e grava `feeRuleVersion: "physical-prize-fees-v2"`. A implementação atual aplica, quando o prêmio agregado alcança `PRIZE_FEE_THRESHOLD_CENTS`, taxa administrativa de 5% e taxa de transação bancária de 5%, ambas calculadas sobre o valor bruto agregado do recibo e distribuídas proporcionalmente entre as linhas do lote. Abaixo do limite, ambas são zero.
 
