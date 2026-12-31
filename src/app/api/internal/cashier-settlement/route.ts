@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { authPrisma } from "@/lib/auth/session";
 import {
-  processDueSuperSenaCashierClosures,
+  processDueCashierClosures,
   processCashierRemittanceCharges,
 } from "@/modules/automatic-cashier-settlement";
 
@@ -17,7 +17,7 @@ function safeSecretMatch(actual: string | null, expected: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-/** Protected daily cashier-close and remittance reconciliation worker. */
+/** Protected consolidated cashier-close and remittance reconciliation worker. */
 export async function POST(request: NextRequest) {
   const secret = process.env.CASHIER_SETTLEMENT_SECRET;
   if (!secret || secret.length < 32 || !safeSecretMatch(request.headers.get("authorization"), secret)) {
@@ -30,13 +30,13 @@ export async function POST(request: NextRequest) {
   const errors: string[] = [];
 
   try {
-    closures = await processDueSuperSenaCashierClosures(authPrisma, now);
+    closures = await processDueCashierClosures(authPrisma, now);
   } catch (error) {
     errors.push("settlements: " + (error instanceof Error ? error.message : String(error)));
   }
 
   try {
-    remittances = await processSuperSenaRemittanceCharges(authPrisma, now);
+    remittances = await processCashierRemittanceCharges(authPrisma, now);
   } catch (error) {
     errors.push("remittances: " + (error instanceof Error ? error.message : String(error)));
   }
