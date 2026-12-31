@@ -87,3 +87,12 @@ O fechamento e sorteio continuam automáticos ao atingir a capacidade registrada
 8. Não alterar registros históricos nem executar migrações/ações em produção sem autorização.
 9. Rateio Pix Prêmio permanece 50% ganhador, 30% plataforma e 20% cambista; esta decisão não altera percentuais.
 10. Esta decisão não autoriza merge em `main` nem deploy.
+
+## 6. Regras fixas de premiação da Super Sena
+
+- Os multiplicadores não são parâmetros comerciais editáveis pelo Administrador Geral.
+- Os valores oficiais são fixos: Dezena **10×**, Centena **100×**, Milhar **1.000×**, Quina **10.000×** e Sena **100.000×**, conforme `docs/SUPER_SENA.md`.
+- O Administrador Geral pode consultar os multiplicadores, mas a tela não oferece campos de edição e a API administrativa rejeita tentativas de alteração.
+- Novas compras gravam snapshot dos multiplicadores oficiais. Compras e títulos antigos continuam usando exclusivamente o snapshot originalmente registrado, sem recálculo retroativo.
+- A configuração antiga persistida em `Setting.numeric_prize_multipliers` não deve controlar novas compras. Não é apagada automaticamente para preservar histórico; o serviço de compra utiliza a constante aprovada no código.
+- Portanto, os únicos parâmetros comerciais configuráveis neste escopo são: preço Pix Prêmio, preço Super Sena e tamanho do grupo global Pix Prêmio. A quantidade de ganhadores Pix Prêmio permanece fixa em 1.
