@@ -4,7 +4,13 @@
 
 ## 1. Visão geral
 
-APE — Assessoria de Promoção e Eventos — é uma plataforma única que reúne os produtos **Pix Prêmio** e **Super Sena**, com operação web, API, banco de dados e aplicativo Android de maquininha no mesmo repositório. Os produtos diferem somente nas regras de emissão/numeração, modalidade de sorteio e apuração/distribuição dos prêmios. Toda a estrutura da plataforma é comum: autenticação, cadastros, pagamentos, resgate de prêmios por QR Code e chave Pix, transferências, carteira e comissão do cambista, fechamento, cobranças, segurança, administração, auditoria e integrações. Não criar serviços financeiros paralelos por produto.
+APE — Assessoria de Promoção e Eventos — é uma plataforma única que reúne **Pix Prêmio** e **Super Sena**. Existe um único núcleo de aplicação, API, banco de dados, autenticação, cadastros, pagamentos, premiação, transferências, carteira, comissões, fechamento, cobranças, segurança, administração, auditoria e integrações. Os produtos são configurações/regras de negócio distintas executadas pelo mesmo núcleo; não são duas aplicações nem dois sistemas financeiros.
+
+As únicas diferenças permitidas entre os produtos são as regras próprias de emissão/identificação, sorteio e cálculo/apuração dos prêmios:
+- **Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio e contempla exatamente um ganhador.
+- **Super Sena:** títulos numéricos participam de rodadas; um sorteio pode contemplar vários ganhadores, nas categorias dezena, centena, milhar, quina e sena.
+
+Todo o restante é comum e implementado uma única vez. A comissão do cambista é de 20% nos dois produtos. Pagamentos de títulos usam o fluxo comum de entrada; resgate de qualquer prêmio ocorre pela leitura do QR Code do título e informação da chave Pix; saques e transferências usam o fluxo comum de saída. Não criar APIs, serviços, workers, carteiras, regras de comissão, telas administrativas ou integrações duplicadas por produto. Quando uma diferença de comportamento não estiver expressamente descrita como regra própria de sorteio/premiação, deve ser tratada como comum.
 
 A aplicação web usa Next.js App Router. As páginas, componentes, Route Handlers e casos de uso ficam no projeto TypeScript. O PostgreSQL é a fonte persistente de verdade; Prisma fornece acesso e migrações. O Android é um cliente separado, não uma segunda implementação das regras financeiras: operações críticas são validadas no servidor.
 
@@ -54,26 +60,23 @@ As versões e comandos exatos são os declarados em `package.json`, lockfile, wo
 - `prisma`: estrutura persistente e evolução versionada do banco.
 - `android-app`: experiência da maquininha, autenticação operacional e impressão; o servidor continua responsável por validar a operação e confirmar pagamentos.
 
-## 4. Produtos e limites de domínio
+## 4. Diferenças funcionais permitidas entre os produtos
 
 ### 4.1 Pix Prêmio
 
-- Usa uma única fila global compartilhada entre lojas e cambistas.
-- Há somente um grupo global ativo/em formação por vez.
-- O grupo possui um snapshot próprio de tamanho, quantidade de ganhadores e versão da regra.
-- A quantidade de ganhadores permanece em **1**. O tamanho do grupo é configurável pelo Administrador Geral.
-- O preço do título é configurável pelo Administrador Geral.
-- Rateio vigente: 50% fundo do ganhador, 30% plataforma e 20% cambista.
-- O sorteio é disparado pelo fechamento do grupo, não pelo fechamento financeiro do cambista.
-- O fechamento cria automaticamente o grupo seguinte; o grupo já aberto mantém seu snapshot.
+- Uma fila global e um grupo global em formação por vez.
+- Cada título recebe número da sorte dentro do grupo, sem repetição no mesmo grupo.
+- Ao completar o tamanho configurado, o grupo é sorteado uma única vez e contempla exatamente um ganhador.
+- O fundo de premiação e sua distribuição seguem a regra econômica própria descrita em `docs/PIX_PREMIO.md`.
 
 ### 4.2 Super Sena
 
-- Produto numérico independente, sem grupo global do Pix Prêmio.
-- Cada título/jogada recebe número de seis algarismos gerado no servidor e participa da rodada definida pelo fluxo do produto.
-- O valor da jogada é configurável pelo Administrador Geral.
-- As categorias, multiplicadores, horários de sorteio, comissão e acerto seguem `docs/SUPER_SENA.md` e as regras vigentes implementadas.
-- Não aplicar ao Super Sena o rateio 50%/30%/20% do Pix Prêmio.
+- Sorteio numérico por rodadas, sem usar o grupo global do Pix Prêmio.
+- Cada título recebe um número da sorte de seis algarismos.
+- Um resultado pode contemplar vários títulos/ganhadores, conforme as cinco categorias: dezena, centena, milhar, quina e sena.
+- Os critérios, multiplicadores e cálculo dos prêmios seguem `docs/SUPER_SENA.md`.
+
+Essas diferenças não autorizam duplicar a infraestrutura comum. O agendador/execução de sorteio pode ter mecanismos próprios quando a modalidade exigir, mas pagamento, confirmação, resgate, transferência, carteira, comissão, fechamento, cobrança, autenticação, administração e auditoria permanecem serviços comuns.
 
 ## 5. Configurações comerciais persistentes
 
@@ -99,13 +102,21 @@ A configuração global do grupo Pix Prêmio é administrada separadamente pela 
 - Operações de emissão, fechamento, sorteio, confirmação e liquidação devem ser transacionais e idempotentes.
 - Filas e contadores devem ser protegidos contra concorrência por locks/constraints no banco; contagem persistida de membros é a referência para invariantes do grupo.
 
-## 7. Pagamentos e integrações
+## 7. Pagamentos, premiação e provedores
 
-- **Mercado Pago**: cobrança/entrada Pix de compras dos títulos, incluindo Pix Prêmio e Super Sena, conforme os fluxos implementados.
-- **Asaas**: transferência/saída Pix para resgate de prêmio quando aplicável ao fluxo de payout aprovado.
-- A criação de QR Code não confirma pagamento.
-- A confirmação exige validação server-side do estado e valor junto ao provedor, com webhook/reconciliação, idempotência e proteção contra duplicidade.
-- Dinheiro em espécie é registrado pelo fluxo autorizado de caixa; não deve ser tratado como confirmação de Pix.
+A estrutura de pagamentos e saídas é única para os dois produtos. A configuração atual de provedores é **temporária**:
+- **Entrada:** Mercado Pago para pagamento/compra de títulos dos dois produtos.
+- **Saída:** Asaas para toda transferência ou saque da APE, incluindo pagamento de qualquer prêmio e saque da carteira consolidada do cambista.
+
+A APE poderá substituir os dois provedores por um único fornecedor no futuro, após decisão expressa. Portanto, o domínio financeiro não pode depender diretamente de SDKs, nomes de provedores, payloads de webhook ou identificadores externos específicos. Implementar adaptadores/contratos substituíveis para cobrança e transferência, mantendo os casos de uso e estados financeiros comuns.
+
+Regras obrigatórias compartilhadas:
+- QR Code de cobrança ou do título, isoladamente, nunca confirma pagamento.
+- A compra só é confirmada após validação server-side do estado, valor, moeda e referência da cobrança, com webhook/consulta canônica, reconciliação, idempotência e proteção contra duplicidade.
+- O ganhador de qualquer produto solicita o resgate na própria plataforma: lê o QR Code do Título de Capitalização, informa a chave Pix e o servidor valida elegibilidade, valor, prazo e dados antes de solicitar a transferência. O prêmio só é marcado como pago após confirmação canônica do provedor de saída.
+- A carteira do cambista é única e consolidada. A comissão é de 20% nos dois produtos; cada crédito conserva o produto de origem apenas para rastreabilidade, sem criar carteiras ou saques separados.
+- Fechamento, cobrança e bloqueio financeiro seguem um fluxo comum, individual por cambista, às 18h de Brasília. O status de quitação e a liberação de créditos são aplicados de forma transacional e idempotente.
+- Dinheiro em espécie é modalidade de recebimento de venda pelo cambista; nunca é forma de pagamento de prêmio.
 - Não implementar cartão, NFC ou maquininhas de cartão.
 
 ## 8. Autenticação, autorização e segurança
@@ -124,7 +135,7 @@ A existência de código, tela, endpoint ou modelo não comprova fluxo integralm
 
 - `docs/PIX_PREMIO.md`: especificação funcional do Pix Prêmio.
 - `docs/SUPER_SENA.md`: especificação funcional do Super Sena.
-- `docs/PRODUCT_RULES.md`: regras gerais de produto vigentes, quando não conflitarem com as especificações específicas.
+- `docs/INTEGRACAO_PRODUTOS_APE.md`: regras e fluxos financeiros comuns aos dois produtos.
 - `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`: decisão sobre preços e tamanho de grupo configuráveis.
 - `docs/SECURITY_ARCHITECTURE.md`: controles de segurança.
 - `docs/originais/`: documentos de origem preservados para rastreabilidade.
