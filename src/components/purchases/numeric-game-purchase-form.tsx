@@ -20,6 +20,7 @@ export function NumericGamePurchaseForm() {
   const [pixCopied, setPixCopied] = useState(false);
   const [message, setMessage] = useState("");
   const [completed, setCompleted] = useState(false);
+  const [cashConfirmationOpen, setCashConfirmationOpen] = useState(false);
   const idempotency = useRef<string | null>(null);
 
   useEffect(() => {
@@ -72,8 +73,8 @@ export function NumericGamePurchaseForm() {
     idempotency.current = null;
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submitPurchase() {
+    setCashConfirmationOpen(false);
     setError("");
     setSubmitting(true);
     try {
@@ -83,7 +84,7 @@ export function NumericGamePurchaseForm() {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: key }),
+        body: JSON.stringify(paymentMethod === "CASH" ? { idempotencyKey: key, confirmCashReceived: true } : { idempotencyKey: key }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível registrar a venda.");
@@ -105,6 +106,15 @@ export function NumericGamePurchaseForm() {
     }
   }
 
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (paymentMethod === "CASH") {
+      setCashConfirmationOpen(true);
+      return;
+    }
+    await submitPurchase();
+  }
+
   return (
     <section className="feature-card numeric-game-purchase">
       <div className="feature-label numeric-game-heading">NOVO JOGO</div>
@@ -124,6 +134,17 @@ export function NumericGamePurchaseForm() {
           {submitting ? "Registrando…" : paymentMethod === "CASH" ? "Confirmar recebimento e emitir bilhete" : "Comprar bilhete — R$ 5,00"}
         </button>
       </form>
+
+      {cashConfirmationOpen && (
+        <div className="modal-backdrop" role="presentation">
+          <section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="numeric-cash-confirm-heading">
+            <h3 id="numeric-cash-confirm-heading">Confirmar recebimento em dinheiro</h3>
+            <p>Confirme somente se você já recebeu integralmente <strong>{money(500)}</strong> do comprador. Ao confirmar, o sistema registrará a venda em dinheiro e emitirá o título digital.</p>
+            <button type="button" onClick={() => void submitPurchase()} disabled={submitting}>SIM, RECEBI O DINHEIRO E EMITIR TÍTULO</button>
+            <button type="button" className="secondary-button" onClick={() => setCashConfirmationOpen(false)} disabled={submitting}>CANCELAR</button>
+          </section>
+        </div>
+      )}
 
       {completed && (
         <div role="status" className="note-inline">

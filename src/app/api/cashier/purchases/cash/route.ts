@@ -7,7 +7,7 @@ import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const requestSchema = z.object({ idempotencyKey: z.string().trim().min(16).max(200) }).strict();
+const requestSchema = z.object({ idempotencyKey: z.string().trim().min(16).max(200), confirmCashReceived: z.literal(true) }).strict();
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400 }); }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "A operação deve conter somente a chave de idempotência." }, { status: 400 });
+    return NextResponse.json({ error: "Confirme o recebimento integral em dinheiro para emitir o título." }, { status: 400 });
   }
   try {
     const purchase = await createNumericPurchase(authPrisma, {

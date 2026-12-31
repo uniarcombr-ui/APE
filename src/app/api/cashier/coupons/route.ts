@@ -10,6 +10,7 @@ const headers = { "Cache-Control": "no-store, private" };
 
 const schema = z.object({
   idempotencyKey: z.string().trim().min(16).max(200),
+  confirmCashReceived: z.literal(true),
 }).strict();
 
 function validOrigin(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe uma chave de idempotência válida." }, { status: 400, headers });
+    return NextResponse.json({ error: "Confirme o recebimento integral em dinheiro para emitir o título." }, { status: 400, headers });
   }
 
   try {

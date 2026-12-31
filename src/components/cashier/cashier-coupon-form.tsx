@@ -36,6 +36,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [cashConfirmationOpen, setCashConfirmationOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [printMessage, setPrintMessage] = useState("");
 
@@ -126,7 +127,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const response = await fetch("/api/cashier/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey }),
+        body: JSON.stringify({ idempotencyKey, confirmCashReceived: true }),
       });
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o Título de Capitalização.");
@@ -152,7 +153,18 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
               {priceLoading ? "CONSULTANDO…" : priceCents === null ? "INDISPONÍVEL" : money(priceCents)}
             </strong>
           </div>
-          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || priceLoading || priceCents === null}>{submitting ? "AGUARDE…" : "EMITIR TÍTULO EM DINHEIRO"}</button>
+          <button className="cashier-terminal-primary" type="button" onClick={() => setCashConfirmationOpen(true)} disabled={submitting || priceLoading || priceCents === null}>{submitting ? "AGUARDE…" : "EMITIR TÍTULO EM DINHEIRO"}</button>
+          {cashConfirmationOpen && (
+            <div className="modal-backdrop" role="presentation">
+              <section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="cash-coupon-confirm-heading">
+                <h2 id="cash-coupon-confirm-heading">Confirmar recebimento em dinheiro</h2>
+                <p>Você recebeu integralmente <strong>{priceCents === null ? "o valor do título" : money(priceCents)}</strong> do comprador?</p>
+                <p>Ao confirmar, a venda será registrada e o Título de Capitalização será emitido.</p>
+                <button className="cashier-terminal-primary" type="button" onClick={() => { setCashConfirmationOpen(false); void issue(); }} disabled={submitting}>SIM, RECEBI O DINHEIRO E EMITIR TÍTULO</button>
+                <button type="button" onClick={() => setCashConfirmationOpen(false)} disabled={submitting}>CANCELAR</button>
+              </section>
+            </div>
+          )}
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         </>
