@@ -106,13 +106,13 @@ describe("Mercado Pago order parsing", () => {
     expect(order.paymentAmountCents).toBeNull();
   });
 
-  it("uses a deterministic synthetic payer email without asking for a real address", () => {
+  it("uses a deterministic synthetic payer email for any authenticated payer", () => {
     const originalDomain = process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
     try {
       const first = syntheticPayerEmail("player-123");
       expect(first).toBe(syntheticPayerEmail("player-123"));
-      expect(first).toMatch(/^jogador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
+      expect(first).toMatch(/^pagador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
       expect(first).not.toContain("player-123");
     } finally {
       if (originalDomain === undefined) delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
@@ -178,7 +178,7 @@ describe("Mercado Pago Pix order creation", () => {
     const checkout = await createPixOrder({
       purchaseId: "purchase-123",
       paymentIdempotencyKey: "stable-payment-key-123",
-      playerId: "player-123",
+      payerId: "seller-123",
       amountCents: 100,
     });
 
