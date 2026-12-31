@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { Prisma, PaymentMethod, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateCommissionCents } from "../../domain/cashier-commission";
 import { allocateNumberStake } from "../../domain/allocate-number-stake";
-import { DEFAULT_NUMERIC_PRIZE_MULTIPLIERS, createNumericPrizeRuleSnapshot, NUMERIC_PRIZE_RULE_VERSION, parseNumericPrizeMultipliers } from "../../domain/numeric-prize-rules";
+import { APPROVED_NUMERIC_PRIZE_MULTIPLIERS, createNumericPrizeRuleSnapshot, NUMERIC_PRIZE_RULE_VERSION } from "../../domain/numeric-prize-rules";
 import { selectNextValidRounds } from "../payments/select-next-valid-rounds";
 import { DEFAULT_PRODUCT_PRICING, parseProductPricing } from "../../domain/product-pricing";
 import { PurchaseServiceError } from "./purchase-service-error";
@@ -72,16 +72,10 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           }
         }
 
-        const configuredRules = await tx.setting.findUnique({ where: { key: "numeric_prize_multipliers" } });
-        let currentMultipliers = DEFAULT_NUMERIC_PRIZE_MULTIPLIERS;
-        if (configuredRules) {
-          let parsedValue: unknown;
-          try { parsedValue = JSON.parse(configuredRules.value); }
-          catch { throw new PurchaseServiceError("A configuração de multiplicadores está inválida. Contate o administrador.", "INVALID_PRIZE_CONFIGURATION"); }
-          const validated = parseNumericPrizeMultipliers(parsedValue);
-          if (!validated) throw new PurchaseServiceError("A configuração de multiplicadores está inválida. Contate o administrador.", "INVALID_PRIZE_CONFIGURATION");
-          currentMultipliers = validated;
-        }
+        // Multipliers are fixed product rules. Only the two title prices are
+        // configurable by the General Administrator; historical purchases keep
+        // their immutable rule snapshots.
+        const currentMultipliers = APPROVED_NUMERIC_PRIZE_MULTIPLIERS;
         const snapshot = createNumericPrizeRuleSnapshot(currentMultipliers);
         const maximumLinePrizeCents = Math.max(
           allocation.tensCents * currentMultipliers.tens,
