@@ -31,6 +31,8 @@ Não duplicar APIs, serviços, workers, integrações, carteiras, rotinas financ
 - Um único fluxo de saque via Pix sobre o saldo disponível consolidado.
 - Venda CASH significa dinheiro recebido pelo cambista na compra de um título. Prêmio nunca é pago em espécie.
 - Não permitir baixa parcial do repasse.
+- O meio principal de quitação é a cobrança Pix gerada automaticamente após o fechamento, com QR Code e código copia e cola disponíveis na área do cambista/maquininha.
+- Se o cambista arrecadou vendas em espécie, pode quitar a mesma cobrança presencialmente em dinheiro. O Administrador Geral deve ter opção explícita de confirmar o recebimento integral em espécie e dar baixa manual na pendência, com identificação do administrador e registro de auditoria. Essa confirmação não cria outra cobrança nem permite baixa parcial.
 - A emissão de QR Code, isoladamente, nunca confirma pagamento. Confirmações financeiras devem ser validadas no servidor, com consulta/webhook canônico, idempotência e conciliação.
 
 ## 3. Provedores e integração
@@ -441,3 +443,30 @@ Esta seção registra decisões que já aparecem na implementação, mas estavam
 - A rota POST de resgate numérico ainda precisa de cobertura específica de rota e testes PostgreSQL para concorrência, timeout, webhook duplicado/fora de ordem e recuperação segura; os testes unitários de cálculo das taxas não substituem essa cobertura.
 - A CI #481, no commit `5961bea7564115bdda816a6a29c362a3ea3a0f65`, estava em andamento no momento desta atualização. Não declarar esta atualização validada por CI até que todos os jobs terminem com sucesso.
 - Esta consolidação não altera percentuais, valores mínimos, multiplicadores, prazo de resgate, taxas, provedor ou qualquer outra regra comercial; não executa transferência real, não gera APK, não faz merge e não realiza deploy.
+
+### 10.18 — Reforço do acerto do cambista: Pix como fluxo principal e baixa presencial em espécie (31/12/2026)
+
+A decisão operacional é manter **uma única cobrança de repasse por fechamento**, com duas formas válidas de quitação:
+
+1. **Fluxo principal — Pix na maquininha:** no fechamento diário das 18h (Brasília), o sistema apura o total bruto das vendas CASH do cambista e cria a cobrança integral. O processo de cobrança gera uma ordem Pix no Mercado Pago. A área do cambista deve apresentar QR Code, código copia e cola e o estado da cobrança para que ele pague diretamente pela maquininha. A quitação só é reconhecida após confirmação canônica do Mercado Pago, por webhook/reconciliação.
+2. **Alternativa presencial — dinheiro em espécie:** quando o cambista tiver recebido as vendas em dinheiro e não quitar a cobrança via Pix, poderá entregar o valor pessoalmente. O Administrador Geral recebe o dinheiro e utiliza a tela de repasses pendentes para confirmar o recebimento integral e dar baixa na mesma cobrança. A ação exige o valor integral, confirmação explícita do administrador e permite registrar referência/observação.
+
+**Implementação existente confirmada na branch:**
+
+- `src/modules/automatic-cashier-settlement.ts` cria a `CashierRemittanceCharge` pelo valor integral das vendas CASH no fechamento e `processCashierRemittanceCharges` cria/reutiliza a ordem Pix do Mercado Pago, persistindo QR Code, copia e cola e link do ticket.
+- `src/app/api/cashier/remittances/route.ts` disponibiliza ao cambista as cobranças, dados Pix e estado de bloqueio financeiro (`financiallyBlocked`).
+- `src/app/api/admin/cashier-remittances/route.ts` lista cobranças pendentes para o Administrador Geral.
+- `src/components/admin/admin-cashier-remittances.tsx` apresenta a ação **“Confirmar recebimento integral”**, exige que o administrador marque a confirmação de recebimento e permite observação/referência opcional.
+- `src/app/api/admin/cashier-remittances/[chargeId]/confirm/route.ts` restringe a operação ao Administrador Geral, valida origem da requisição e exige que `receivedAmountCents` seja exatamente igual ao valor da cobrança. Baixa parcial é rejeitada.
+- `src/modules/cashier-remittance.ts` centraliza a quitação: tanto a confirmação canônica do Mercado Pago quanto a confirmação manual presencial marcam a mesma cobrança como paga, liberam a comissão vinculada ao fechamento uma única vez e gravam evento de auditoria. A baixa manual registra `confirmedById`, `manuallyConfirmedAt` e referência opcional.
+- `src/app/admin/page.tsx` importa e renderiza `AdminCashierRemittances`, portanto a funcionalidade está conectada à página ativa do Administrador Geral.
+
+**Regra de operação e segurança:**
+
+- A baixa manual significa que o Administrador Geral efetivamente recebeu o dinheiro em espécie fora da plataforma. Não é uma aprovação antecipada, promessa de pagamento ou simples confirmação do cambista.
+- A baixa é sempre integral, idempotente e vinculada à cobrança original. Se a cobrança já estiver paga, não deve liberar comissão novamente.
+- Pix e dinheiro presencial não podem quitar a mesma cobrança duas vezes. Ambos convergem para `settleCashierRemittance`, que bloqueia a linha, verifica o estado e atualiza a cobrança e a comissão em transação serializável.
+- A comissão de 20% permanece calculada separadamente e bloqueada até a quitação do repasse correspondente. A quitação libera a comissão; não reduz o valor bruto que o cambista deve repassar.
+- A baixa manual não substitui nem desativa o QR Code Pix, que continua sendo o meio principal de cobrança e pagamento na maquininha.
+
+Esta seção reforça uma regra operacional já implementada; não solicita criação de uma segunda cobrança nem alteração de percentuais, prazos ou valores. A validação por CI e os testes de concorrência entre confirmação Pix e baixa manual devem continuar sendo acompanhados antes de declarar o fluxo concluído.
