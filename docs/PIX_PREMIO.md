@@ -4,7 +4,7 @@
 **Produto:** Pix Prêmio. **Mantenedora da plataforma:** APE — Assessoria de Promoção e Eventos.  
 **Documento original preservado:** `docs/originais/MEU_VALE_PIX.md`.  
 **Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
-**Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
+**Escopo:** este documento define somente as regras próprias do Pix Prêmio. Toda a estrutura geral da plataforma — pagamento de títulos, resgate via QR Code e chave Pix, transferências, carteira, comissão do cambista, fechamento, cobrança, segurança, administração e integrações — é compartilhada com o Super Sena e está definida em `docs/INTEGRACAO_PRODUTOS_APE.md`.
 
 > Este documento registra regras funcionais e financeiras aprovadas. A configuração de provedores é provisória: Mercado Pago recebe os pagamentos/compra dos títulos; Asaas executa qualquer saque ou transferência de saída, incluindo pagamento do prêmio ao ganhador e saque da carteira consolidada do cambista. Essa divisão permanece até que seja escolhido um único provedor que atenda aos dois fluxos. A arquitetura deve permitir a substituição dos adaptadores sem alterar as regras de negócio. Não inverter os fluxos atuais nem tratar os fornecedores como definitivos.
 
@@ -14,7 +14,7 @@
 - A denominação operacional e impressa é **Título de Capitalização**. Não utilizar “cupom”, “bilhete” ou “comprovante” como nome do produto emitido ao participante: o documento é sempre um Título de Capitalização.
 - O título participa de um grupo global. Quando o grupo é completado e fechado, ocorre o sorteio do grupo.
 - Todo prêmio é em dinheiro e sacável exclusivamente dentro da plataforma, via Pix. O ganhador lê o QR Code do Título de Capitalização, informa sua chave Pix e solicita o resgate pelo fluxo da plataforma. Nenhum prêmio é entregue em espécie, em mercadoria ou por fora da plataforma.
-- O modelo de participação econômica do Pix Prêmio possui três partes: **ganhador, plataforma e cambista**.
+- A distribuição do valor destinado ao prêmio deste produto segue a regra própria de 50% ganhador, 30% plataforma e 20% cambista. A comissão do cambista integra a estrutura comum da APE e é de 20%, como no Super Sena.
 - O documento original em `docs/originais/MEU_VALE_PIX.md` deve permanecer intacto. Este documento é a especificação de trabalho.
 
 ## 2. Participações e distribuição do valor
