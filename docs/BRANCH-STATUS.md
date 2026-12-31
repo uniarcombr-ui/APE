@@ -159,11 +159,13 @@ Foram feitas alterações incrementais para retirar dependências diretas do Sup
 - A quitação de uma cobrança libera os créditos de comissão ligados ao `settlementId`, sem filtrar por `productCode`; os eventos de auditoria passaram a usar nomes genéricos.
 - A API do cambista lista cobranças sem filtro de produto e informa `financiallyBlocked` como estado financeiro consolidado.
 - A API administrativa lista e confirma cobranças sem exigir `SUPER_SENA` no registro.
+- Os fluxos atuais de emissão CASH do Pix Prêmio e criação de compra Pix do Pix Prêmio agora consultam cobrança pendente do cambista e recusam nova emissão/compra com `CASHIER_FINANCIAL_BLOCKED`, preservando a repetição idempotente de uma compra já criada.
+- O estado de bloqueio exibido na tela inicial da maquininha é agora o estado financeiro consolidado, e a mensagem visual não atribui o bloqueio a um produto específico.
 - O histórico de fechamentos do cambista passou a consultar todos os fechamentos do login, sem filtro por produto.
 - A interface do cambista e a área administrativa passaram a apresentar cobranças e bloqueio como estrutura financeira comum. A tela de histórico deixou de exibir os campos antigos de pagamento de prêmio em dinheiro e contagem de jogos.
 - Testes de serviço e rotas foram atualizados para cobrir o bloqueio, a liberação e as consultas sem dependência de produto.
 
-**Commits desta etapa:** `aaffd9c`, `653ef11`, `907a881`, `00f0388`, `5a1beba`, `57a61c0`, `699d878`, `824c916`, `0dd2b9e`, `8493586`, `d6ebc96`, `2e9586b`, `20f1ac1`, `2818628`, `04b657a`, `f5ee1e1`.
+**Commits desta etapa:** `aaffd9c`, `653ef11`, `907a881`, `00f0388`, `5a1beba`, `57a61c0`, `699d878`, `824c916`, `0dd2b9e`, `8493586`, `d6ebc96`, `2e9586b`, `20f1ac1`, `2818628`, `04b657a`, `f5ee1e1`, `7179c85`, `f6c6594`, `f0299cd`, `68807fe`.
 
 Essas alterações são parciais. O fechamento automático ainda é criado com identidade de Super Sena e não consolida corretamente as vendas dos dois produtos. A emissão CASH do Pix Prêmio continua fora da compra canônica; a interface de venda do Pix Prêmio ainda não está conectada. A integração do resgate do Super Sena ainda não foi convergida com a transferência Pix do Pix Prêmio. Não declarar a arquitetura unificada concluída.
 
