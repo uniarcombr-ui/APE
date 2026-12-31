@@ -55,7 +55,6 @@ export async function settleCashierRemittance(
     const released = await tx.ledgerEntry.updateMany({
       where: {
         settlementId: charge.settlementId,
-        productCode: "SUPER_SENA",
         type: "CASHIER_COMMISSION_CREDIT",
         availableAt: { not: null },
       },
@@ -66,8 +65,8 @@ export async function settleCashierRemittance(
       data: {
         actorId: confirmation.source === "MANUAL" ? confirmation.adminId : null,
         action: confirmation.source === "MANUAL"
-          ? "SUPER_SENA_CASHIER_REMITTANCE_CONFIRMED_MANUALLY"
-          : "SUPER_SENA_CASHIER_REMITTANCE_CONFIRMED_BY_PROVIDER",
+          ? "CASHIER_REMITTANCE_CONFIRMED_MANUALLY"
+          : "CASHIER_REMITTANCE_CONFIRMED_BY_PROVIDER",
         entityType: "CashierRemittanceCharge",
         entityId: charge.id,
         metadata: {
