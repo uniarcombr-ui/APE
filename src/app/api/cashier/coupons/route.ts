@@ -59,6 +59,11 @@ export async function POST(request: NextRequest) {
         code: result.coupon.publicCode,
         storeName: store?.name ?? "Loja participante",
         purchaseAmountCents: result.coupon.purchaseAmountCents,
+        groupNumber: result.batch ? String(result.batch.sequenceNumber) : null,
+        luckyNumber: result.batch
+          ? String(result.coupon.numberInBatch).padStart(String(result.batch.batchSize).length, "0")
+          : null,
+        qrPayload: `${new URL(request.url).origin}/cupom/${encodeURIComponent(result.coupon.publicCode)}`,
         prizeAmountCents: result.batch?.prizePerWinnerCents ?? null,
         status: result.coupon.status,
         issuedAt: result.coupon.issuedAt.toISOString(),
