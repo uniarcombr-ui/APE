@@ -1,14 +1,14 @@
 # Especificação funcional oficial — Super Sena
 
 **Status:** versão reformulada para revisão e aprovação das regras comerciais e operacionais.  
-**Escopo:** exclusivamente o produto Super Sena.  
+**Escopo:** este documento define somente as regras próprias do produto Super Sena. Pagamento de títulos, resgate de prêmios via leitura do QR Code e informação da chave Pix, transferências, carteira, comissão do cambista, fechamento, cobrança, segurança, administração e integrações seguem a estrutura comum da APE descrita em `docs/INTEGRACAO_PRODUTOS_APE.md`.  
 **Documento de origem preservado:** `docs/originais/SUPER_SENA.md`.
 
 Este documento substitui as regras anteriores que sejam incompatíveis com as decisões atuais. As informações originais que continuam válidas foram mantidas. A cópia em `docs/originais/` é referência histórica e não deve ser editada durante esta revisão.
 
 ## 1. Produto e áreas do sistema
 
-- O Super Sena é um jogo exclusivamente numérico.
+- O Super Sena é um produto de sorteio exclusivamente numérico. Um mesmo sorteio pode contemplar vários ganhadores, nas categorias dezena, centena, milhar, quina e sena. Essa é a diferença de modalidade em relação ao Pix Prêmio, que contempla um único ganhador por grupo.
 - Não existem placas, formatos de placas, resultados de placas ou compatibilidade operacional com o Joga Placas.
 - O sistema possui quatro áreas: pública, jogador, cambista e administrador.
 - As áreas de jogador, cambista e administrador têm permissões e funcionalidades próprias.
