@@ -2,23 +2,23 @@ import { describe, expect, it } from "vitest";
 import { allocateNumberStake } from "./allocate-number-stake";
 
 describe("allocateNumberStake", () => {
-  it("splits R$1.00 equally across five categories", () => {
-    expect(allocateNumberStake(100)).toEqual({ tensCents: 20, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 });
+  it("splits the R$5.00 minimum equally across five categories", () => {
+    expect(allocateNumberStake(500)).toEqual({ tensCents: 100, hundredsCents: 100, milharCents: 100, quinaCents: 100, senaCents: 100 });
   });
   it("assigns every remainder cent only to Dezena", () => {
     expect(allocateNumberStake(101)).toEqual({ tensCents: 21, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 });
     expect(allocateNumberStake(103)).toEqual({ tensCents: 23, hundredsCents: 20, milharCents: 20, quinaCents: 20, senaCents: 20 });
   });
-  it("splits R$3.00 equally", () => {
-    expect(allocateNumberStake(300)).toEqual({ tensCents: 60, hundredsCents: 60, milharCents: 60, quinaCents: 60, senaCents: 60 });
+  it("splits R$10.00 equally", () => {
+    expect(allocateNumberStake(1_000)).toEqual({ tensCents: 200, hundredsCents: 200, milharCents: 200, quinaCents: 200, senaCents: 200 });
   });
   it("preserves every cent and sends the remainder to Dezena", () => {
-    for (let totalCents = 100; totalCents <= 1_000; totalCents += 1) {
+    for (let totalCents = 500; totalCents <= 1_000; totalCents += 1) {
       const allocation = allocateNumberStake(totalCents), base = Math.floor(totalCents / 5);
       expect(Object.values(allocation).reduce((sum, value) => sum + value, 0)).toBe(totalCents);
       expect(allocation.tensCents).toBe(base + totalCents % 5);
       expect([allocation.hundredsCents, allocation.milharCents, allocation.quinaCents, allocation.senaCents]).toEqual([base, base, base, base]);
     }
   });
-  it.each([0, 99, 100.5, Number.MAX_SAFE_INTEGER + 1])("rejects invalid total %s", value => expect(() => allocateNumberStake(value)).toThrow(/at least 100 cents/i));
+  it.each([0, 499, 500.5, Number.MAX_SAFE_INTEGER + 1])("rejects invalid total %s", value => expect(() => allocateNumberStake(value)).toThrow(/at least 500 cents/i));
 });
