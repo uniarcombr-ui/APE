@@ -282,10 +282,16 @@ suite("PostgreSQL global coupon draw queue", () => {
     }
 
     const results = [];
-    // Exercise concurrent issuance from different stores while preserving the
-    // one-global-queue invariant. Each wave is small enough to keep the test
-    // deterministic without weakening the database transaction isolation.
-    for (let offset = 0; offset < 200; offset += 5) {
+    // Start the active group with its original 200-title / 2-winner snapshot.
+    results.push(await issue(first.cashierId, "fixed-0"));
+    results.push(await issue(second.cashierId, "fixed-1"));
+    // Changing the global rule while a group is open must not rewrite it.
+    await updateGlobalCouponDrawConfig({ actorId: first.adminId, batchSize: 400, winnersPerBatch: 2 });
+    const preserved = await currentGlobalBatch();
+    expect(preserved.batch.batchSize).toBe(200);
+    expect(preserved.batch.winnersPerBatch).toBe(2);
+    // Finish the active group using its original snapshot.
+    for (let offset = 2; offset < 200; offset += 5) {
       const wave = await Promise.all(Array.from({ length: 5 }, (_, position) => {
         const index = offset + position;
         const origin = index % 2 === 0 ? first : second;
@@ -323,7 +329,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     const { queue, batch: next } = await currentGlobalBatch();
     expect(queue.currentBatchCount).toBe(0);
     expect(next.storeId).toBeNull();
-    expect(next.batchSize).toBe(200);
+    expect(next.batchSize).toBe(400);
     expect(next.winnersPerBatch).toBe(2);
 
     // Verify repair of a divergent queue counter changes no coupon membership.
