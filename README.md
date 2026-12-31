@@ -1,31 +1,21 @@
-# Meu Vale Pix — Plataforma de Benefícios
+# APE — Assessoria de Promoção e Eventos
 
-Plataforma promocional para estabelecimentos comerciais. A loja emite cupons individuais com QR Code; o consumidor consulta o resultado publicamente.
+Plataforma única que reúne os produtos **Pix Prêmio** e **Super Sena**, com núcleo compartilhado de autenticação, compras, pagamentos, comissões, fechamento, carteira, resgate de prêmios, transferências, administração, segurança e auditoria.
 
-## Regras vigentes do produto
+## Estrutura
 
-As regras abaixo são as regras atuais. Elas prevalecem sobre qualquer texto, tela ou código legado divergente. Toda nova decisão do usuário deve atualizar esta seção e a implementação correspondente.
+- **Pix Prêmio:** fila e grupo globais; tamanho do grupo e quantidade de ganhadores configuráveis pelo Administrador Geral. Cada grupo preserva o snapshot de sua configuração e distribui igualmente o fundo de premiação entre os ganhadores sorteados.
+- **Super Sena:** sorteios numéricos por rodadas, com as categorias dezena, centena, milhar, quina e sena. Quando há acerto em mais de uma categoria, paga-se somente a de maior precisão.
+- **Operação financeira comum:** comissão de 20% para o cambista nos dois produtos, fechamento diário às 18h (Brasília), repasse integral das vendas CASH, carteira consolidada e saque Pix.
+- **Pagamentos:** Mercado Pago para entrada de pagamentos de títulos; Asaas para transferências de prêmios e saques de carteira.
+- **Meios de pagamento:** Pix e dinheiro para vendas. Não há cartão ou NFC. Prêmios são pagos por transferência Pix, nunca em espécie.
 
-- **Ganhador:** recebe o prêmio pelo próprio celular, informando sua chave Pix e o tipo da chave na página pública do cupom. O pagamento é enviado via Pix para o ganhador, em qualquer lugar. Não precisa ir à loja, usar a maquininha ou apresentar QR Code a um atendente.
-- **Prêmio abandonado:** após 30 dias sem solicitação pelo ganhador, o valor fica disponível na área do administrador da loja de origem. O administrador solicita o Pix para a chave Pix validada da loja, sem precisar apresentar cupom ou QR Code.
-- Os dois fluxos são separados: o ganhador usa sua própria chave Pix; a loja usa a chave Pix cadastrada e validada.
-- O vínculo interno com o cupom original pode ser usado para controle, auditoria e prevenção de duplicidade, mas não é exigido do administrador da loja para solicitar o saque.
-- O pagamento só é concluído após confirmação confiável do provedor Pix. Solicitações ambíguas permanecem em conciliação e não podem gerar pagamento duplicado.
+## Desenvolvimento e validação
 
-## Áreas e perfis
+A implantação será feita em banco novo e vazio, sem importar dados de sistemas anteriores. O código deve ser validado por Prisma, TypeScript, testes, lint, migrações em PostgreSQL descartável e build.
 
-- **Administrador Geral (ADMIN):** gestão global das lojas, regras e indicadores.
-- **Administrador da Loja (STORE_ADMIN):** administra a própria loja e solicita o saque dos prêmios abandonados após 30 dias.
-- **Maquininha (CASHIER):** emissão e impressão de cupons; não realiza o pagamento do prêmio ao ganhador.
-- **Consumidor:** consulta o cupom e, se premiado e dentro do prazo, solicita o próprio Pix pela página pública.
+Não fazer merge, deploy, migração em produção, operação financeira real ou geração/distribuição de APK sem autorização expressa. O workflow de APK é manual e permanece separado da CI de qualidade.
 
-## Desenvolvimento e operação
+## Documento oficial de acompanhamento
 
-- Não remover migrations nem registros históricos sem análise de compatibilidade e autorização.
-- Não publicar, fazer deploy, alterar dados de produção ou executar migrações em produção sem autorização expressa.
-- Não gerar APK antes da conclusão da plataforma e da validação do fluxo de impressão.
-- Validar Prisma, TypeScript, testes, lint, migrações PostgreSQL descartáveis e build antes de integrar alterações.
-
-Os preços do título Pix Prêmio e da jogada Super Sena são configuráveis pelo Administrador Geral; o tamanho do grupo Pix Prêmio também é configurável globalmente, mantendo um ganhador. Alterações de preço valem para novas compras e grupos ativos preservam seus snapshots.
-
-Consulte `ARCHITECTURE.md` para a arquitetura técnica e `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md` para a decisão de configuração e seus invariantes.
+A única fonte oficial de acompanhamento, decisões, regras aprovadas, auditorias, implementação e pendências é [docs/BRANCH-STATUS.md](docs/BRANCH-STATUS.md). Outros arquivos técnicos ou históricos não constituem fontes normativas paralelas. Os documentos de origem em docs/originais/ devem ser preservados.
