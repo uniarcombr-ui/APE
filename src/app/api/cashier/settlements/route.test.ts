@@ -78,17 +78,16 @@ describe("GET cashier settlement history", () => {
     }));
   });
 
-  it("filters the history by the requested product", async () => {
-    const response = await GET(request("1", "PIX_PREMIO"));
+  it("returns a consolidated history without a product filter", async () => {
+    const response = await GET(request());
     expect(response.status).toBe(200);
     expect(mocks.settlementFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { cashierId: "cashier-1", productCode: "PIX_PREMIO" },
+      where: { cashierId: "cashier-1" },
     }));
   });
 
-  it("rejects invalid product and page values", async () => {
+  it("rejects invalid page values", async () => {
     expect((await GET(request("0"))).status).toBe(400);
-    expect((await GET(request("1", "UNKNOWN"))).status).toBe(400);
     expect(mocks.settlementFindMany).not.toHaveBeenCalled();
   });
 });
