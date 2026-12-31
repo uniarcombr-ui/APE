@@ -9,7 +9,8 @@ export class PurchaseServiceError extends Error {
       | "INVALID_PURCHASE"
       | "INSUFFICIENT_BALANCE"
       | "INVALID_PRIZE_CONFIGURATION"
-      | "CASHIER_PRODUCT_BLOCKED",
+      | "CASHIER_PRODUCT_BLOCKED"
+      | "CASHIER_FINANCIAL_BLOCKED",
   ) {
     super(message);
     this.name = "PurchaseServiceError";
