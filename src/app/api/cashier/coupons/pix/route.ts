@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
       : await createPixOrder({
           purchaseId: purchase.id,
           paymentIdempotencyKey: payment.idempotencyKey,
-          playerId: user.id,
+          payerId: user.id,
           amountCents: purchase.totalCents,
           productCode: "PIX_PREMIO",
         });
