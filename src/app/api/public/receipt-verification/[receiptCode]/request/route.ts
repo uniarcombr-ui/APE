@@ -73,17 +73,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         tensCents: true, hundredsCents: true, milharCents: true, quinaCents: true, senaCents: true,
         ruleVersion: true, ruleSnapshot: true,
         participation: { select: { round: { select: { resultNumber: true, resultPublishedAt: true } } } },
-        prizePaymentRequest: { select: { id: true, status: true, providerTransferStatus: true, batchId: true, batch: { select: { status: true, providerTransferStatus: true } } } },
+        prizePaymentRequest: { select: { id: true, requestedAt: true, status: true, providerTransferStatus: true, batchId: true, batch: { select: { status: true, providerTransferStatus: true } } } },
       }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
       // A timely request remains eligible for recovery after the public
       // seven-day window, but only the terminal-provider checks below can
       // unlock a retry. Unrequested expired prizes are excluded.
-      const now = new Date();
+      const candidateNow = new Date();
       const candidates = candidateRows.filter(line =>
         isNumericPrizeClaimWindowOpen(
           line.participation.round.resultPublishedAt,
           line.prizePaymentRequest?.requestedAt ?? null,
-          now,
+          candidateNow,
         ),
       );
       if (!candidates.length || !candidates.some(line => line.id === selected.id)) throw new Error("PRIZE_NOT_AVAILABLE");
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
           quinaCents: line.quinaCents, senaCents: line.senaCents,
           ruleVersion: line.ruleVersion, ruleSnapshot: line.ruleSnapshot,
         }, line.participation.round.resultNumber);
-        if (grossCents <= 0 || line.prizeCreditedAt || !line.participation.round.resultPublishedAt || Date.now() >= line.participation.round.resultPublishedAt.getTime() + 7 * 24 * 60 * 60 * 1000 || !review?.calculationConsistent ||
+        if (grossCents <= 0 || line.prizeCreditedAt || !isNumericPrizeClaimWindowOpen(line.participation.round.resultPublishedAt, line.prizePaymentRequest?.requestedAt ?? null, candidateNow) || !review?.calculationConsistent ||
             review.calculatedPrizeCents !== grossCents) throw new Error("PRIZE_CALCULATION_MISMATCH");
         return { id: line.id, grossCents, oldRequestId: line.prizePaymentRequest?.id ?? null };
       });
