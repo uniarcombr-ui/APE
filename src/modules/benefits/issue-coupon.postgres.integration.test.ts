@@ -292,7 +292,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(preserved.batch.winnersPerBatch).toBe(2);
     // Finish the active group using its original snapshot.
     for (let offset = 2; offset < 200; offset += 5) {
-      const wave = await Promise.all(Array.from({ length: 5 }, (_, position) => {
+      const wave = await Promise.all(Array.from({ length: Math.min(5, 200 - offset) }, (_, position) => {
         const index = offset + position;
         const origin = index % 2 === 0 ? first : second;
         return issue(origin.cashierId, `fixed-${index}`);
