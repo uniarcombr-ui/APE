@@ -10,10 +10,10 @@ describe("getNumericPrizeReview", () => {
     expect(getNumericPrizeReview(line("123456"), "123456")).toMatchObject({ category: "sena", multiplier: 100_000, calculationConsistent: true });
   });
   it("assigns remainder cents to Dezena only", () => {
-    const wager = line("123456", 103);
-    expect(wager.tensCents).toBe(23);
-    expect(getNumericPrizeReview(wager, "999956")).toMatchObject({ category: "tens", stakeCents: 23, multiplier: 10, calculatedPrizeCents: 230, calculationConsistent: true });
-    expect(getNumericPrizeReview(wager, "999456")).toMatchObject({ category: "hundreds", stakeCents: 20, multiplier: 100, calculatedPrizeCents: 2000, calculationConsistent: true });
+    const wager = line("123456", 503);
+    expect(wager.tensCents).toBe(103);
+    expect(getNumericPrizeReview(wager, "999956")).toMatchObject({ category: "tens", stakeCents: 103, multiplier: 10, calculatedPrizeCents: 1_030, calculationConsistent: true });
+    expect(getNumericPrizeReview(wager, "999456")).toMatchObject({ category: "hundreds", stakeCents: 100, multiplier: 100, calculatedPrizeCents: 10_000, calculationConsistent: true });
   });
   it("does not classify a one-digit-only match as a prize", () => expect(getNumericPrizeReview(line("123456"), "999996")).toBeNull());
   it("rejects invalid snapshots", () => expect(getNumericPrizeReview({ ...line("123456"), ruleSnapshot: null }, "123456")?.calculationConsistent).toBe(false));
