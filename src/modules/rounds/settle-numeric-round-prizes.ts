@@ -8,7 +8,7 @@ function isSerializationConflict(error: unknown): boolean {
     (error.code === "P2010" && (error.meta?.code === "40001" || error.message.toLowerCase().includes("could not serialize access")));
 }
 
-/** Settle only confirmed numeric lines and credit player prizes idempotently in the same transaction. */
+/** Calculate and persist numeric prize obligations. Actual prize payment is a separate Asaas Pix transfer. */
 export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: string, actorId?: string) {
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -35,8 +35,7 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           orderBy: { id: "asc" },
         });
 
-        let creditedLines = 0;
-        let pendingManualPayouts = 0;
+        let pendingPayouts = 0;
         let totalPrizeCents = 0;
         for (const line of lines) {
           let prize: number;
@@ -67,38 +66,10 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           }
           if (prize === 0) continue;
 
-          const purchase = line.participation.purchase;
-          const playerId = purchase.playerId;
-          if (!playerId || purchase.cashierId !== null) {
-            pendingManualPayouts += 1;
-            continue;
-          }
-
-          const idempotencyKey = "numeric-prize-credit:" + line.id;
-          const existing = await tx.ledgerEntry.findUnique({ where: { idempotencyKey } });
-          if (existing) {
-            if (existing.userId !== playerId || existing.amountCents !== prize ||
-                existing.type !== "PRIZE_CREDIT" || existing.participationId !== line.participationId) {
-              throw new RoundSettlementError("Existing numeric prize ledger entry conflicts with calculated award", "INCONSISTENT_SETTLEMENT");
-            }
-          } else {
-            await tx.ledgerEntry.create({
-              data: {
-                userId: playerId,
-                purchaseId: line.participation.purchaseId,
-                participationId: line.participationId,
-                type: "PRIZE_CREDIT",
-                amountCents: prize,
-                currency: purchase.currency,
-                idempotencyKey,
-                description: "Prêmio numérico da rodada " + round.code + " — linha " + line.id,
-              },
-            });
-          }
-          if (line.prizeCreditedAt === null) {
-            await tx.numericParticipationLine.update({ where: { id: line.id }, data: { prizeCreditedAt: new Date() } });
-          }
-          creditedLines += 1;
+          // Every winner, online or cashier-issued, follows the same Pix redemption
+          // process. Settlement records the calculated obligation only; it never
+          // credits a wallet or marks the prize paid.
+          pendingPayouts += 1;
         }
 
         const settlementAction = actorId
@@ -115,7 +86,7 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
               action: settlementAction,
               entityType: "Round",
               entityId: roundId,
-              metadata: { eligibleLines: lines.length, creditedLines, pendingManualPayouts, totalPrizeCents },
+              metadata: { eligibleLines: lines.length, pendingPayouts, totalPrizeCents },
             },
           });
         }
@@ -124,8 +95,7 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           roundId,
           status: "settled" as const,
           eligibleLines: lines.length,
-          creditedLines,
-          pendingManualPayouts,
+          pendingPayouts,
           totalPrizeCents,
         };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
