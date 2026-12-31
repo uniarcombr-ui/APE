@@ -30,7 +30,7 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
       if (!response.ok) throw new Error(body.error ?? "Não foi possível salvar a configuração.");
       const saved = body.config as Config;
       setConfig(saved);
-      setNotice("Configuração dos próximos lotes compartilhados atualizada.");
+      setNotice("Tamanho configurado para o próximo grupo Pix Prêmio.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao salvar a configuração.");
     } finally { setSaving(false); }
@@ -45,7 +45,7 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
       <label>Quantidade de títulos por grupo
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={batchSize} onChange={(event) => setBatchSize(event.target.value)} required />
       </label>
-      <p className="note-inline">Cada lote terá 1 ganhador.</p>
+      <p className="note-inline">Cada grupo terá 1 ganhador.</p>
       <div className="round-actions"><button type="submit" disabled={saving}>{saving ? "Salvando…" : config ? "Alterar tamanho do grupo" : "Definir tamanho do grupo"}</button></div>
     </form>
     <div className="form-feedback-slot" aria-live="polite">
