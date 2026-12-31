@@ -137,8 +137,12 @@ suite("PostgreSQL global coupon draw queue", () => {
       });
     }
     if (userIds.length) {
+      await authPrisma.cashierCommission.deleteMany({ where: { cashierId: { in: userIds } } });
       await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
     }
+    // Failed assertions must not leave purchases referencing test cashiers.
+    await authPrisma.payment.deleteMany({ where: { purchase: { cashierId: { in: userIds } } } });
+    await authPrisma.purchase.deleteMany({ where: { cashierId: { in: userIds } } });
     // Stores reference their administrator user, so remove test stores before users.
     if (storeIds.length) await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     if (userIds.length) {
@@ -220,7 +224,7 @@ suite("PostgreSQL global coupon draw queue", () => {
           entityId: pixPurchase.id,
         },
       })).toBe(1);
-      expect(await authPrisma.cashierCommission.count({ where: { purchaseId: pixPurchase.id } })).toBe(0);
+      expect(await authPrisma.cashierCommission.count({ where: { purchaseId: pixPurchase.id } })).toBe(1);
 
       await authPrisma.auditEvent.deleteMany({ where: { entityId: pixPurchase.id } });
       await authPrisma.coupon.delete({ where: { id: issuedCoupon.id } });
@@ -228,6 +232,7 @@ suite("PostgreSQL global coupon draw queue", () => {
       await authPrisma.couponBatch.delete({ where: { id: issuedCoupon.batchId } });
     } finally {
       await authPrisma.payment.deleteMany({ where: { id: pixPayment.id } });
+      await authPrisma.cashierCommission.deleteMany({ where: { purchaseId: pixPurchase.id } });
       await authPrisma.purchase.deleteMany({ where: { id: pixPurchase.id } });
     }
 
@@ -275,6 +280,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     } finally {
       await authPrisma.store.update({ where: { id: first.store.id }, data: { status: "ACTIVE" } });
       await authPrisma.payment.deleteMany({ where: { id: rollbackPayment.id } });
+      await authPrisma.cashierCommission.deleteMany({ where: { purchaseId: rollbackPurchase.id } });
       await authPrisma.purchase.deleteMany({ where: { id: rollbackPurchase.id } });
     }
 
