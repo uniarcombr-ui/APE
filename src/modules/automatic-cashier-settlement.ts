@@ -154,7 +154,7 @@ export async function processDueSuperSenaCashierClosures(prisma: PrismaClient, n
 
 
 /** Creates/reuses each pending Mercado Pago order and reconciles its canonical status. */
-export async function processSuperSenaRemittanceCharges(prisma: PrismaClient, now = new Date()) {
+export async function processCashierRemittanceCharges(prisma: PrismaClient, now = new Date()) {
   const pendingOrders = await prisma.cashierRemittanceCharge.findMany({
     where: { status: "PENDING", provider: "MERCADO_PAGO", providerOrderId: null },
     select: {
@@ -187,7 +187,7 @@ export async function processSuperSenaRemittanceCharges(prisma: PrismaClient, no
       ordersCreated += 1;
     } catch (error) {
       ordersFailed += 1;
-      console.error("[super-sena-remittance] Pix order creation failed", {
+      console.error("[cashier-remittance] Pix order creation failed", {
         chargeId: charge.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -218,7 +218,7 @@ export async function processSuperSenaRemittanceCharges(prisma: PrismaClient, no
       if (outcome === "confirmed" || outcome === "already_paid") confirmed += 1;
     } catch (error) {
       reconciliationFailures += 1;
-      console.error("[super-sena-remittance] reconciliation failed", {
+      console.error("[cashier-remittance] reconciliation failed", {
         chargeId: charge.id,
         error: error instanceof Error ? error.message : String(error),
       });
