@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
   processDueSuperSenaCashierClosures: vi.fn(),
-  processSuperSenaRemittanceCharges: vi.fn(),
+  processCashierRemittanceCharges: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({ authPrisma: {} }));
