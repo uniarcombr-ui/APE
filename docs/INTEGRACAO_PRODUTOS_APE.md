@@ -47,38 +47,35 @@ O menu comum deverá oferecer, conforme permissões:
 
 A interface, a carteira e as regras de comissão do cambista são comuns aos dois produtos. A comissão do cambista é de 20% em ambos. O `productCode` identifica a origem dos lançamentos e permite relatórios, mas não justifica criar carteiras, rotinas de comissão ou fluxos de saque distintos. Regras de distribuição do prêmio podem variar somente quando fizerem parte da modalidade de premiação própria do produto.
 
-## 5. Fechamento diário e apuração automáticos
+## 5. Fechamento único do cambista
 
-- O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às **18h**, no horário de Brasília (`America/Sao_Paulo`).
-- O fechamento não é por maquininha, loja, grupo ou rodada; cada cambista possui seu próprio ciclo de apuração.
-- O servidor apura os movimentos e aplica a regra financeira comum da plataforma, incluindo comissão de 20% do cambista. O produto de origem é registrado para rastreabilidade, não para criar cálculos paralelos.
-- O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar a capacidade `batchSize` gravada no grupo (default inicial 200); no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
-- O demonstrativo completo fica disponível ao cambista.
-- A comissão de 20% é lançada na carteira digital única do cambista no fechamento comum, com referência ao produto de origem. O crédito fica bloqueado enquanto houver repasse pendente do fechamento correspondente; a quitação libera o crédito já lançado, sem gerar novo crédito.
-- O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
-- Fechamento, cobrança, cálculo e lançamento de comissão são automáticos. O Administrador Geral não precisa realizar apuração ou cálculo manual.
+- Existe **um único fechamento financeiro diário por cambista/login**, a cada 24 horas, às **18h**, no horário de Brasília (`America/Sao_Paulo`). O fechamento consolida as vendas dos dois produtos no mesmo período.
+- O fechamento não é por maquininha, produto, loja, grupo ou rodada. A origem de cada venda e lançamento permanece identificada por `productCode` para consulta e auditoria, mas não cria fechamentos financeiros paralelos.
+- A apuração soma as vendas confirmadas dos dois produtos, separando somente os totais necessários por modalidade (`PIX` e `CASH`) e por produto para relatórios. A comissão do cambista é **20%** sobre a arrecadação bruta elegível consolidada dos dois produtos.
+- O valor recebido em dinheiro pelo cambista deve ser repassado integralmente à APE; a cobrança corresponde ao total bruto de vendas `CASH` do período, sem desconto da comissão.
+- A comissão de 20% é lançada uma única vez na carteira consolidada do cambista, no fechamento. O crédito fica bloqueado até a quitação integral da cobrança daquele fechamento.
+- O sistema gera **uma única cobrança de repasse por cambista e por fechamento**, com valor exato, identificador único e QR Code. Não criar cobrança, worker, serviço ou regra de fechamento separada por produto.
+- O fechamento, a cobrança e o lançamento da comissão devem ser transacionais, idempotentes, concorrentes de forma segura e recuperáveis após indisponibilidade/reinicialização.
 
-## 6. Quitação automática e desbloqueio
+## 6. Quitação e desbloqueio únicos
 
-- Quando o cambista paga a cobrança por Pix e o servidor recebe confirmação efetiva e validada, o sistema registra a quitação, libera na carteira única somente os créditos bloqueados vinculados àquela cobrança e desbloqueia as operações do produto correspondente. O saldo disponível passa a compor o total consolidado para saque, junto com valores liberados dos demais produtos.
-- A geração, exibição ou leitura do QR Code não confirma pagamento.
-- A atualização é vinculada ao login do cambista e reflete-se em todas as maquininhas.
-- O bloqueio segue a situação financeira do cambista e as regras comuns de operação da plataforma. Não duplicar mecanismos de bloqueio por produto; quando a regra exigir identificar a origem da pendência, usar os vínculos do fechamento e dos lançamentos.
-- A confirmação, quitação, liberação e desbloqueio devem ser transacionais, idempotentes e auditáveis.
+- O cambista quita a cobrança integral do fechamento por Pix, usando o fluxo de entrada atualmente integrado ao Mercado Pago, ou por recebimento presencial em dinheiro confirmado pelo Administrador Geral.
+- A confirmação Pix exige webhook validado e/ou consulta canônica ao provedor, conferência de referência, valor e moeda e reconciliação. QR Code exibido ou gerado não confirma pagamento.
+- A confirmação presencial exige registro do valor integral, cambista, fechamento, administrador responsável, data/hora e referência/observação quando aplicável. Não permitir baixa parcial.
+- As duas modalidades convergem para uma única rotina central de quitação. Após confirmação efetiva, o servidor marca o fechamento como quitado, libera a comissão já lançada e remove o bloqueio financeiro do cambista para **os dois produtos**.
+- O bloqueio é por cambista/login e afeta a emissão de novos títulos nos dois produtos até a quitação. Não há bloqueio, fechamento ou liberação financeira separado por produto.
+- Repetições, concorrência, timeout ou reprocessamento não podem duplicar cobrança, quitação, comissão ou desbloqueio.
 
-## 7. Única intervenção manual do Administrador Geral
+## 7. Carteira consolidada e saque
 
-A única ação financeira manual de rotina é confirmar o recebimento quando o cambista pagar presencialmente, fora da confirmação automática do provedor.
-
-- O Administrador Geral acessa a cobrança/fechamento, confere o recebimento integral e registra a confirmação.
-- O registro deve identificar cambista, produto, fechamento, cobrança, valor, administrador responsável e data/hora, além de referência/observação quando aplicável.
-- A confirmação exige permissão administrativa e não pode ser feita pelo próprio cambista.
-- Depois da confirmação manual, o servidor executa automaticamente a quitação, libera na carteira única somente os créditos bloqueados vinculados àquela cobrança e desbloqueia as operações correspondentes em todas as maquininhas.
-- Não há etapa manual adicional para apurar, creditar comissão ou desbloquear.
-- Não permitir baixa parcial quando a regra do fechamento exigir quitação integral. Divergências permanecem pendentes.
-- O Administrador Geral acompanha o sistema financeiro por painéis e relatórios, sem apurar manualmente pagamentos confirmados automaticamente.
+- Cada cambista possui uma única carteira digital para os dois produtos e uma única solicitação de saque via Pix.
+- A carteira soma as comissões disponíveis dos dois produtos; valores bloqueados não integram o saldo sacável.
+- A comissão é de 20% nos dois produtos. Cada lançamento conserva a origem do produto e do fechamento apenas para rastreabilidade, sem criar carteiras ou saques separados.
+- Todo saque da carteira é uma transferência de saída processada atualmente pelo Asaas. A futura substituição dos provedores deve ocorrer por adaptador, sem alterar o caso de uso da carteira.
+- O saque só pode usar saldo disponível e deve ser transacional, idempotente e conciliado com a confirmação canônica da transferência.
 
 ## 8. Provedores financeiros — configuração provisória e arquitetura substituível
+
 
 - **Configuração provisória — entrada:** Mercado Pago para pagamentos/compra de títulos dos dois produtos. **Configuração provisória — saída:** Asaas para todos os saques e transferências para fora da APE. Esta divisão é temporária e permanece válida até que seja escolhido um único provedor que atenda adequadamente aos dois fluxos. Toda compra de Título de Capitalização, Pix Prêmio ou Super Sena, paga via Pix, usa a API do Mercado Pago. O backend cria a cobrança e somente confirma a compra/emite ou aloca o título após confirmação efetiva, validada e idempotente do pagamento. A venda recebida em dinheiro pelo cambista continua registrada como modalidade CASH, não como transferência de saída.
 - **Objetivo futuro:** substituir os dois provedores por um único provedor, caso seja encontrado um que atenda aos requisitos de recebimento e de saída. Essa substituição dependerá de decisão expressa e não deve ser presumida nem iniciada automaticamente. Todas as transferências de saída são executadas pelas APIs do Asaas, sem exceção, incluindo o pagamento de prêmios Pix do Pix Prêmio e do Super Sena e o saque via Pix da carteira digital consolidada do cambista.
