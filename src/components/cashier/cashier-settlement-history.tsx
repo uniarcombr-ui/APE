@@ -22,7 +22,7 @@ type Settlement = {
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
-export function CashierSettlementHistory({ product = "SUPER_SENA" }: { product?: "SUPER_SENA" | "PIX_PREMIO" }) {
+export function CashierSettlementHistory() {
   const [items, setItems] = useState<Settlement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -33,7 +33,7 @@ export function CashierSettlementHistory({ product = "SUPER_SENA" }: { product?:
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/api/cashier/settlements?page=" + page + "&product=" + product, { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/cashier/settlements?page=" + page + "", { cache: "no-store", signal: controller.signal });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "Não foi possível carregar o histórico.");
         if (!controller.signal.aborted) { setItems(body.settlements as Settlement[]); setTotalPages(body.pagination.totalPages); }
@@ -44,7 +44,7 @@ export function CashierSettlementHistory({ product = "SUPER_SENA" }: { product?:
       }
     })();
     return () => controller.abort();
-  }, [page, product]);
+  }, [page]);
 
   return <details className="player-collapsible-section cashier-settlement-history">
     <summary>
