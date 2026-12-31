@@ -282,3 +282,12 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A implementação atual de `settleNumericRoundPrizes` persiste `prizeCents` e registra a obrigação do prêmio; ela não credita carteira nem marca o prêmio como pago/creditado. O resgate e a transferência Pix são um fluxo posterior, compartilhado.
 - O teste foi renomeado para descrever o comportamento real e agora espera `prizeCreditedAt = null`, preservando a verificação de que a apuração foi registrada uma única vez. Alteração no commit `6c71f56579d9d0ce6edb76d3a6318273ed2fbe30`.
 - **Validação pendente:** a CI desse commit precisa concluir. Os logs ainda mostram conflitos de serialização PostgreSQL em outros testes concorrentes; não há evidência de que tenham causado a asserção final, mas devem ser acompanhados.
+
+### 10.9 — Correção da base de aposta da Super Sena (31/12/2026)
+
+- A regra comercial oficial estabelece valor inicial mínimo de **R$ 5,00 por jogada**.
+- A aposta é dividida em cinco parcelas iguais de **R$ 1,00 (100 centavos)**: Dezena, Centena, Milhar, Quina e Sena. Não existe parcela de R$ 0,20 por modalidade na aposta mínima.
+- A função `allocateNumberStake` já aplica essa divisão para uma aposta de R$ 5,00. O erro estava no fixture do teste PostgreSQL, que criava uma compra de R$ 1,00 e cinco parcelas de R$ 0,20, contrariando a regra comercial.
+- O fixture foi corrigido para total de 500 centavos e 100 centavos em cada categoria. Em uma correspondência exata de seis algarismos, somente Sena é paga: 100 centavos × 100.000 = **10.000.000 centavos (R$ 100.000,00)**.
+- Essa correção altera somente os dados do teste; não altera o preço mínimo, a divisão, os multiplicadores ou a regra de pagar apenas a categoria de maior precisão.
+- Os valores de R$ 0,20 e R$ 2.000.000 registrados nas seções históricas 10.6 e 10.8 descrevem o fixture incorreto anterior e **não são regra comercial nem valor de referência da aposta mínima**.
