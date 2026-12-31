@@ -41,7 +41,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
   const [screen, setScreen] = useState<Screen>("home");
   const [product, setProduct] = useState<Product | null>(null);
   const [cashierSection, setCashierSection] = useState<string | null>(null);
-  const [superSenaBlocked, setSuperSenaBlocked] = useState<boolean | null>(null);
+  const [financiallyBlocked, setFinanciallyBlocked] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!appMode) return;
@@ -77,9 +77,9 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       try {
         const response = await fetch("/api/cashier/remittances?page=1", { cache: "no-store" });
         const body = await response.json();
-        if (active && response.ok) setSuperSenaBlocked(Boolean(body.superSenaBlocked));
+        if (active && response.ok) setFinanciallyBlocked(Boolean(body.financiallyBlocked));
       } catch {
-        if (active) setSuperSenaBlocked(null);
+        if (active) setFinanciallyBlocked(null);
       }
     };
     void loadProductStatus();
@@ -170,10 +170,10 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
               <button type="button" style={buttonStyle} onClick={() => openProduct("SUPER SENA")}>
                 SUPER SENA
               </button>
-              <small style={{ textAlign: "center", fontWeight: 800, color: superSenaBlocked ? "#b91c1c" : "#166534" }}>
-                {superSenaBlocked === null ? "CONSULTANDO SITUAÇÃO" : superSenaBlocked ? "BLOQUEADO PARA PAGAMENTO" : "LIBERADO"}
+              <small style={{ textAlign: "center", fontWeight: 800, color: financiallyBlocked ? "#b91c1c" : "#166534" }}>
+                {financiallyBlocked === null ? "CONSULTANDO SITUAÇÃO FINANCEIRA" : financiallyBlocked ? "BLOQUEADO PARA NOVAS VENDAS" : "LIBERADO"}
               </small>
-              {superSenaBlocked && (
+              {financiallyBlocked && (
                 <button type="button" style={selectedButtonStyle} onClick={openCashierRemittances}>
                   PAGAR E LIBERAR
                 </button>
@@ -184,7 +184,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
                 PIX PRÊMIO
               </button>
               <small style={{ textAlign: "center", color: "#64748b", fontSize: 12 }}>
-                Situação financeira integrada em etapa posterior.
+                O estado financeiro é compartilhado com o Super Sena.
               </small>
             </div>
             <button type="button" style={buttonStyle} onClick={openCashierMenu}>
@@ -231,7 +231,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
               <CashierWallet />
             ) : null}
             {cashierSection === "FECHAMENTOS" || cashierSection === "HISTÓRICO" ? (
-              <CashierSettlementHistory product="SUPER_SENA" />
+              <CashierSettlementHistory />
             ) : null}
             {cashierSection === "COBRANÇAS" || cashierSection === "PAGAMENTOS" ? (
               <CashierRemittances />
