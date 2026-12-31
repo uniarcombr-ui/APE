@@ -41,10 +41,10 @@ export async function POST(
   try {
     const charge = await authPrisma.cashierRemittanceCharge.findUnique({
       where: { id: chargeId },
-      select: { id: true, productCode: true, amountCents: true, status: true },
+      select: { id: true, amountCents: true, status: true },
     });
-    if (!charge || charge.productCode !== "SUPER_SENA") {
-      return NextResponse.json({ error: "Cobrança Super Sena não encontrada." }, { status: 404, headers });
+    if (!charge) {
+      return NextResponse.json({ error: "Cobrança de repasse não encontrada." }, { status: 404, headers });
     }
     if (parsed.data.receivedAmountCents !== charge.amountCents) {
       return NextResponse.json({ error: "A confirmação exige o recebimento integral. Baixa parcial não é permitida." }, { status: 409, headers });
