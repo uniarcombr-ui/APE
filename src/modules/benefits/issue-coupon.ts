@@ -4,11 +4,11 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 
 const MAX_INT = 2_147_483_647;
-const PIX_PREMIO_WINNERS = 1;
+const PIX_PREMIO_MIN_WINNERS = 1;
 const PIX_PREMIO_PLATFORM_BPS = 3000;
 const PIX_PREMIO_CASHIER_BPS = 2000;
 const PIX_PREMIO_PRIZE_BPS = 5000;
-const PIX_PREMIO_RULE_VERSION = 3;
+const PIX_PREMIO_RULE_VERSION = 4;
 
 function makePublicCode() {
   return randomBytes(18).toString("base64url");
@@ -27,14 +27,17 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
 }
 
 export function calculatePrizeAllocationCents(totalSalesCents: bigint, winnersCount: number) {
-  if (typeof totalSalesCents !== "bigint" || totalSalesCents < 0n || winnersCount !== PIX_PREMIO_WINNERS) {
+  if (typeof totalSalesCents !== "bigint" || totalSalesCents < 0n || (!Number.isSafeInteger(winnersCount) || winnersCount < PIX_PREMIO_MIN_WINNERS)) {
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
   const prizePoolCents = (totalSalesCents * BigInt(PIX_PREMIO_PRIZE_BPS)) / 10_000n;
   const platformShareCents = (totalSalesCents * BigInt(PIX_PREMIO_PLATFORM_BPS)) / 10_000n;
   const bankReservedCents = totalSalesCents - prizePoolCents - platformShareCents;
-  if (prizePoolCents < 1n || prizePoolCents > BigInt(MAX_INT)) throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-  return { totalCommissionCents: totalSalesCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePoolCents) };
+  if (prizePoolCents < BigInt(winnersCount) || prizePoolCents > BigInt(MAX_INT)) throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+  const prizePerWinnerCents = prizePoolCents / BigInt(winnersCount);
+  const remainderCents = prizePoolCents % BigInt(winnersCount);
+  return { totalCommissionCents: totalSalesCents, prizePoolCents, platformShareCents, bankReservedCents,
+    prizePerWinnerCents: Number(prizePerWinnerCents), remainderCents: Number(remainderCents) };
 }
 
 export function resolveStoreCommissionRate(amountCents: number, _rateBasisPoints: number) {
@@ -186,7 +189,7 @@ async function issueSharedCoupon(
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
     const allocation = calculatePrizeAllocationCents(
       members.reduce((sum, member) => sum + BigInt(member.purchaseAmountCents), 0n),
-      PIX_PREMIO_WINNERS,
+      currentBatch.winnersPerBatch,
     );
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
     const winnerIds = winners.map((winner) => winner.id);
@@ -197,6 +200,12 @@ async function issueSharedCoupon(
       data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
     });
     if (marked.count !== currentBatch.winnersPerBatch) throw new Error("COUPON_BATCH_WINNER_INVARIANT");
+    // Divide the full 50% prize pool equally in cents. Any indivisible cents
+    // are assigned one each to the first winners in the random draw order.
+    for (const [index, winner] of winners.entries()) {
+      const amountCents = allocation.prizePerWinnerCents + (index < allocation.remainderCents ? 1 : 0);
+      await tx.coupon.update({ where: { id: winner.id }, data: { prizeAmountCents: amountCents } });
+    }
     if (winnerIds.includes(coupon.id)) savedCoupon = await tx.coupon.findUniqueOrThrow({ where: { id: coupon.id } });
 
     const drawnBatch = await tx.couponBatch.update({
@@ -208,7 +217,7 @@ async function issueSharedCoupon(
         platformShareCents: allocation.platformShareCents,
         bankReservedCents: allocation.bankReservedCents,
         prizePerWinnerCents: allocation.prizePerWinnerCents,
-        prizeRuleVersion: 2,
+        prizeRuleVersion: 3,
       },
     });
     const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
@@ -269,7 +278,7 @@ export async function updateGlobalCouponDrawConfig(input: {
   winnersPerBatch: number;
   actorId: string;
 }) {
-  if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000 || input.winnersPerBatch !== PIX_PREMIO_WINNERS) {
+  if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000 || (!Number.isSafeInteger(input.winnersPerBatch) || input.winnersPerBatch < 1 || input.winnersPerBatch > input.batchSize)) {
     throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
   }
   return authPrisma.$transaction(async (tx) => {
