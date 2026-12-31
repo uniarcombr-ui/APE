@@ -208,3 +208,12 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A resposta da criação Asaas agora valida a presença do identificador antes de persistir a associação. Resposta sem ID é tratada como ambígua e permanece sujeita à reconciliação por referência externa.
 - Validação CI do commit inicial de correção ainda deve ser concluída; o fluxo completo (testes, lint, migrações, integração e build web) permanece pendente de resultado verde. Nenhuma APK foi gerada; não houve merge, release ou deploy.
 - Correção adicional de configuração: a reconciliação interna usa agora `ASAAS_PIX_EXIT_WEBHOOK_TOKEN`, a mesma variável documentada e validada pelo endpoint de webhook de saída. A variável anterior não constava no `.env.example` e faria a reconciliação falhar com configuração ausente.
+
+### 10.4 — Parâmetros editáveis e multiplicadores fixos
+
+- A tela de preços do Administrador Geral mantém editáveis somente o valor do título Pix Prêmio e o valor da jogada Super Sena.
+- A tela global de grupo Pix Prêmio permite alterar somente o tamanho do próximo grupo; o grupo em andamento preserva seu `batchSize` original e o próximo grupo recebe a configuração global mais recente. O número de ganhadores continua fixo em 1.
+- A tela de multiplicadores da Super Sena foi convertida para consulta, sem campos de edição. A API administrativa passou a responder 405 para PUT.
+- A criação de novas compras Super Sena usa os multiplicadores oficiais fixos de `docs/SUPER_SENA.md`: Dezena 10×, Centena 100×, Milhar 1.000×, Quina 10.000× e Sena 100.000×. Os snapshots históricos permanecem inalterados.
+- A configuração antiga em `Setting.numeric_prize_multipliers` não é mais lida na criação de novas compras; o valor aprovado fica no domínio do produto. O registro antigo não é removido automaticamente.
+- Foi identificada uma área legada em `AdminStoreManager` que ainda exibe edição por loja de comissão, modalidade, tamanho/ganhadores de lote e limite de cupons. Esses campos não fazem parte dos três parâmetros globais definidos nesta decisão e ainda precisam de saneamento para que o painel não apresente configurações contraditórias com a arquitetura APE de fila global e comissão de 20%.
