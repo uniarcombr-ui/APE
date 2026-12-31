@@ -1,84 +1,25 @@
-"use client";
+import { APPROVED_NUMERIC_PRIZE_MULTIPLIERS } from "@/domain/numeric-prize-rules";
 
-import { useEffect, useState } from "react";
-
-type Multipliers = { tens: number; hundreds: number; milhar: number; quina: number; sena: number };
-const defaults: Multipliers = { tens: 20, hundreds: 200, milhar: 2000, quina: 20000, sena: 200000 };
-const fields: Array<{ key: keyof Multipliers; label: string }> = [
-  { key: "tens", label: "Dezena" },
-  { key: "hundreds", label: "Centena" },
-  { key: "milhar", label: "Milhar (quatro números)" },
-  { key: "quina", label: "Quina (cinco números)" },
-  { key: "sena", label: "Sena (seis números)" },
-];
+const fields = [
+  { key: "tens", label: "Dezena", digits: "2 últimos algarismos" },
+  { key: "hundreds", label: "Centena", digits: "3 últimos algarismos" },
+  { key: "milhar", label: "Milhar", digits: "4 últimos algarismos" },
+  { key: "quina", label: "Quina", digits: "5 últimos algarismos" },
+  { key: "sena", label: "Sena", digits: "6 algarismos" },
+] as const;
 
 export function AdminPrizeRules() {
-  const [values, setValues] = useState<Multipliers>(defaults);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/admin/prize-rules", { cache: "no-store" })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Não foi possível carregar os valores.");
-        if (active) { setValues(body.multipliers); setUpdatedAt(body.updatedAt); }
-      })
-      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar os valores."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
-
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(""); setNotice("");
-    for (const field of fields) {
-      const value = values[field.key];
-      if (!Number.isSafeInteger(value) || value < 0 || value > 1_000_000) {
-        setError("Todos os multiplicadores devem ser números inteiros entre 0 e 1.000.000."); return;
-      }
-    }
-    setSaving(true);
-    try {
-      const response = await fetch("/api/admin/prize-rules", {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível salvar os multiplicadores.");
-      setValues(body.multipliers); setUpdatedAt(body.updatedAt);
-      setNotice(body.message ?? "Multiplicadores salvos.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Falha ao salvar os multiplicadores.");
-    } finally { setSaving(false); }
-  }
-
   return <section className="feature-card" aria-labelledby="admin-prize-rules-heading">
-    <span className="feature-label">Regras do jogo</span>
+    <span className="feature-label">Regras fixas do produto</span>
     <h2 id="admin-prize-rules-heading">Multiplicadores de prêmios</h2>
-    <p>A aposta é dividida igualmente entre cinco categorias. Se sobrarem centavos, todo o excedente será destinado à Dezena. O sorteio continua com seis dígitos; cada aposta paga somente a maior faixa acertada.</p>
-    {loading ? <p>Carregando configuração salva…</p> : <form className="admin-round-create" onSubmit={save}>
-      {fields.map((field) => <label key={field.key}>{field.label} (vezes)
-        <input
-          type="number" inputMode="numeric" min="0" max="1000000" step="1" required
-          disabled={saving || loading}
-          value={String(values[field.key])}
-          onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value === "" ? 0 : Number(event.target.value) }))}
-        />
-      </label>)}
-      <div className="round-actions">
-        <button type="submit" disabled={saving || loading}>{saving ? "Salvando…" : "Salvar multiplicadores"}</button>
-      </div>
-    </form>}
-    <div className="form-feedback-slot" aria-live="polite">
-      {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
-      {notice && <p role="status" className="note-inline form-feedback-success">{notice}</p>}
+    <p>Os multiplicadores são regras fixas da Super Sena e não podem ser alterados pelo painel administrativo. O Administrador Geral pode editar somente o valor da jogada Super Sena, o valor do título Pix Prêmio e o tamanho do grupo Pix Prêmio.</p>
+    <div className="admin-round-create" aria-label="Multiplicadores fixos da Super Sena">
+      {fields.map((field) => <div key={field.key} className="admin-prize-rule-row">
+        <strong>{field.label}</strong>
+        <span>{field.digits}</span>
+        <strong>{APPROVED_NUMERIC_PRIZE_MULTIPLIERS[field.key].toLocaleString("pt-BR")}×</strong>
+      </div>)}
     </div>
-    {updatedAt && <p className="note-inline">Última alteração salva: {new Date(updatedAt).toLocaleString("pt-BR")}</p>}
-    <p className="note-inline">Cada aposta paga somente a maior faixa acertada. Alterações não recalculam prêmios já registrados.</p>
+    <p className="note-inline">Cada aposta paga somente a faixa de maior precisão acertada. Os multiplicadores aplicados a uma aposta ficam gravados no snapshot e não são alterados retroativamente.</p>
   </section>;
 }
