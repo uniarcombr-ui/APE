@@ -1,13 +1,13 @@
 # Arquitetura técnica — APE
 
-**Documento técnico de referência do estado implementado.** A arquitetura descrita deve ser conferida contra o código e os testes antes de qualquer alteração. Regras históricas e arquivos em `docs/originais/` são preservados para rastreabilidade, mas não prevalecem sobre as regras vigentes deste documento e das especificações atuais dos produtos.
+**Visão técnica complementar da implementação.** Este arquivo não é documento oficial de regras nem fonte de verdade paralela. A única fonte oficial de acompanhamento e de decisões aprovadas da plataforma é `docs/BRANCH-STATUS.md`. Em caso de divergência, prevalece `docs/BRANCH-STATUS.md`; este arquivo deve ser atualizado para refletir o estado técnico confirmado no código e nos testes. Os documentos em `docs/originais/` são preservados para rastreabilidade.
 
 ## 1. Visão geral
 
 APE — Assessoria de Promoção e Eventos — é uma plataforma única que reúne **Pix Prêmio** e **Super Sena**. Existe um único núcleo de aplicação, API, banco de dados, autenticação, cadastros, pagamentos, premiação, transferências, carteira, comissões, fechamento, cobranças, segurança, administração, auditoria e integrações. Os produtos são configurações/regras de negócio distintas executadas pelo mesmo núcleo; não são duas aplicações nem dois sistemas financeiros.
 
 As únicas diferenças permitidas entre os produtos são as regras próprias de emissão/identificação, sorteio e cálculo/apuração dos prêmios:
-- **Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio e contempla exatamente um ganhador.
+- **Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio e contempla a quantidade de ganhadores definida no snapshot daquele grupo, configurável pelo Administrador Geral (mínimo 1 e máximo igual ao tamanho do grupo).
 - **Super Sena:** títulos numéricos participam de rodadas; um sorteio pode contemplar vários ganhadores, nas categorias dezena, centena, milhar, quina e sena.
 
 Todo o restante é comum e implementado uma única vez. A comissão do cambista é de 20% nos dois produtos. Pagamentos de títulos usam o fluxo comum de entrada; resgate de qualquer prêmio ocorre pela leitura do QR Code do título e informação da chave Pix; saques e transferências usam o fluxo comum de saída. Não criar APIs, serviços, workers, carteiras, regras de comissão, telas administrativas ou integrações duplicadas por produto. Quando uma diferença de comportamento não estiver expressamente descrita como regra própria de sorteio/premiação, deve ser tratada como comum.
@@ -66,15 +66,15 @@ As versões e comandos exatos são os declarados em `package.json`, lockfile, wo
 
 - Uma fila global e um grupo global em formação por vez.
 - Cada título recebe número da sorte dentro do grupo, sem repetição no mesmo grupo.
-- Ao completar o tamanho configurado, o grupo é sorteado uma única vez e contempla exatamente um ganhador.
-- O fundo de premiação e sua distribuição seguem a regra econômica própria descrita em `docs/PIX_PREMIO.md`.
+- Ao completar o tamanho configurado, o grupo é sorteado uma única vez e contempla a quantidade de ganhadores gravada no snapshot do grupo.
+- O fundo de premiação corresponde a 50% da arrecadação do grupo e é dividido igualmente entre os ganhadores registrados no snapshot; a regra oficial e seu estado de implementação constam em `docs/BRANCH-STATUS.md`.
 
 ### 4.2 Super Sena
 
 - Sorteio numérico por rodadas, sem usar o grupo global do Pix Prêmio.
 - Cada título recebe um número da sorte de seis algarismos.
 - Um resultado pode contemplar vários títulos/ganhadores, conforme as cinco categorias: dezena, centena, milhar, quina e sena.
-- Os critérios, multiplicadores e cálculo dos prêmios seguem `docs/SUPER_SENA.md`.
+- Os critérios, multiplicadores e cálculo dos prêmios são específicos do Super Sena e devem seguir as regras consolidadas em `docs/BRANCH-STATUS.md`.
 
 Essas diferenças não autorizam duplicar a infraestrutura comum. O agendador/execução de sorteio pode ter mecanismos próprios quando a modalidade exigir, mas pagamento, confirmação, resgate, transferência, carteira, comissão, fechamento, cobrança, autenticação, administração e auditoria permanecem serviços comuns.
 
@@ -85,11 +85,11 @@ A configuração global `product_pricing` é armazenada em `Setting` como JSON v
 - `pixPremioTitleCents`: preço do título Pix Prêmio, em centavos inteiros.
 - `superSenaPlayCents`: valor da jogada Super Sena, em centavos inteiros.
 
-Valores iniciais: R$ 5,00 para cada produto. Faixa validada pelo servidor: R$ 1,00 a R$ 1.000.000,00. A interface administrativa não é a autoridade: a API valida e persiste. A rota `/api/admin/product-pricing` é exclusiva do ADMIN, valida a origem da requisição e registra `SettingChange` e `AuditEvent` (`PRODUCT_PRICING_UPDATED`).
+Valores iniciais: R$ 5,00 para cada produto. O piso comercial validado pelo servidor é R$ 5,00; o limite superior técnico atualmente definido é R$ 1.000.000,00. A interface administrativa não é a autoridade: a API valida e persiste. A rota `/api/admin/product-pricing` é exclusiva do ADMIN, valida a origem da requisição e registra `SettingChange` e `AuditEvent` (`PRODUCT_PRICING_UPDATED`).
 
 Novas compras leem a configuração vigente no servidor. Compras existentes e replays idempotentes preservam o valor já gravado em `Purchase.totalCents`/pagamento; uma alteração de preço não recalcula cobranças ou compras anteriores.
 
-A configuração global do grupo Pix Prêmio é administrada separadamente pela configuração de sorteio compartilhado. O tamanho permitido é validado no servidor (1 a 100.000); a quantidade de ganhadores é invariavelmente 1. A alteração é auditada. O grupo ativo mantém `batchSize`, `winnersPerBatch` e `ruleVersion` gravados no próprio grupo; a nova configuração se aplica ao próximo grupo criado.
+A configuração global do grupo Pix Prêmio é administrada separadamente pela configuração de sorteio compartilhado. O tamanho permitido é validado no servidor (1 a 100.000); a quantidade de ganhadores também é configurável, entre 1 e o tamanho do grupo. O grupo ativo mantém `batchSize`, `winnersPerBatch` e `ruleVersion` gravados no próprio grupo; a nova configuração se aplica ao próximo grupo criado.
 
 ## 6. Persistência e consistência
 
@@ -129,13 +129,11 @@ A maquininha usa um único aplicativo Android nativo em Kotlin para os dois prod
 
 ## 10. Qualidade, estado de implementação e limites operacionais
 
-A existência de código, tela, endpoint ou modelo não comprova fluxo integralmente integrado. O estado deve ser classificado como especificado, implementado, testado e homologado separadamente. Em particular, a navegação e impressão Android estão descritas em `android-app/README.md`, mas os fluxos de PIX/DINHEIRO e menu financeiro ainda exigem integração operacional e testes de ponta a ponta. A integração financeira diária Pix Prêmio também deve ser conferida em `docs/INTEGRACAO_PRODUTOS_APE.md` antes de ser considerada concluída. Antes de integrar alterações: executar validações Prisma, TypeScript, testes, lint, build web e compilação Android conforme aplicável. CI é o gate de validação. Não fazer merge em `main`, deploy, migração em produção, alteração de dados reais, cobrança ou transferência Pix real sem autorização expressa. Documentos em `docs/originais/` são preservados e não devem ser reescritos para simular decisões atuais.
+A existência de código, tela, endpoint ou modelo não comprova fluxo integralmente integrado. O estado deve ser classificado como especificado, implementado, testado e homologado separadamente. Em particular, a navegação e impressão Android estão descritas em `android-app/README.md`, mas os fluxos de PIX/DINHEIRO e menu financeiro ainda exigem integração operacional e testes de ponta a ponta. A integração financeira diária Pix Prêmio deve ser conferida contra o código, os testes e o estado registrado em `docs/BRANCH-STATUS.md` antes de ser considerada concluída. Antes de integrar alterações: executar validações Prisma, TypeScript, testes, lint, build web e compilação Android conforme aplicável. CI é o gate de validação. Não fazer merge em `main`, deploy, migração em produção, alteração de dados reais, cobrança ou transferência Pix real sem autorização expressa. Documentos em `docs/originais/` são preservados e não devem ser reescritos para simular decisões atuais.
 
-## 11. Documentos de referência
+## 11. Referência oficial
 
-- `docs/PIX_PREMIO.md`: especificação funcional do Pix Prêmio.
-- `docs/SUPER_SENA.md`: especificação funcional do Super Sena.
-- `docs/INTEGRACAO_PRODUTOS_APE.md`: regras e fluxos financeiros comuns aos dois produtos.
-- `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md`: decisão sobre preços e tamanho de grupo configuráveis.
-- `docs/SECURITY_ARCHITECTURE.md`: controles de segurança.
-- `docs/originais/`: documentos de origem preservados para rastreabilidade.
+- `docs/BRANCH-STATUS.md`: único documento oficial de acompanhamento e fonte de verdade das regras aprovadas, decisões, auditorias, implementação e pendências da APE.
+- `docs/originais/`: documentos de origem preservados para rastreabilidade; não prevalecem sobre as decisões atuais.
+
+Este arquivo descreve aspectos técnicos complementares e não cria regras funcionais ou financeiras próprias.
