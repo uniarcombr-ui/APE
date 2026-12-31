@@ -33,6 +33,7 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [copied, setCopied] = useState(false);
+  const [paymentIdempotencyKey, setPaymentIdempotencyKey] = useState(() => makeIdempotencyKey());
   const printRequestId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -99,6 +100,12 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
           }
           return;
         }
+        if (["FAILED", "CANCELLED", "EXPIRED"].includes(body.paymentStatus)) {
+          if (active) {
+            setStatus(body.paymentStatus === "EXPIRED" ? "Cobrança Pix expirada." : body.paymentStatus === "CANCELLED" ? "Cobrança Pix cancelada." : "Pagamento Pix não aprovado.");
+          }
+          return;
+        }
         if (active) {
           setStatus(body.reconciliationRequired
             ? "Pagamento recebido pelo provedor. Finalizando a confirmação e emissão do título…"
@@ -128,7 +135,7 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
       const response = await fetch("/api/cashier/coupons/pix", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: makeIdempotencyKey() }),
+        body: JSON.stringify({ idempotencyKey: paymentIdempotencyKey }),
       });
       const body = await response.json();
       if (!response.ok || !body.purchase?.id) {
@@ -177,6 +184,7 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
     setError("");
     setStatus("");
     setCopied(false);
+    setPaymentIdempotencyKey(makeIdempotencyKey());
   }
 
   return (
