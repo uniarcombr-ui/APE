@@ -299,3 +299,11 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - Os testes de divisão e cálculo foram atualizados para não usar apostas abaixo do mínimo comercial. Os cenários de sobra de centavos continuam cobertos com apostas a partir de R$ 5,00.
 - O preço continua configurável pelo Administrador Geral para novas compras, respeitando o piso de R$ 5,00. Compras e snapshots históricos não são recalculados.
 - Commits desta correção: `d006b16`, `16e0e30`, `36f2226`, `1783e20`, `4b9b11b`, `b920914`, `f3d45a7`.
+
+### 10.11 — Mínimo de R$ 5,00 para os dois produtos
+
+- Confirmação expressa da regra comercial: o mínimo é **R$ 5,00 tanto para o título Pix Prêmio (Meu Vale Pix) quanto para a jogada Super Sena**.
+- O domínio, os defaults, a API e a interface administrativa agora validam o piso de 500 centavos para ambos os produtos.
+- A decisão anterior em `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md` que ainda descrevia o intervalo a partir de R$ 1,00 foi corrigida para R$ 5,00.
+- Nenhuma compra histórica, cobrança ou snapshot foi reprecificado.
+- Commit da correção documental: `eb8f155`.
