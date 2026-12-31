@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
 import { calculateNumberPrizeCents } from "@/modules/numbers/calculate-number-prize";
+import { calculatePrizeFees } from "@/domain/prize-fees";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
@@ -58,7 +59,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         const prizeExpired = Boolean(completed && prize !== null && prize > 0 && !line.prizeCreditedAt && !line.prizePayout && (line.prizeExpiredAt || (prizeExpiresAt && now >= prizeExpiresAt.getTime() && !requestedWithinDeadline)));
         return { participationLineId: line.id, numberValue: line.numberValue,
           resultStatus: prizeExpired ? "EXPIRADO" : !completed ? "AGUARDANDO" : prize !== null ? prize > 0 ? "PREMIADA" : "NAO_PREMIADA" : "AGUARDANDO_APURACAO",
-          prizeCents: completed && prize !== null && prize > 0 ? prize : null, prizeExpired, prizeExpiresAt: prizeExpiresAt?.toISOString() ?? null,
+          prizeCents: completed && prize !== null && prize > 0 ? prize : null, prizeFeePreview: completed && prize !== null && prize > 0 ? calculatePrizeFees(prize) : null, prizeExpired, prizeExpiresAt: prizeExpiresAt?.toISOString() ?? null,
           prizePaid: Boolean(line.prizeCreditedAt || line.prizePayout), payoutChannel: line.prizePayout?.channel ?? null, paidAt: line.prizePayout?.paidAt.toISOString() ?? line.prizeCreditedAt?.toISOString() ?? null, paymentRequest: line.prizePaymentRequest ? { status: line.prizePaymentRequest.status, providerTransferStatus: line.prizePaymentRequest.providerTransferStatus, grossCents: line.prizePaymentRequest.grossCents, administrativeFeeCents: line.prizePaymentRequest.administrativeFeeCents, transactionFeeCents: line.prizePaymentRequest.transactionFeeCents, netCents: line.prizePaymentRequest.netCents, pixKeyMasked: line.prizePaymentRequest.pixKeyMasked, batch: line.prizePaymentRequest.batch ? { id: line.prizePaymentRequest.batch.id, status: line.prizePaymentRequest.batch.status, providerTransferStatus: line.prizePaymentRequest.batch.providerTransferStatus, grossCents: line.prizePaymentRequest.batch.grossCents, administrativeFeeCents: line.prizePaymentRequest.batch.administrativeFeeCents, transactionFeeCents: line.prizePaymentRequest.batch.transactionFeeCents, netCents: line.prizePaymentRequest.batch.netCents } : null } : null };
       });
       return { roundCode: round.code, status, startsAt: round.startsAt.toISOString(), resultAt: round.resultAt.toISOString(),
