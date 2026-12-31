@@ -7,7 +7,7 @@
 
 ## 1. Objetivo
 
-Integrar Pix Prêmio e Super Sena em uma única aplicação APE no servidor, mantendo os domínios, regras comerciais, dados operacionais, cálculos, filas/grupos, rodadas, prêmios e apurações próprios de cada produto. Os fechamentos, cobranças, obrigações e bloqueios são independentes por produto. Em contrapartida, cada cambista possui **uma única carteira digital consolidada e um único fluxo de saque**, que acumulam os créditos disponíveis de todos os produtos APE. Os lançamentos preservam a origem por produto para auditoria, sem criar carteiras ou saques separados.
+Integrar Pix Prêmio e Super Sena como dois produtos de uma única plataforma APE. **A única diferença entre eles está nas regras próprias do produto: emissão/numeração, modalidade de sorteio e cálculo/distribuição dos prêmios.** Todo o restante é infraestrutura e regra comum: pagamentos de títulos, resgate de prêmios, transferências, carteira e comissões dos cambistas, fechamento financeiro, cobranças, bloqueios, administração, autenticação, segurança, auditoria, conciliação e integrações. Não criar implementações paralelas nem regras financeiras diferentes por produto quando a regra comum já atende aos dois. Cada lançamento pode manter `productCode` como identificação de origem e relatório, sem duplicar serviços, carteiras ou fluxos.
 
 Os documentos funcionais que definem cada produto são:
 - docs/PIX_PREMIO.md
@@ -45,16 +45,16 @@ O menu comum deverá oferecer, conforme permissões:
 - consulta e pagamento das cobranças de repasse geradas pela plataforma, via QR Code;
 - consulta e registro de despesas nos fluxos autorizados.
 
-A interface e a carteira são comuns, mas cada movimento mantém produto de origem. Não misturar percentuais, cálculos de comissão, apurações, obrigações, cobranças ou regras econômicas. Os créditos de comissão dos produtos são consolidados na mesma carteira; valores bloqueados permanecem indisponíveis até a quitação da cobrança do respectivo produto. O saldo disponível é único e pode ser sacado em uma única operação, sem separar por produto.
+A interface, a carteira e as regras de comissão do cambista são comuns aos dois produtos. A comissão do cambista é de 20% em ambos. O `productCode` identifica a origem dos lançamentos e permite relatórios, mas não justifica criar carteiras, rotinas de comissão ou fluxos de saque distintos. Regras de distribuição do prêmio podem variar somente quando fizerem parte da modalidade de premiação própria do produto.
 
 ## 5. Fechamento diário e apuração automáticos
 
 - O fechamento é individual por cambista/login e executado automaticamente a cada ciclo de 24 horas, no encerramento diário às **18h**, no horário de Brasília (`America/Sao_Paulo`).
 - O fechamento não é por maquininha, loja, grupo ou rodada; cada cambista possui seu próprio ciclo de apuração.
-- O servidor apura os movimentos, calcula valores devidos à plataforma e calcula a comissão conforme as regras específicas do produto.
+- O servidor apura os movimentos e aplica a regra financeira comum da plataforma, incluindo comissão de 20% do cambista. O produto de origem é registrado para rastreabilidade, não para criar cálculos paralelos.
 - O fechamento financeiro diário às 18h é independente dos ciclos de grupo/sorteio dos produtos. No Pix Prêmio, grupos são sorteados ao completar a capacidade `batchSize` gravada no grupo (default inicial 200); no Super Sena, os sorteios seguem a programação contínua de 15 minutos. O fechamento de caixa não pausa, fecha, adia, antecipa ou condiciona nenhum sorteio.
 - O demonstrativo completo fica disponível ao cambista.
-- A comissão é lançada na carteira digital única do cambista no próprio fechamento, conforme o percentual e a base de cálculo específicos de cada produto. O lançamento fica visível, identificado pela origem, mas bloqueado para saque enquanto a cobrança de repasse daquele produto estiver pendente. A quitação libera o crédito já lançado correspondente àquela cobrança; não gera novo crédito.
+- A comissão de 20% é lançada na carteira digital única do cambista no fechamento comum, com referência ao produto de origem. O crédito fica bloqueado enquanto houver repasse pendente do fechamento correspondente; a quitação libera o crédito já lançado, sem gerar novo crédito.
 - O sistema gera e disponibiliza a cobrança de repasse, com valor exato, identificador único e QR Code.
 - Fechamento, cobrança, cálculo e lançamento de comissão são automáticos. O Administrador Geral não precisa realizar apuração ou cálculo manual.
 
@@ -63,7 +63,7 @@ A interface e a carteira são comuns, mas cada movimento mantém produto de orig
 - Quando o cambista paga a cobrança por Pix e o servidor recebe confirmação efetiva e validada, o sistema registra a quitação, libera na carteira única somente os créditos bloqueados vinculados àquela cobrança e desbloqueia as operações do produto correspondente. O saldo disponível passa a compor o total consolidado para saque, junto com valores liberados dos demais produtos.
 - A geração, exibição ou leitura do QR Code não confirma pagamento.
 - A atualização é vinculada ao login do cambista e reflete-se em todas as maquininhas.
-- O bloqueio é independente por produto. Pendência de Pix Prêmio não bloqueia automaticamente Super Sena, e vice-versa.
+- O bloqueio segue a situação financeira do cambista e as regras comuns de operação da plataforma. Não duplicar mecanismos de bloqueio por produto; quando a regra exigir identificar a origem da pendência, usar os vínculos do fechamento e dos lançamentos.
 - A confirmação, quitação, liberação e desbloqueio devem ser transacionais, idempotentes e auditáveis.
 
 ## 7. Única intervenção manual do Administrador Geral
@@ -97,11 +97,11 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 - O Título de Capitalização do Pix Prêmio exibe **Nº DO GRUPO** e **Nº DA SORTE**. O Título de Capitalização do Super Sena exibe somente **Nº DA SORTE**, com seis algarismos.
 - APE — Assessoria de Promoção e Eventos é a mantenedora e aparece no rodapé, não como nome principal do produto.
 
-- Pix Prêmio preserva sua fila global, grupo global, Títulos de Capitalização, distribuição econômica e fluxo de premiação próprios. O grupo é sorteado automaticamente ao completar a capacidade `batchSize` gravada no grupo, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
-- Super Sena emite um Título de Capitalização por operação, com número da sorte de seis algarismos, rodadas, categorias, multiplicadores e comissão próprios. Seus sorteios ocorrem a cada 15 minutos, totalizando 96 por dia, independentemente do fechamento financeiro às 18h e da quitação dos cambistas.
+- Pix Prêmio usa grupo global e realiza um sorteio por grupo, com somente um ganhador. O grupo é sorteado automaticamente ao completar a capacidade `batchSize` gravada no grupo.
+- Super Sena usa números da sorte de seis algarismos e sorteios numéricos que podem contemplar vários ganhadores no mesmo sorteio, nas categorias dezena, centena, milhar, quina e sena. A frequência e os critérios do sorteio pertencem à regra específica do produto.
 - Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
-- Cada produto mantém seus próprios lançamentos de apuração, cobranças, obrigações e snapshots. Os créditos de comissão de todos os produtos são registrados em uma única carteira por cambista, com referência obrigatória ao produto e ao fechamento de origem. A carteira consolida os valores disponíveis e bloqueados; o saque é único e utiliza somente o saldo disponível total.
+- Os registros operacionais e resultados identificam o produto de origem, mas os serviços de pagamento, resgate, comissão, fechamento, cobrança e saque são comuns. Cada cambista possui uma única carteira e um único fluxo de saque consolidado.
 - A APE será instalada com banco de dados novo e vazio. Não importar usuários, lojas, produtos, mercadorias, títulos, vendas, sorteios, resultados, prêmios, saldos, comissões, cobranças ou qualquer histórico de sistemas anteriores. As migrations devem definir o schema inicial limpo da plataforma; não há obrigação de preservar dados operacionais que nunca serão importados.
 
 ## 10. Resultado da auditoria técnica — 29/12/2026
@@ -139,12 +139,12 @@ Não ativar o fluxo em produção sem os testes de ponta a ponta. Não existe ce
 - Um único login de cambista funciona nos dois produtos e em várias maquininhas.
 - Todas as sessões refletem o mesmo estado da conta.
 - O Administrador Geral cria cambistas e acompanha o financeiro.
-- Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por cambista/login.
+- Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por cambista/login, com a mesma rotina para os dois produtos.
 - Comissão fica visível na carteira única e bloqueada para saque até a quitação da cobrança correspondente ao produto de origem.
 - Pagamento Pix confirmado pelo servidor quita a cobrança, libera na carteira única os créditos já lançados vinculados àquela cobrança e desbloqueia automaticamente somente o produto correspondente.
 - O cambista possui um único saldo disponível consolidado e realiza um único saque, sem separar valores por produto.
 - Pagamento presencial exige somente confirmação manual do Administrador Geral; o restante é automático.
-- As pendências e bloqueios são independentes por produto.
+- A situação financeira e os bloqueios seguem uma regra comum da plataforma; a origem dos movimentos continua identificada por produto.
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
 - Na configuração provisória atual, Mercado Pago é o provedor de entrada para pagamentos de títulos e Asaas é o provedor de saída para todos os saques e transferências, incluindo prêmios e saque da carteira consolidada do cambista. A escolha é substituível e não constitui decisão definitiva de fornecedor.
