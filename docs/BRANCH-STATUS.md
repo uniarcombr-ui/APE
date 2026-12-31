@@ -58,22 +58,19 @@ A remoção deve ser feita após mapear dependências e testes, para não apagar
 
 ### 5.1 Fechamento e cobrança
 
-- `src/modules/automatic-cashier-settlement.ts` e o worker associado ainda encaminham o fechamento por funções específicas do Super Sena.
-- O serviço de fechamento atual consulta compras/participações numéricas e não consolida integralmente as vendas dos dois produtos.
-- `CashierRemittanceCharge` é criada com `productCode=SUPER_SENA`; a rota administrativa de confirmação também rejeita cobranças de outro produto.
-- A API de cobranças do cambista filtra `productCode=SUPER_SENA` e devolve `superSenaBlocked`.
-- A API de histórico de acertos exige filtro por produto e usa Super Sena como padrão. A tela do cambista também consulta o histórico apenas para Super Sena.
-- A interface administrativa identifica os repasses como Super Sena.
-- **Correção necessária:** um único fechamento, uma cobrança, uma quitação e um bloqueio por cambista/login, somando os dois produtos. Detalhamento por produto pode existir somente para relatório.
+- `processDueCashierClosures` em `src/modules/automatic-cashier-settlement.ts` agora usa identidade APE, busca o fechamento anterior por cambista sem filtro de produto e cria uma cobrança consolidada por fechamento.
+- `calculateCashierSettlement` agrega compras confirmadas dos dois produtos por `cashierId`, sem filtro de `productCode`; o detalhe de vendas permanece rastreável pela compra.
+- APIs de cobrança, confirmação administrativa e histórico foram retiradas dos filtros Super Sena; a resposta usa `financiallyBlocked`.
+- A consolidação ainda precisa ser validada por testes PostgreSQL, inclusive concorrência entre venda, fechamento e quitação. Campos legados de jogos/prêmios no modelo de fechamento continuam pendentes de revisão.
 
 ### 5.2 Compras e comissão
 
 - A confirmação de compra Pix do Pix Prêmio em `src/modules/payments/confirm-payment.ts` foi ajustada para registrar uma comissão de 20% em `CashierCommission`, vinculada à `Purchase` canônica.
 - O teste `src/modules/payments/confirm-pix-premio.test.ts` foi ajustado para verificar esse lançamento.
 - Alteração registrada no commit `a2193d71e2eeccc489062c216733128e3e70de14`; teste ajustado no commit `cdb4d37efefb2c378fc4ee7e51630ebf201a03fd`.
-- A rota de venda CASH do Pix Prêmio, `POST /api/cashier/coupons`, ainda chama diretamente `issueCoupon` e não cria uma `Purchase` canônica nem integra corretamente a comissão e o fechamento comum.
-- A criação de compra numérica do Super Sena registra comissão para CASH, mas contém bloqueio e consulta de cobrança filtrados por Super Sena.
-- **Correção necessária:** ambos os produtos devem emitir títulos por uma compra canônica comum, com modalidade PIX/CASH, comissão única de 20%, idempotência e vínculo auditável entre compra e título/participação. Não manter um caminho paralelo de emissão Pix Prêmio.
+- A venda CASH do Pix Prêmio em `POST /api/cashier/coupons` foi migrada para `createCashPixPremioPurchase`, que cria `Purchase` canônica, emite o título na mesma transação, vincula comissão de 20% e registra auditoria, com chave de idempotência compartilhada.
+- A compra numérica do Super Sena também registra comissão de 20% para CASH e consulta qualquer cobrança pendente do cambista, sem filtro de produto.
+- Os dois caminhos ainda são serviços de domínio distintos porque a emissão/participação e as regras dos títulos são diferentes. A camada financeira comum precisa garantir consolidação sem duplicar carteira, fechamento ou repasse.
 
 ### 5.3 Carteira e saque
 
@@ -114,7 +111,7 @@ A interface deve representar uma única operação:
 - o menu do cambista apresenta uma carteira, um histórico de fechamento consolidado, uma lista de cobranças e uma ação de saque;
 - estado financeiro e bloqueio são únicos para o login e devem refletir em todas as maquininhas vinculadas ao mesmo cambista.
 
-**Problema encontrado:** `src/components/cashier/cashier-workspace.tsx` consulta somente o bloqueio Super Sena, exibe “Situação financeira integrada em etapa posterior” para Pix Prêmio, e mostra uma mensagem provisória no lugar da venda Pix Prêmio. O histórico de acertos é montado com `product="SUPER_SENA"`. A área do cambista e a tela inicial precisam consumir o estado consolidado e oferecer os mesmos serviços comuns aos dois produtos.
+**Estado parcial:** `cashier-workspace.tsx` e componentes de cobrança/histórico já consomem o estado financeiro consolidado, sem o filtro de produto. A interface ainda precisa conectar o formulário real de venda CASH/PIX do Pix Prêmio e validar o ciclo ponta a ponta com os serviços de compra e pagamento.
 
 ## 7. Documentação ativa
 
@@ -174,8 +171,8 @@ Essas alterações são parciais. O fechamento automático agora usa identidade 
 
 ## 10. Validação e limites de entrega
 
-- A CI #228 validou o commit `e51ddc8`, não as alterações posteriores. Consultar a CI vinculada ao HEAD atual antes de declarar validação.
-- A alteração de comissão Pix Prêmio e seu teste ainda precisam ser executados na suíte real; não declarar teste aprovado antes do resultado.
+- A execução de CI #309 para o commit `e54bf81` falhou na etapa TypeScript: `create-numeric-purchase.ts` passou a lançar `CASHIER_FINANCIAL_BLOCKED`, mas o tipo `PurchaseServiceError` ainda não aceitava esse código. A falha foi corrigida no commit `5e5dbb2`, e a rota passou a responder HTTP 409 para esse bloqueio no commit `c097cf1`. A CI do novo HEAD ainda precisa ser consultada.
+- Nenhum teste da suíte foi considerado aprovado com base nessa execução: os testes foram ignorados após a falha do TypeScript.
 - A validação final deve abranger Prisma, TypeScript, testes, lint, PostgreSQL descartável e build web.
 - Não gerar nem empacotar APK até a implementação e auditoria estarem concluídas e haver autorização expressa.
 - Não fazer merge em `main`, release ou deploy sem autorização expressa.
