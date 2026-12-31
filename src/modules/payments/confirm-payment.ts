@@ -58,6 +58,19 @@ export async function confirmPixPayment(
             where: { id: paymentRow.purchaseId },
             data: { status: "CONFIRMED", confirmedAt: new Date(), receiptCode },
           });
+          // Both products use the same 20% cashier commission contract.
+          // Record it against the canonical Purchase so the shared settlement
+          // can aggregate Pix Prêmio and Super Sena in one daily closing.
+          if (paymentRow.purchase.cashierId) {
+            await tx.cashierCommission.create({
+              data: {
+                purchaseId: paymentRow.purchaseId,
+                cashierId: paymentRow.purchase.cashierId,
+                rateBasisPoints: 2000,
+                amountCents: calculateCommissionCents(paymentRow.purchase.totalCents, 2000),
+              },
+            });
+          }
           await tx.auditEvent.create({ data: {
             action: "PIX_PREMIO_PAYMENT_CONFIRMED", entityType: "Purchase", entityId: paymentRow.purchaseId,
             metadata: { paymentId: paymentRow.id, couponId: issued.coupon.id,
