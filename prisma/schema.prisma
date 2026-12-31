@@ -650,7 +650,7 @@ model PrizePaymentRequest {
   purchaseId             String
   batchId                String?
   pixKey                 String?
-  pixKeyEncrypted        String? // legado: solicitações criadas antes da remoção da criptografia
+  pixKeyEncrypted        String? // chave Pix do ganhador cifrada em repouso
   pixKeyMasked           String
   pixKeyType             String?
   holderName             String?
@@ -689,7 +689,7 @@ model PrizePaymentBatch {
   id                       String   @id @default(cuid())
   purchaseId               String
   pixKey                   String?
-  pixKeyEncrypted          String? // legado
+  pixKeyEncrypted          String? // chave Pix do lote cifrada em repouso
   pixKeyMasked             String
   pixKeyType               String
   holderName               String?
