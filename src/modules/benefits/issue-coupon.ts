@@ -438,6 +438,15 @@ export async function issueCoupon(input: {
         throw new Error("COUPON_ISSUER_FORBIDDEN");
       }
 
+      // A pending consolidated remittance blocks the cashier login for both
+      // products. Keep the same lock order used by cashier purchase creation.
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${actor.id} AND "role" = 'CASHIER' FOR UPDATE`;
+      const pendingRemittance = await tx.cashierRemittanceCharge.findFirst({
+        where: { cashierId: actor.id, status: "PENDING" },
+        select: { id: true },
+      });
+      if (pendingRemittance) throw new Error("CASHIER_FINANCIAL_BLOCKED");
+
       // Serialize this store only before reading its mutable rules. Other stores remain independent.
       await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${actor.storeId} FOR UPDATE`;
       const store = await tx.store.findUnique({
