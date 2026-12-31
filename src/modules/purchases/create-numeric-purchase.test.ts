@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createNumericPurchase } from "./create-numeric-purchase";
 
 describe("createNumericPurchase", () => {
-  it("creates exactly one server-generated R$5 Pix ticket and snapshots the prize rules", async () => {
+  it("creates one server-priced R$5 Super Sena play and ignores legacy editable multiplier settings", async () => {
     const configured = { tens: 30, hundreds: 250, milhar: 2500, quina: 25000, sena: 250000 };
     const purchaseCreate = vi.fn().mockResolvedValue({
       id: "purchase-pix-1", status: "PENDING_PAYMENT", paymentMethod: "PIX", totalCents: 500,
@@ -28,7 +28,7 @@ describe("createNumericPurchase", () => {
     expect(data.numericIntent.create.numbers[0]).toMatch(/^\d{6}$/);
     expect(Object.values(data.numericIntent.create.allocation as Record<string, number>).reduce((sum, value) => sum + value, 0)).toBe(500);
     expect(data.numericIntent.create.ruleSnapshot).toEqual({
-      version: "numeric-six-digit-five-prizes-v3", multipliers: configured,
+      version: "numeric-six-digit-five-prizes-v3", multipliers: { tens: 20, hundreds: 200, milhar: 2000, quina: 20000, sena: 200000 },
     });
     expect(data.payment.create.amountCents).toBe(500);
     expect(data).not.toHaveProperty("participations");
