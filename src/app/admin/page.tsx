@@ -24,7 +24,7 @@ export default async function AdminPage() {
   if (pricingSetting) { try { initialPricing = parseProductPricing(JSON.parse(pricingSetting.value)) ?? DEFAULT_PRODUCT_PRICING; } catch { initialPricing = DEFAULT_PRODUCT_PRICING; } }
 
   return (
-    <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
+    <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma APE.">
       <div className="admin-page-layout">
         <div className="admin-accordion-list">
           <details className="admin-accordion">
@@ -67,8 +67,8 @@ export default async function AdminPage() {
 
           <details className="admin-accordion">
             <summary>
-              <span>Super Sena · Prêmios pendentes</span>
-              <span className="admin-accordion-description">Conferir prêmios, solicitações Pix e registrar pagamentos confirmados.</span>
+              <span>Super Sena · Resgates de prêmios</span>
+              <span className="admin-accordion-description">Acompanhar solicitações de resgate e confirmação automática das transferências.</span>
             </summary>
             <div className="admin-accordion-content">
               <AdminPrizePayout />
@@ -109,7 +109,7 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Repasses dos cambistas</span>
-              <span className="admin-accordion-description">Acompanhar repasses pendentes do Super Sena e confirmar recebimentos presenciais integrais.</span>
+              <span className="admin-accordion-description">Acompanhar repasses consolidados dos cambistas e confirmar recebimentos presenciais integrais.</span>
             </summary>
             <div className="admin-accordion-content">
               <AdminCashierRemittances />
