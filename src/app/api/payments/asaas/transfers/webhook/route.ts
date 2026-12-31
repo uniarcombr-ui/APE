@@ -87,6 +87,90 @@ export async function POST(request: NextRequest) {
         },
       },
     });
+    if (!attempt) {
+      const batch = await authPrisma.prizePaymentBatch.findUnique({
+        where: { providerTransferId: transferId },
+        include: { items: { include: { participationLine: { include: { prizePaymentRequest: true } } } } },
+      });
+      if (!batch || batch.paymentReference !== externalReference) {
+        return response({ error: "Tentativa de transferência ainda não vinculada ou não localizada." }, 503);
+      }
+      if (Math.round((transfer.value ?? 0) * 100) !== batch.netCents || transfer.operationType !== "PIX") {
+        return response({ error: "O valor da transferência diverge do lote de prêmios registrado." }, 409);
+      }
+      const status = transfer.status?.toUpperCase();
+      if (status === "DONE") {
+        if (!batch.pixKeyEncrypted || !batch.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
+          return response({ error: "Não foi possível validar o destino Pix do lote." }, 409);
+        }
+        const savedKey = decryptStorePixKey(batch.pixKeyEncrypted);
+        if (normalizePixKeyForComparison(savedKey, batch.pixKeyType as PixKeyType)
+          !== normalizePixKeyForComparison(transfer.bankAccount.pixAddressKey, batch.pixKeyType as PixKeyType)) {
+          return response({ error: "A chave de destino diverge do registro interno." }, 409);
+        }
+      }
+      const payloadDigest = createHash("sha256").update(raw).digest("hex");
+      const outcome = await authPrisma.$transaction(async tx => {
+        const prior = await tx.asaasWebhookEvent.findUnique({ where: { providerEventId: eventId }, select: { processedAt: true } });
+        if (prior?.processedAt) return "DUPLICATE";
+        await tx.asaasWebhookEvent.upsert({
+          where: { providerEventId: eventId },
+          create: { providerEventId: eventId, eventType: status ?? notificationEvent, payloadDigest },
+          update: { eventType: status ?? notificationEvent, payloadDigest, processingError: null },
+        });
+        const current = await tx.prizePaymentBatch.findUnique({ where: { id: batch.id }, select: { status: true, providerTransferId: true } });
+        if (!current || current.providerTransferId !== transferId) throw new Error("NUMERIC_PRIZE_BATCH_NOT_FOUND");
+        if (current.status === "PAID") {
+          await tx.asaasWebhookEvent.update({ where: { providerEventId: eventId }, data: { processedAt: new Date(), processingError: null } });
+          return "ALREADY_PAID";
+        }
+        if (status === "DONE") {
+          await tx.prizePaymentBatch.update({ where: { id: batch.id }, data: {
+            status: "PAID", providerTransferStatus: status,
+            providerTransferReceiptUrl: transfer.transactionReceiptUrl ?? null,
+            providerTransferFailureReason: null, pixKey: null, pixKeyEncrypted: null, reviewedAt: new Date(),
+          } });
+          for (const item of batch.items) {
+            const request = item.participationLine.prizePaymentRequest;
+            if (!request || request.batchId !== batch.id) throw new Error("NUMERIC_PRIZE_BATCH_REQUEST_MISSING");
+            await tx.prizePaymentRequest.update({ where: { id: request.id }, data: {
+              status: "PAID", providerTransferStatus: status,
+              providerTransferReceiptUrl: transfer.transactionReceiptUrl ?? null,
+              providerTransferFailureReason: null, pixKey: null, pixKeyEncrypted: null, reviewedAt: new Date(),
+            } });
+            const existingPayout = await tx.numericPrizePayout.findUnique({ where: { participationLineId: item.participationLineId }, select: { id: true } });
+            if (!existingPayout) {
+              await tx.numericPrizePayout.create({ data: {
+                participationLineId: item.participationLineId, channel: "PLATFORM_PIX",
+                amountCents: request.netCents, reference: transferId, paidAt: new Date(),
+              } });
+            }
+          }
+        } else if (status === "FAILED" || status === "CANCELLED") {
+          await tx.prizePaymentBatch.update({ where: { id: batch.id }, data: {
+            status: "FAILED", providerTransferStatus: status,
+            providerTransferFailureReason: transfer.failReason ?? status,
+          } });
+          await tx.prizePaymentRequest.updateMany({ where: { batchId: batch.id, status: { in: ["PENDING", "PROCESSING"] } }, data: {
+            status: "FAILED", providerTransferStatus: status,
+            providerTransferFailureReason: transfer.failReason ?? status,
+          } });
+        } else {
+          await tx.prizePaymentBatch.update({ where: { id: batch.id }, data: { status: "PROCESSING", providerTransferStatus: status ?? "PENDING" } });
+          await tx.prizePaymentRequest.updateMany({ where: { batchId: batch.id, status: { in: ["PENDING", "PROCESSING"] } }, data: { status: "PROCESSING", providerTransferStatus: status ?? "PENDING" } });
+        }
+        await tx.asaasWebhookEvent.update({ where: { providerEventId: eventId }, data: { processedAt: new Date(), processingError: null } });
+        await tx.auditEvent.create({ data: {
+          action: status === "DONE" ? "NUMERIC_PRIZE_BATCH_TRANSFER_CONFIRMED"
+            : status === "FAILED" || status === "CANCELLED" ? "NUMERIC_PRIZE_BATCH_TRANSFER_FAILED"
+            : "NUMERIC_PRIZE_BATCH_TRANSFER_STATUS_UPDATED",
+          entityType: "PrizePaymentBatch", entityId: batch.id,
+          metadata: { transferId, providerStatus: status, amountCents: batch.netCents, itemCount: batch.items.length },
+        } });
+        return status === "DONE" ? "PAID" : status === "FAILED" || status === "CANCELLED" ? "FAILED" : "PROCESSING";
+      }, { isolationLevel: "Serializable" });
+      return response({ received: true, outcome }, 200);
+    }
     if (!attempt || attempt.externalReference !== externalReference) {
       return response({ error: "Tentativa de transferência ainda não vinculada ou não localizada." }, 503);
     }
