@@ -31,17 +31,17 @@ export function PlayerDashboard() {
     return () => { active = false; };
   }, []);
 
-  return <main className="page-shell">
-    <section className="page-heading">
+  return <main className="player-dashboard-shell">
+    <section className="player-dashboard-heading">
       <p className="eyebrow">Área do Jogador</p>
       <h1>Minhas participações</h1>
       <p>Acompanhe suas compras, números, resultados e situação dos prêmios.</p>
     </section>
     {loading && <p role="status">Carregando suas participações…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {!loading && !error && purchases.length === 0 && <section className="empty-state"><h2>Nenhuma compra encontrada</h2><p>Quando você realizar uma compra vinculada a esta conta, ela aparecerá aqui.</p></section>}
+    {!loading && !error && purchases.length === 0 && <section className="player-empty-state"><h2>Nenhuma compra encontrada</h2><p>Quando você realizar uma compra vinculada a esta conta, ela aparecerá aqui.</p></section>}
     <div className="player-purchase-list">
-      {purchases.map((purchase) => <article className="card player-purchase-card" key={purchase.id}>
+      {purchases.map((purchase) => <article className="player-purchase-card" key={purchase.id}>
         <header><div><p className="eyebrow">{productName(purchase.productCode)}</p><h2>{purchase.receiptCode ?? "Compra pendente"}</h2></div><strong>{money(purchase.totalCents)}</strong></header>
         <p>{statusName[purchase.status] ?? purchase.status} · {purchase.paymentMethod === "PIX" ? "Pix" : purchase.paymentMethod === "WALLET" ? "Carteira" : "Dinheiro"} · {date(purchase.createdAt)}</p>
         {purchase.payment && <p>Pagamento: {statusName[purchase.payment.status] ?? purchase.payment.status}</p>}
