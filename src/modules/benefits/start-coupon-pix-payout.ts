@@ -150,13 +150,13 @@ export async function startCouponPixPayout(input: {
     const coupon = await tx.coupon.findUnique({
       where: { id: input.couponId },
       select: {
-        id: true, publicCode: true, storeId: true, purchaseAmountCents: true, status: true,
+        id: true, publicCode: true, storeId: true, purchaseAmountCents: true, prizeAmountCents: true, status: true,
         customerRedemptionDeadline: true,
         batch: { select: { prizePerWinnerCents: true, prizeRuleVersion: true } },
       },
     });
     if (!coupon || coupon.storeId !== input.storeId || (input.publicCustomerRequest && coupon.publicCode !== input.publicCode)) throw new Error("COUPON_PAYOUT_NOT_FOUND");
-    if (input.publicCustomerRequest && (!coupon.batch.prizePerWinnerCents || coupon.batch.prizePerWinnerCents < 1)) {
+    if (input.publicCustomerRequest && (!(coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents) || (coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents)! < 1)) {
       throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
     }
     const now = new Date();
@@ -167,7 +167,7 @@ export async function startCouponPixPayout(input: {
       }
     } else if (coupon.status !== "STORE_CLAIMABLE"
       || (coupon.batch.prizeRuleVersion !== 3 && coupon.batch.prizeRuleVersion !== 4)
-      || !coupon.batch.prizePerWinnerCents || coupon.batch.prizePerWinnerCents < 1
+      || !(coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents) || (coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents)! < 1
       || !coupon.customerRedemptionDeadline || coupon.customerRedemptionDeadline > now) {
       throw new Error("COUPON_STORE_CLAIM_NOT_AVAILABLE");
     }
@@ -176,7 +176,7 @@ export async function startCouponPixPayout(input: {
     // PIX redemptions and expired store claims pay the prize snapshot per winner.
     const payoutAmountCents = input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS"
       ? coupon.purchaseAmountCents
-      : coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents;
+      : coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents;
 
     let pixKey: string;
     let pixKeyType: PixKeyType;
