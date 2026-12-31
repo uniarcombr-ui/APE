@@ -4,7 +4,7 @@
 
 ## 1. Visão geral
 
-APE — Assessoria de Promoção e Eventos — é uma plataforma única que reúne os produtos **Pix Prêmio** e **Super Sena**, com operação web, API, banco de dados e aplicativo Android de maquininha no mesmo repositório. Os dois produtos compartilham autenticação operacional, cadastros de cambistas, infraestrutura, carteira/controles financeiros quando previstos e serviços comuns, mas mantêm regras próprias de emissão, sorteio, premiação e fechamento.
+APE — Assessoria de Promoção e Eventos — é uma plataforma única que reúne os produtos **Pix Prêmio** e **Super Sena**, com operação web, API, banco de dados e aplicativo Android de maquininha no mesmo repositório. Os produtos diferem somente nas regras de emissão/numeração, modalidade de sorteio e apuração/distribuição dos prêmios. Toda a estrutura da plataforma é comum: autenticação, cadastros, pagamentos, resgate de prêmios por QR Code e chave Pix, transferências, carteira e comissão do cambista, fechamento, cobranças, segurança, administração, auditoria e integrações. Não criar serviços financeiros paralelos por produto.
 
 A aplicação web usa Next.js App Router. As páginas, componentes, Route Handlers e casos de uso ficam no projeto TypeScript. O PostgreSQL é a fonte persistente de verdade; Prisma fornece acesso e migrações. O Android é um cliente separado, não uma segunda implementação das regras financeiras: operações críticas são validadas no servidor.
 
