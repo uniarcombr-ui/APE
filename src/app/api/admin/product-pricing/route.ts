@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 const KEY = "product_pricing";
 const headers = { "Cache-Control": "no-store, private" };
 const schema = z.object({
-  pixPremioTitleCents: z.number().int().min(100).max(100_000_000),
+  pixPremioTitleCents: z.number().int().min(500).max(100_000_000),
   superSenaPlayCents: z.number().int().min(100).max(100_000_000),
 }).strict();
 
@@ -45,7 +45,7 @@ export async function PUT(request: NextRequest) {
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Informe valores entre R$ 1,00 e R$ 1.000.000,00." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Informe valores entre R$ 5,00 e R$ 1.000.000,00." }, { status: 400, headers });
   const nextValue = JSON.stringify(parsed.data);
   try {
     const setting = await authPrisma.$transaction(async tx => {
