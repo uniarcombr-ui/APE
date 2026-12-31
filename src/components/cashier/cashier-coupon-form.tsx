@@ -7,6 +7,9 @@ type IssuedCoupon = {
   code: string;
   storeName: string;
   purchaseAmountCents: number;
+  groupNumber: string;
+  luckyNumber: string;
+  qrPayload: string;
 };
 
 type IssueResponse = {
@@ -42,9 +45,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const [printing, setPrinting] = useState(false);
   const [printMessage, setPrintMessage] = useState("");
 
-  const couponUrl = coupon && typeof window !== "undefined"
-    ? `${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}`
-    : "";
+  const couponUrl = coupon?.qrPayload ?? "";
   const printRequestIdRef = useRef<string | null>(null);
   const qrDataUrl = useMemo(() => {
     if (!couponUrl) return "";
@@ -68,10 +69,10 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       if (!detail || detail.requestId !== printRequestIdRef.current) return;
       printRequestIdRef.current = null;
       setPrinting(false);
-      setPrintMessage(detail.success ? "Cupom impresso." : (detail.error ?? "Falha na impressão."));
+      setPrintMessage(detail.success ? "Título de Capitalização impresso." : (detail.error ?? "Falha na impressão."));
       if (detail.success && appMode) window.setTimeout(newSale, 700);
     }
-    window.addEventListener("mvp:coupon-print-result", onPrintResult);
+    window.addEventListener("ape:pix-premio-print-result", onPrintResult);
     return () => window.removeEventListener("mvp:coupon-print-result", onPrintResult);
   }, [appMode, newSale]);
 
@@ -79,16 +80,15 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   function printCoupon(ticket: IssuedCoupon) {
     const bridge = window.AndroidPrinter;
     const requestId = globalThis.crypto.randomUUID();
-    if (appMode && bridge?.imprimirCupomJson) {
+    if (appMode && bridge?.imprimirTituloPixPremioJson) {
       printRequestIdRef.current = requestId;
       setPrinting(true);
       setPrintMessage("");
       try {
-        bridge.imprimirCupomJson(JSON.stringify({
-          code: ticket.code,
-          url: `${window.location.origin}/cupom/${encodeURIComponent(ticket.code)}`,
-          purchaseAmountCents: ticket.purchaseAmountCents,
-          storeName: ticket.storeName,
+        bridge.imprimirTituloPixPremioJson(JSON.stringify({
+          groupNumber: ticket.groupNumber,
+          luckyNumber: ticket.luckyNumber,
+          qrPayload: ticket.qrPayload,
         }), requestId);
       } catch {
         printRequestIdRef.current = null;
@@ -139,7 +139,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
       setCoupon(body.coupon);
-      if (appMode && window.AndroidPrinter?.imprimirCupomJson) {
+      if (appMode && window.AndroidPrinter?.imprimirTituloPixPremioJson) {
         window.setTimeout(() => printCoupon(body.coupon!), 0);
       }
     } catch (reason) {
@@ -151,11 +151,11 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
 
   return (
     <section className={`feature-card cashier-coupon-form${appMode ? " cashier-terminal-sale" : ""}${coupon && appMode ? " has-issued-coupon" : ""}`} aria-labelledby="cashier-coupon-heading">
-        {!coupon && <h1 id="cashier-coupon-heading">Nova compra</h1>}
+        {!coupon && <h1 id="cashier-coupon-heading">Novo Título de Capitalização</h1>}
       {!coupon ? (
         <>
           <div className="cashier-terminal-amount-group">
-            <label className="cashier-terminal-amount-label" htmlFor="purchase-amount">Valor da compra (R$)</label>
+            <label className="cashier-terminal-amount-label" htmlFor="purchase-amount">Valor do título (R$)</label>
             <input id="purchase-amount" className="cashier-terminal-amount" type="text" inputMode="none" placeholder="0,00" value={amount} readOnly disabled={submitting} required aria-label="Valor da compra" />
           </div>
           <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
@@ -165,14 +165,14 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
               </button>
             ))}
           </div>
-          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
+          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR TÍTULO"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         </>
       ) : (
         <>
           <div className="cashier-coupon-ticket">
-            <p className="cashier-coupon-ticket-brand"><strong>MEU VALE PIX</strong></p>
+            <p className="cashier-coupon-ticket-brand"><strong>PIX PRÊMIO</strong></p>
             <p className="cashier-coupon-ticket-store">Loja: <strong>{coupon.storeName}</strong></p>
             {!appMode && <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>}
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" /> }
@@ -181,7 +181,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
           </div>
           {printMessage && <p role="status" className="note-inline">{printMessage}</p>}
           <div className="round-actions cashier-coupon-actions">
-            <button type="button" onClick={() => printCoupon(coupon)} disabled={printing}>{printing ? "IMPRIMINDO…" : "IMPRIMIR CUPOM"}</button>
+            <button type="button" onClick={() => printCoupon(coupon)} disabled={printing}>{printing ? "IMPRIMINDO…" : "IMPRIMIR TÍTULO"}</button>
             <button type="button" onClick={newSale}>{appMode ? "NOVA COMPRA" : "Nova compra"}</button>
           </div>
         </>
