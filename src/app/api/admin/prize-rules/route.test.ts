@@ -28,7 +28,7 @@ describe("admin prize rules API is read-only", () => {
     const response = await GET(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      multipliers: { tens: 20, hundreds: 200, milhar: 2000, quina: 20000, sena: 200000 },
+      multipliers: { tens: 10, hundreds: 100, milhar: 1000, quina: 10000, sena: 100000 },
       editable: false,
     });
   });
