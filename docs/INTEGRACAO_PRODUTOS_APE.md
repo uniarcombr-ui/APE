@@ -74,6 +74,15 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 - Todo saque da carteira é uma transferência de saída processada atualmente pelo Asaas. A futura substituição dos provedores deve ocorrer por adaptador, sem alterar o caso de uso da carteira.
 - O saque só pode usar saldo disponível e deve ser transacional, idempotente e conciliado com a confirmação canônica da transferência.
 
+### 7.1 Taxas extraordinárias no resgate de prêmios
+
+- Regra financeira comum e obrigatória para **Pix Prêmio e Super Sena**: quando o valor bruto agregado dos prêmios incluídos em uma mesma solicitação/recibo de resgate for igual ou superior a **R$ 1.000,00**, incidem duas taxas sobre essa base: **5% de taxa administrativa** e **5% de taxa de transação bancária**. Abaixo desse limite, ambas são zero.
+- O limite é verificado sobre a soma dos prêmios elegíveis do mesmo recibo/lote de resgate, e não isoladamente sobre cada linha. Quando houver mais de um prêmio no lote, os valores de cada taxa são distribuídos proporcionalmente entre as linhas, com ajuste de centavos determinístico, preservando exatamente os totais cobrados.
+- Antes de o ganhador confirmar o resgate, a tela pública aberta pela leitura do QR Code deve apresentar de forma clara: **valor bruto**, **taxa administrativa (5%)**, **taxa de transação bancária (5%)**, **total de descontos** e **valor líquido a receber**. Os valores devem ser calculados pelo servidor em centavos inteiros; a interface apenas apresenta os valores retornados pelo cálculo canônico.
+- O valor líquido é o valor enviado na transferência Pix ao ganhador. O servidor deve persistir a versão da regra e os valores bruto, taxas e líquido no registro imutável da solicitação, usar o mesmo valor líquido na criação/reconciliação da transferência e impedir divergência entre o que foi exibido, solicitado e efetivamente transferido.
+- As taxas extraordinárias são descontos do resgate do prêmio e não alteram a distribuição comercial de 50%/30%/20% do Pix Prêmio, nem a comissão de 20% do cambista, nem as regras de cálculo dos prêmios do Super Sena.
+- Não aplicar essas taxas ao saque da carteira do cambista; a regra trata exclusivamente de resgate de prêmio por ganhador.
+
 ## 8. Provedores financeiros — configuração provisória e arquitetura substituível
 
 
