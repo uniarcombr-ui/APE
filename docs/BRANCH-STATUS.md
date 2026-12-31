@@ -111,7 +111,16 @@ A interface deve representar uma única operação:
 - o menu do cambista apresenta uma carteira, um histórico de fechamento consolidado, uma lista de cobranças e uma ação de saque;
 - estado financeiro e bloqueio são únicos para o login e devem refletir em todas as maquininhas vinculadas ao mesmo cambista.
 
-**Estado parcial:** `cashier-workspace.tsx` e componentes de cobrança/histórico já consomem o estado financeiro consolidado, sem o filtro de produto. A interface ainda precisa conectar o formulário real de venda CASH/PIX do Pix Prêmio e validar o ciclo ponta a ponta com os serviços de compra e pagamento.
+**Atualização da integração Pix Prêmio (31/12/2026):**
+- `CashierWorkspace` agora abre o fluxo Pix Prêmio com escolha explícita de pagamento **PIX** ou **DINHEIRO**, mantendo a navegação de retorno na mesma tela operacional.
+- A modalidade PIX utiliza a rota canônica de compra Pix Prêmio, apresenta a cobrança do Mercado Pago, consulta o estado da compra e aguarda confirmação do servidor antes de apresentar o título.
+- A modalidade DINHEIRO utiliza a compra CASH canônica e consulta o preço global configurado pelo Administrador Geral; o cliente não pode enviar nem alterar o valor cobrado.
+- O modelo `Coupon` passou a persistir `numberInBatch`, com unicidade por grupo. A alocação sequencial usa o próximo espaço do grupo global, e as rotas de emissão/consulta expõem número do grupo e número da sorte com zeros à esquerda.
+- A impressão do Pix Prêmio agora chama o método Android `imprimirTituloPixPremioJson`, que já existe no APK e utiliza o renderizador específico do Título de Capitalização.
+- O estado de confirmação Pix expõe o código do título somente ao cambista autenticado que criou a compra. O título é carregado após confirmação efetiva; a impressão não é usada como prova de pagamento.
+- A migração `20261231020000_coupon_lucky_number` preenche números existentes de forma determinística e cria a chave única por grupo.
+
+A alteração foi implementada no código e está aguardando validação completa da CI (TypeScript, testes, lint, migrações, integração PostgreSQL e build). Não considerar o fluxo aprovado antes de todos os jobs terminarem com sucesso.
 
 ## 7. Documentação ativa
 
