@@ -79,7 +79,7 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Super Sena · Regras de premiação</span>
-              <span className="admin-accordion-description">Consultar e configurar os multiplicadores das cinco categorias premiadas.</span>
+              <span className="admin-accordion-description">Consultar os multiplicadores fixos das cinco categorias premiadas.</span>
             </summary>
             <div className="admin-accordion-content">
               <AdminPrizeRules />
