@@ -5,6 +5,8 @@ import { authPrisma } from "@/lib/auth/session";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { getNumericPrizeReview } from "@/domain/numeric-prize-review";
 import { calculatePrizeFeeBatch } from "@/domain/prize-fees";
+import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { createAsaasPixTransfer } from "@/modules/payments/asaas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -100,30 +102,34 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
 
       const batchId = "ppb_" + randomUUID().replace(/-/g, "");
       const now = new Date();
+      const encryptedPixKey = encryptStorePixKey(input.pixKey);
+      const paymentReference = "ape-numeric-prize-batch-" + batchId;
       const allocations = new Map(fees.allocations.map(item => [item.id, item]));
       await tx.prizePaymentBatch.create({ data: {
         id: batchId, purchaseId: purchase.id,
-        pixKey: input.pixKey, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
+        pixKey: null, pixKeyEncrypted: encryptedPixKey, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
         holderName: null,
         holderCpfMasked: "Não informado",
         grossCents: fees.grossCents, administrativeFeeCents: fees.administrativeFeeCents,
         transactionFeeCents: fees.transactionFeeCents, netCents: fees.netCents,
-        feeRuleVersion: "physical-prize-fees-v2", status: "PENDING",
+        feeRuleVersion: "physical-prize-fees-v2", status: "PROCESSING",
         requestedAt: now, reviewedAt: null, reviewerId: null,
+        paymentReference, transferRequestedAt: now,
         items: { create: feeLines.map(line => ({ participationLineId: line.id, amountCents: line.grossCents })) },
       } });
       for (const line of feeLines) {
         const allocation = allocations.get(line.id)!;
         const requestData = {
           purchaseId: purchase.id, batchId,
-          pixKey: null, pixKeyEncrypted: null, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
+          pixKey: null, pixKeyEncrypted: encryptedPixKey, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
           holderName: null, holderNameEncrypted: null, holderCpfEncrypted: null,
           holderCpfMasked: "Não informado",
           grossCents: allocation.grossCents, administrativeFeeCents: allocation.administrativeFeeCents,
           transactionFeeCents: allocation.transactionFeeCents, netCents: allocation.netCents,
-          feeRuleVersion: "physical-prize-fees-v2", status: "PENDING" as const,
+          feeRuleVersion: "physical-prize-fees-v2", status: "PROCESSING" as const,
           requestedAt: now, reviewedAt: null, reviewerId: null,
-          paymentReference: null,
+          paymentReference,
+          providerTransferStatus: "RESERVED", transferRequestedAt: now,
         };
         if (line.oldRequestId) {
           await tx.prizePaymentRequest.update({ where: { id: line.oldRequestId }, data: requestData });
@@ -141,15 +147,42 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
           netCents: fees.netCents, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
         },
       } });
-      return { id: batchId, grossCents: fees.grossCents,
+      return { id: batchId, paymentReference, pixKey: input.pixKey, pixKeyType: input.pixKeyType, grossCents: fees.grossCents,
         administrativeFeeCents: fees.administrativeFeeCents, transactionFeeCents: fees.transactionFeeCents,
         netCents: fees.netCents, lineCount: feeLines.length, requestedAt: now };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
+    let transferId: string | null = null;
+    let transferStatus = "PROCESSING";
+    try {
+      const transfer = await createAsaasPixTransfer({
+        amountCents: batch.netCents,
+        pixKey: batch.pixKey,
+        pixKeyType: batch.pixKeyType,
+        externalReference: batch.paymentReference,
+        description: "APE - prêmio Super Sena",
+      });
+      transferId = transfer.id;
+      transferStatus = transfer.status ?? "PENDING";
+      await authPrisma.$transaction(async tx => {
+        await tx.prizePaymentBatch.updateMany({
+          where: { id: batch.id, status: "PROCESSING", providerTransferId: null },
+          data: { providerTransferId: transfer.id, providerTransferStatus: transferStatus },
+        });
+        await tx.prizePaymentRequest.updateMany({
+          where: { batchId: batch.id, status: "PROCESSING" },
+          data: { providerTransferStatus: transferStatus },
+        });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch {
+      // The create outcome may be ambiguous. Keep the reservation locked and let
+      // reconciliation query Asaas by the persisted exact external reference.
+    }
     return NextResponse.json({ success: true, batch: {
       id: batch.id, grossCents: batch.grossCents, administrativeFeeCents: batch.administrativeFeeCents,
       transactionFeeCents: batch.transactionFeeCents, netCents: batch.netCents, lineCount: batch.lineCount,
-    }, status: "PENDING", message: "Solicitação recebida. O administrador fará o pagamento Pix e atualizará o status após confirmar a transferência." }, { status: 201, headers });
+      transferId, transferStatus,
+    }, status: "PROCESSING", message: "Solicitação recebida. A transferência Pix foi iniciada e só será considerada paga após confirmação do Asaas." }, { status: 202, headers });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
       return NextResponse.json({ error: "Este recibo foi atualizado simultaneamente ou já possui uma solicitação. Atualize o recibo e tente novamente." }, { status: 409, headers });
