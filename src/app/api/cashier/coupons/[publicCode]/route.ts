@@ -24,6 +24,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       select: {
         id: true,
         publicCode: true,
+        numberInBatch: true,
         purchaseAmountCents: true,
         prizeAmountCents: true,
         status: true,
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         drawnAt: true,
         customerRedemptionDeadline: true,
         redeemedAt: true,
-        batch: { select: { sequenceNumber: true, status: true, completedAt: true, storeId: true, prizePerWinnerCents: true } },
+        batch: { select: { sequenceNumber: true, batchSize: true, status: true, completedAt: true, storeId: true, prizePerWinnerCents: true } },
         payout: {
           select: {
             kind: true,
@@ -75,6 +76,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
         redemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
         redeemedAt: coupon.redeemedAt?.toISOString() ?? null,
         batchNumber: coupon.batch.sequenceNumber,
+        groupNumber: String(coupon.batch.sequenceNumber),
+        luckyNumber: String(coupon.numberInBatch).padStart(String(coupon.batch.batchSize).length, "0"),
         batchStatus: coupon.batch.status,
         batchCompletedAt: coupon.batch.completedAt?.toISOString() ?? null,
       },
