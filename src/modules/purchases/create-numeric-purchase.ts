@@ -59,15 +59,16 @@ export async function createNumericPurchase(prisma: PrismaClient, input: Numeric
           return existing;
         }
 
-        // Product-specific debt follows the cashier login, not the device.
-        // This server-side guard covers both CASH and Pix issuance attempts.
+        // Financial blocking belongs to the cashier login, not to a product
+        // or terminal. Any unpaid consolidated remittance blocks new sales
+        // across both APE products.
         if (input.cashierId) {
           const pendingRemittance = await tx.cashierRemittanceCharge.findFirst({
-            where: { cashierId: input.cashierId, productCode: "SUPER_SENA", status: "PENDING" },
+            where: { cashierId: input.cashierId, status: "PENDING" },
             select: { id: true },
           });
           if (pendingRemittance) {
-            throw new PurchaseServiceError("O Super Sena está bloqueado até a quitação integral do repasse.", "CASHIER_PRODUCT_BLOCKED");
+            throw new PurchaseServiceError("A conta do cambista está bloqueada até a quitação integral do repasse.", "CASHIER_FINANCIAL_BLOCKED");
           }
         }
 
