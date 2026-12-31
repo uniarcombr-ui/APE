@@ -25,7 +25,7 @@ function couponCodeFromValue(value: string): string | null {
   try {
     const url = new URL(cleaned);
     if (typeof window !== "undefined" && url.origin !== window.location.origin) return null;
-    return url.pathname.match(/^\/Título de Capitalização\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
+    return url.pathname.match(/^\/cupom\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
   } catch {
     return null;
   }
@@ -122,7 +122,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             stopScanner();
             const scannedCode = couponCodeFromValue(scanned.data);
             if (scannedCode) void lookup(scannedCode);
-            else setError("QR Code inválido. Aponte para o QR Code de um Título de Capitalização Meu Vale Pix.");
+            else setError("QR Code inválido. Aponte para o QR Code de um Título de Capitalização Pix Prêmio.");
             return;
           }
         }
