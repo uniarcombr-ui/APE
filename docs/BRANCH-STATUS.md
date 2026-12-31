@@ -198,3 +198,12 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A listagem administrativa de prêmios deixou de retornar chave Pix em texto puro; exibe somente a chave mascarada e o estado da transferência.
 
 **Validação pendente:** as alterações precisam passar por TypeScript, testes de rotas/serviços, lint, migrações em banco PostgreSQL limpo e testes de integração. A cobertura ainda deve incluir: lote com vários prêmios, webhook duplicado, evento fora de ordem, rejeição definitiva, timeout após criação, recuperação por referência, divergência de chave/valor e concorrência entre resgate e expiração. Não declarar o resgate numérico concluído até essas validações.
+
+### 10.3 — Retry seguro após falha definitiva de transferência numérica
+
+- A solicitação pública de resgate só permite nova tentativa quando a solicitação anterior e seu lote estão ambos em estado terminal `FAILED`, e o status canônico registrado pelo Asaas é `FAILED` ou `CANCELLED` nos dois registros.
+- A nova tentativa cria um novo lote e uma nova referência externa; o histórico do lote anterior permanece preservado. A linha de solicitação vinculada à participação é atualizada para o novo lote.
+- Estados ambíguos, timeout, ausência de identificador do provedor, transferência ainda em processamento ou divergência entre lote e solicitação continuam bloqueados. A reconciliação não cria uma segunda transferência.
+- A consulta pública expõe apenas os estados do provedor, sem revelar a chave Pix; a interface libera o formulário somente para falha terminal confirmada.
+- A resposta da criação Asaas agora valida a presença do identificador antes de persistir a associação. Resposta sem ID é tratada como ambígua e permanece sujeita à reconciliação por referência externa.
+- Validação CI do commit inicial de correção ainda deve ser concluída; o fluxo completo (testes, lint, migrações, integração e build web) permanece pendente de resultado verde. Nenhuma APK foi gerada; não houve merge, release ou deploy.
