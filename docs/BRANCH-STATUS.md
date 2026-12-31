@@ -275,3 +275,10 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - O arquivo `.env.example` agora identifica `SUPER_SENA_ROUND_SCHEDULER_SECRET` como obrigatório e explica sua responsabilidade, no commit `7af10c999b7ca7dd6bd59ed66a6248bbadb0969c`.
 - **Operação:** o ambiente de execução precisa receber um segredo aleatório independente de pelo menos 32 caracteres, igual no worker e na configuração do endpoint. Não foi alterado nem acessado nenhum segredo real.
 - **Validação pendente:** a CI deve validar a sintaxe e os testes; a configuração efetiva do ambiente de hospedagem ainda precisa ser confirmada antes de considerar a rotina ativa em produção. Nenhum deploy foi realizado.
+
+### 10.8 — Ajuste do teste de liquidação numérica
+
+- A CI #431, no commit `856b69f4d007d51e33cfcfd750e55122c6f35a8f`, confirmou que a expectativa de valor já estava corrigida, mas falhou na asserção `prizeCreditedAt != null` do teste de liquidação simultânea.
+- A implementação atual de `settleNumericRoundPrizes` persiste `prizeCents` e registra a obrigação do prêmio; ela não credita carteira nem marca o prêmio como pago/creditado. O resgate e a transferência Pix são um fluxo posterior, compartilhado.
+- O teste foi renomeado para descrever o comportamento real e agora espera `prizeCreditedAt = null`, preservando a verificação de que a apuração foi registrada uma única vez. Alteração no commit `6c71f56579d9d0ce6edb76d3a6318273ed2fbe30`.
+- **Validação pendente:** a CI desse commit precisa concluir. Os logs ainda mostram conflitos de serialização PostgreSQL em outros testes concorrentes; não há evidência de que tenham causado a asserção final, mas devem ser acompanhados.
