@@ -607,3 +607,17 @@ Não haverá painel de dono de loja, cadastro de estabelecimento, gestão de ter
 7. Atualizar testes unitários, de rota, integração PostgreSQL e CI. Não executar merge, deploy, gerar APK, alterar produção ou realizar transferências reais.
 
 Esta seção registra a decisão e o plano de migração. **A remoção de loja/cambista do código ainda não está concluída por esta atualização documental**; nenhum modelo, permissão, conta, dado financeiro ou rota foi alterado nesta etapa.
+
+
+### 10.23 — Chave Pix de saque pré-cadastrada do Vendedor (31/12/2026)
+
+Decisão aprovada:
+- O Administrador Geral informa e cadastra a chave Pix de recebimento durante a criação do Vendedor.
+- A chave Pix pertence ao cadastro do Vendedor (identidade/usuário), nunca à maquininha, loja ou sessão do dispositivo.
+- A chave deve ser armazenada protegida em repouso (criptografia autenticada), com tipo e versão mascarada para exibição. A chave completa não deve ser retornada à interface após o cadastro nem registrada em logs/auditoria.
+- A solicitação de saque da comissão disponível usa exclusivamente a chave pré-cadastrada no servidor. O endpoint de saque não aceita chave Pix nem tipo de chave enviados pelo cliente.
+- A Área do Vendedor exibe apenas a chave mascarada e informa quando não há chave cadastrada; sem chave válida, o saque é bloqueado com mensagem clara.
+- Somente o Administrador Geral pode cadastrar ou alterar a chave Pix. A alteração deve validar tipo/formato, atualizar os dados protegidos e gerar evento de auditoria sem incluir a chave em texto puro.
+- A chave pré-cadastrada é destinada ao saque da comissão do Vendedor. Não altera o fluxo de pagamento dos títulos nem a cobrança integral do repasse de vendas CASH via Mercado Pago.
+
+**Estado de implementação:** decisão registrada; o código ainda precisa ser alterado para que o cadastro direto do Vendedor, o armazenamento protegido da chave e o saque sem entrada de chave na maquininha estejam integrados e cobertos por testes. Não considerar esta regra implementada até a conclusão desses itens e validação da CI.
