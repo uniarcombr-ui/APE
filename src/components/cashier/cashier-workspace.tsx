@@ -184,7 +184,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
                 PIX PRÊMIO
               </button>
               <small style={{ textAlign: "center", color: "#64748b", fontSize: 12 }}>
-                O estado financeiro é compartilhado com o Super Sena.
+                O mesmo estado financeiro vale para os dois produtos.
               </small>
             </div>
             <button type="button" style={buttonStyle} onClick={openCashierMenu}>
