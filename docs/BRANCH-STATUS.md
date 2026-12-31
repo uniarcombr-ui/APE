@@ -122,17 +122,20 @@ A interface deve representar uma única operação:
 
 A alteração foi implementada no código e está aguardando validação completa da CI (TypeScript, testes, lint, migrações, integração PostgreSQL e build). Não considerar o fluxo aprovado antes de todos os jobs terminarem com sucesso.
 
-## 7. Documentação ativa
+## 7. Documento oficial único da plataforma
 
-A fonte de verdade da arquitetura e regras deve permanecer alinhada entre:
-- `ARCHITECTURE.md`;
-- `docs/INTEGRACAO_PRODUTOS_APE.md`;
-- `docs/PIX_PREMIO.md`;
-- `docs/SUPER_SENA.md`;
-- este `docs/BRANCH-STATUS.md`.
+Este arquivo, `docs/BRANCH-STATUS.md`, é o **único documento oficial de acompanhamento da plataforma APE nesta branch** e a única fonte de verdade para arquitetura, regras aprovadas, decisões, auditorias, implementação, pendências e validação.
 
-As duas especificações de produto devem conter somente suas regras próprias e referenciar os documentos comuns para pagamentos, carteira, fechamento, transferência, segurança e administração. Evitar duplicar textos e permitir que documentos divergentes criem regras conflitantes.
+A documentação produzida anteriormente em branches de desenvolvimento do Pix Prêmio e da Super Sena foi material temporário de trabalho. Ela não constitui documentação oficial paralela da APE e não deve ser tratada como fonte normativa independente. O conteúdo válido dessas etapas deve ser consolidado aqui, sem criar novos documentos de acompanhamento nem manter regras concorrentes.
 
+Regras para a documentação:
+- Registrar neste arquivo todas as decisões comuns e específicas dos dois produtos, mantendo explícitas as diferenças legítimas entre eles.
+- Atualizar este arquivo quando uma regra, implementação, auditoria ou resultado de CI mudar.
+- Não dividir a fonte de verdade entre `ARCHITECTURE.md`, `docs/INTEGRACAO_PRODUTOS_APE.md`, `docs/PIX_PREMIO.md`, `docs/SUPER_SENA.md` ou outros documentos derivados.
+- Não considerar documentos temporários ou históricos como autoridade quando divergirem deste registro.
+- Preservar intactos os documentos de origem em `docs/originais/`, conforme a decisão já estabelecida.
+
+Não criar outro documento oficial de acompanhamento da APE.
 ## 8. Ordem de trabalho para a refatoração
 
 1. Mapear o grafo de dependências dos modelos Prisma, serviços, rotas, componentes e testes atuais; identificar o que é comum, específico de sorteio e legado.
