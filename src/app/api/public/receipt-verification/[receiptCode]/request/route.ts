@@ -132,7 +132,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
           feeRuleVersion: "physical-prize-fees-v2", status: "PROCESSING" as const,
           requestedAt: now, reviewedAt: null, reviewerId: null,
           paymentReference,
-          providerTransferStatus: "RESERVED", transferRequestedAt: now,
+          providerTransferId: null, providerTransferStatus: "RESERVED",
+          providerTransferReceiptUrl: null, providerTransferFailureReason: null,
+          transferRequestedAt: now,
         };
         if (line.oldRequestId) {
           await tx.prizePaymentRequest.update({ where: { id: line.oldRequestId }, data: requestData });
