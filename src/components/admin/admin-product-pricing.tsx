@@ -38,7 +38,7 @@ export function AdminProductPricing({ initialPricing }: { initialPricing: Pricin
       <label>Valor do título Pix Prêmio (R$)
         <input inputMode="decimal" value={pix} onChange={event => setPix(event.target.value)} required />
       </label>
-      <label>Valor da jogada Super Sena (R$)
+      <label>Valor do título/jogada Super Sena (R$)
         <input inputMode="decimal" value={sena} onChange={event => setSena(event.target.value)} required />
       </label>
       <div className="round-actions"><button type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar valores"}</button></div>
