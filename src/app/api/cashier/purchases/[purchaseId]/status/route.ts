@@ -10,7 +10,7 @@ type RouteContext = { params: Promise<{ purchaseId: string }> };
 export async function GET(request: NextRequest, context: RouteContext) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
-  if (user.role !== "CASHIER" || user.mustChangePassword) {
+  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword) {
     return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
   }
 
