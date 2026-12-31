@@ -174,9 +174,34 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
           data: { providerTransferStatus: transferStatus },
         });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    } catch {
-      // The create outcome may be ambiguous. Keep the reservation locked and let
-      // reconciliation query Asaas by the persisted exact external reference.
+    } catch (error) {
+      const status = error && typeof error === "object" && "status" in error
+        ? Number((error as { status?: unknown }).status) : 0;
+      const providerCode = error && typeof error === "object" && "providerCode" in error
+        ? String((error as { providerCode?: unknown }).providerCode ?? "") : "";
+      const definitiveRejection = providerCode === "invalid_action"
+        || (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status));
+      if (definitiveRejection) {
+        const reason = error instanceof Error ? error.message.slice(0, 500) : "Asaas recusou a transferência.";
+        await authPrisma.$transaction(async tx => {
+          await tx.prizePaymentBatch.updateMany({
+            where: { id: batch.id, status: "PROCESSING", providerTransferId: null },
+            data: { status: "FAILED", providerTransferStatus: "REJECTED", providerTransferFailureReason: reason },
+          });
+          await tx.prizePaymentRequest.updateMany({
+            where: { batchId: batch.id, status: "PROCESSING" },
+            data: { status: "FAILED", providerTransferStatus: "REJECTED", providerTransferFailureReason: reason },
+          });
+          await tx.auditEvent.create({ data: {
+            action: "NUMERIC_PRIZE_BATCH_PROVIDER_REJECTED",
+            entityType: "PrizePaymentBatch", entityId: batch.id,
+            metadata: { provider: "ASAAS", httpStatus: status, providerCode: providerCode || null, reason },
+          } });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        transferStatus = "REJECTED";
+      }
+      // Timeouts, throttling, conflicts and 5xx responses are ambiguous. Keep
+      // the reservation locked and let reconciliation query the exact reference.
     }
     return NextResponse.json({ success: true, batch: {
       id: batch.id, grossCents: batch.grossCents, administrativeFeeCents: batch.administrativeFeeCents,
