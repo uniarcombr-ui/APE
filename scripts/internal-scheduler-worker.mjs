@@ -16,9 +16,9 @@ const jobs = [
 const enabledJobs = jobs.filter((job) => {
   if (job.token && job.token.length >= 32) return true;
   const message = `[internal-scheduler-worker] ${job.name}: segredo ausente ou menor que 32 caracteres.`;
-  // Payment reconciliation is optional until its independent secret is configured.
-  // The coupon maintenance remains a mandatory startup dependency.
-  if (job.name === "coupon-maintenance") {
+  // Round lifecycle is mandatory: it opens/draws rounds and expires unclaimed prizes.
+  // Payment reconciliation may remain optional until its independent secret is configured.
+  if (job.name === "coupon-maintenance" || job.name === "super-sena-round-scheduler") {
     console.error(message);
     process.exit(1);
   }
