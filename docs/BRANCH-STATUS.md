@@ -711,3 +711,32 @@ Decisão aprovada:
 7. Adicionar testes de rota, serviços e PostgreSQL para todos os fluxos e executar a CI completa antes de considerar a mudança validada.
 
 **Validação:** não foi localizado workflow de CI associado ao commit `33a94ac` no retorno consultado. Portanto, a alteração ainda não está validada por CI. O estado do código deve ser considerado parcial.
+
+
+### 10.27 — Estado real da Área do Jogador e bloqueios da integração Pix Prêmio (31/12/2026)
+
+**Implementado na branch `feature/meu-vale-pix-desenvolvimento`:**
+- A autenticação e a sessão passaram a aceitar o perfil `PLAYER`; a rota `/player` exige esse perfil e apresenta a Área do Jogador.
+- A API `GET /api/player/purchases` lista somente compras cujo `playerId` corresponde ao usuário autenticado, incluindo dados de pagamento e participações/linhas do Super Sena.
+- A API `POST /api/player/purchases` cria uma compra PIX do Super Sena para o jogador autenticado, com chave de idempotência e checkout Mercado Pago. O título/participação não é considerado confirmado apenas pela criação do QR Code.
+- A interface mostra imediatamente os dois produtos APE, **SUPER SENA** e **PIX PRÊMIO**, em cartões responsivos.
+- O cartão Pix Prêmio permanece explicitamente indisponível para compra na Área do Jogador. Não existe ainda um caminho funcional de compra direta desse produto pelo perfil PLAYER.
+- Os testes da API de compras do Jogador foram adicionados. O workflow `APE quality checks` concluiu com sucesso no commit `5a4ec04f3b39c0737636cc549df97264ce6b1d4a`. O workflow também concluiu com sucesso no commit de interface `d5c7404659e8af0acdcbd0e2a02fa6162d8a5a34`.
+
+**Bloqueio de domínio identificado para Pix Prêmio PLAYER:**
+- O serviço atual `issueCouponInTransaction` só aceita emissor `CASHIER` ativo vinculado a `Store`.
+- O modelo `Coupon` exige `storeId` e não possui vínculo de titularidade com `Purchase` ou com `PLAYER`. O modelo `CouponPayout` também exige `storeId`.
+- A emissão Pix Prêmio atual deriva o cupom de uma compra do Vendedor; a confirmação canônica em `confirmPixPayment` exige `cashierId` para `PIX_PREMIO`.
+- Portanto, não é correto simplesmente reutilizar a rota de compra do Vendedor, atribuir uma loja artificial ao jogador ou liberar a interface antes de corrigir titularidade, emissão, histórico e resgate. Isso criaria associação incorreta de propriedade e poderia comprometer o resgate do prêmio.
+- A correção deve introduzir vínculo canônico entre compra, jogador e título Pix Prêmio, eliminar a dependência obrigatória de loja para títulos adquiridos diretamente pelo jogador e adaptar o fluxo de resgate/transferência Asaas para o titular jogador, preservando o fluxo de títulos vendidos pelo Vendedor. A migração deve ser compatível com o banco novo e não pode criar dados fictícios de loja.
+
+**Próximas etapas técnicas:**
+1. Definir e implementar o vínculo persistente `Purchase`–`Coupon` e titularidade `PLAYER`, com migração Prisma e constraints adequadas.
+2. Refatorar a emissão Pix Prêmio para aceitar os atores permitidos sem exigir `Store` para compra direta do Jogador; manter fila global, snapshot imutável e split aplicável ao tipo de venda.
+3. Adaptar resgate Pix Prêmio para validar titularidade e prazo de sete dias e transferir via Asaas, sem exigir `storeId` para prêmio pertencente a jogador.
+4. Atualizar confirmação de pagamento para emitir título Pix Prêmio tanto para compra direta do Jogador quanto para compra do Vendedor, com idempotência e transação.
+5. Completar histórico autenticado de títulos/grupos/prêmios Pix Prêmio e adicionar testes de autorização, concorrência, webhook e resgate.
+6. Implementar WALLET do Jogador somente depois de definir e testar ledger/reserva/débito transacional próprios do PLAYER; não reutilizar a carteira de comissão do Vendedor.
+7. Manter o cartão Pix Prêmio desabilitado até a conclusão desses itens e CI verde.
+
+**Estado:** a Área do Jogador apresenta os dois produtos, mas apenas o checkout PIX do Super Sena está disponível. A integração de compra e resgate Pix Prêmio para PLAYER e o pagamento por carteira continuam pendentes. Nenhum merge, deploy, APK ou pagamento real foi executado.
