@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       try {
         const checkout = payment.providerPaymentId ? await getPixOrder(payment.providerPaymentId) : await createPixOrder({
           purchaseId: purchase.id, paymentIdempotencyKey: payment.idempotencyKey,
-          playerId: user.id, amountCents: purchase.totalCents,
+          payerId: user.id, amountCents: purchase.totalCents,
         });
         if (checkout) {
           const updated = await authPrisma.payment.update({
