@@ -6,7 +6,7 @@ import { CashierCouponForm } from "@/components/cashier/cashier-coupon-form";
 type Checkout = {
   purchaseId: string;
   priceCents: number | null;
-  qrCodeBase64: string;
+  qrCodeBase64: string | null;
   copyPaste: string;
   ticketUrl: string | null;
 };
@@ -134,11 +134,11 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
       if (!response.ok || !body.purchase?.id) {
         throw new Error(body.error ?? "Não foi possível gerar a cobrança Pix.");
       }
-      if (body.pixCheckout?.qrCodeBase64 && body.pixCheckout?.copyPaste) {
+      if (body.pixCheckout?.copyPaste) {
         setCheckout({
           purchaseId: body.purchase.id,
           priceCents: body.purchase.totalCents ?? priceCents,
-          qrCodeBase64: body.pixCheckout.qrCodeBase64,
+          qrCodeBase64: body.pixCheckout.qrCodeBase64 ?? null,
           copyPaste: body.pixCheckout.copyPaste,
           ticketUrl: body.pixCheckout.ticketUrl ?? null,
         });
