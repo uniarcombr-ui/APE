@@ -638,3 +638,47 @@ Decisão aprovada:
 **Auditoria inicial da branch:** src/app/player/page.tsx atualmente redireciona para /login e está marcado como página aposentada; portanto, a Área do Jogador unificada ainda não está implementada nessa branch. src/components/purchases/numeric-game-purchase-form.tsx é uma interface de operação de compra usada pelo Vendedor, não substitui a Área do Jogador. A consulta e o resgate público de cupom Pix Prêmio também não substituem a área autenticada e o histórico unificado do Jogador. É necessário mapear modelos, APIs e serviços dos dois produtos antes de construir/reativar a área.
 
 **Estado de implementação:** a decisão de unificação está registrada; nenhuma tela ou fluxo da Área do Jogador foi alterado nesta atualização documental. Não considerar a Área do Jogador ou a integração completa das duas áreas implementadas até que os fluxos de ambos os produtos estejam integrados e cobertos por testes de autorização e regressão.
+
+
+### 10.25 — Novo fluxo de compra nas Áreas do Jogador e do Vendedor (31/12/2026)
+
+**Decisão aprovada: as interfaces de compra atuais do Super Sena devem ser substituídas.** A unificação da plataforma não significa que as telas visuais dos dois produtos sejam idênticas. Cada produto pode manter a apresentação e os dados específicos necessários, mas a interação de compra, os meios de pagamento, a confirmação e a emissão do título devem seguir o fluxo canônico comum descrito abaixo.
+
+**1. Remoção da experiência antiga de compra numérica**
+- Remover da experiência operacional antiga do Super Sena o formulário extenso de preenchimento manual/automático de números, seleção de quantidade de jogos, combinações e opções de pagamento específicas daquele fluxo.
+- Não transportar esse formulário antigo para a nova Área do Jogador nem mantê-lo como um caminho alternativo de compra do Vendedor.
+- As regras de participação, numeração, sorteio e apuração do Super Sena continuam no domínio e nos serviços necessários; o que será retirado é a antiga interface/experiência de compra que não corresponde ao novo processo.
+- A interface de cada produto deve apresentar sua própria identificação e contexto, mas a ação de compra deve ser simples e conectada aos mesmos serviços canônicos de pagamento e emissão da APE.
+
+**2. Compra na Área do Vendedor**
+- O Vendedor escolhe Pix Prêmio ou Super Sena e aciona o botão de compra/geração do título daquele produto.
+- Para pagamento por **PIX**, o sistema cria a cobrança no Mercado Pago e apresenta o QR Code e o código copia e cola. O título digital só é emitido/liberado depois da confirmação válida do pagamento recebida e processada pelo webhook/serviço canônico no servidor.
+- Para pagamento em **DINHEIRO**, o Vendedor aciona a opção correspondente e recebe uma confirmação explícita perguntando se recebeu o valor em espécie e se deseja realmente emitir o título. Somente após confirmar essa declaração o servidor registra a compra CASH e emite/libera o título digital.
+- A confirmação de dinheiro é uma declaração operacional do Vendedor, com autenticação, registro de auditoria e idempotência. Não deve ser confundida com webhook nem com confirmação de pagamento Pix.
+- Não emitir título apenas porque um QR Code foi criado, exibido ou escaneado. A emissão Pix depende da confirmação canônica do servidor.
+
+**3. Compra na Área do Jogador**
+- O Jogador escolhe Pix Prêmio ou Super Sena dentro da mesma Área do Jogador e aciona o botão de compra correspondente.
+- A interface oferece **PIX** e **saldo da carteira/conta do próprio Jogador**, mas a opção de saldo só aparece quando existe saldo disponível suficiente para cobrir integralmente a compra. Se não houver saldo suficiente, a única opção apresentada é PIX.
+- No pagamento por PIX, gerar e apresentar QR Code/copia e cola Mercado Pago. O título digital só é emitido/liberado depois da confirmação válida do webhook/serviço canônico no servidor.
+- No pagamento com saldo, reservar e debitar o valor de forma transacional e idempotente no servidor. O título digital só é emitido/liberado após a confirmação bem-sucedida do débito na mesma operação transacional ou mecanismo equivalente com consistência garantida.
+- O Jogador não possui opção de pagamento em dinheiro na própria área. O fluxo CASH permanece exclusivo da operação do Vendedor.
+- O saldo considerado é o saldo disponível do próprio Jogador, nunca saldo de comissão do Vendedor ou carteira de outra identidade. Não permitir saldo negativo, débito parcial ou emissão se a reserva/débito falhar.
+
+**4. Comportamento compartilhado e diferenças legítimas**
+- O fluxo de compra deve ser implementado por serviços canônicos compartilhados, com identificação do produto e do perfil/ator autenticado. Não duplicar integrações Mercado Pago, lógica de webhook, idempotência, ledger, confirmação ou emissão financeira por produto.
+- Para ambos os produtos, o resultado confirmado da compra é um título digital associado ao Jogador/compra e identificável no histórico da Área do Jogador. A operação feita pelo Vendedor também deve ser rastreável ao Vendedor e permitir que o Jogador consulte a participação/título na sua área, conforme a identidade e os dados de titularidade registrados na compra.
+- Os dados próprios de cada produto — por exemplo, número/grupo do Pix Prêmio e número/rodada/categorias do Super Sena — continuam distintos e são gerados pelo respectivo serviço de domínio. A interface não deve pedir ao usuário os antigos parâmetros de jogo do Super Sena se eles deixaram de fazer parte da regra de compra aprovada.
+- O título digital não pode ser apresentado como emitido/confirmado antes de PIX confirmado pelo provedor, saldo debitado com sucesso ou confirmação explícita válida de recebimento CASH pelo Vendedor.
+- Todas as modalidades precisam de proteção contra duplo clique, repetição de requisição, webhook duplicado, concorrência de saldo, falha entre cobrança e emissão e tentativas de emissão sem pagamento confirmado.
+
+**5. Testes e critérios de aceite**
+- Vendedor: Pix Prêmio PIX, Super Sena PIX, Pix Prêmio CASH com confirmação explícita e Super Sena CASH com confirmação explícita.
+- Jogador: Pix Prêmio PIX, Super Sena PIX, Pix Prêmio com saldo suficiente e Super Sena com saldo suficiente.
+- Saldo insuficiente, saldo inexistente, saldo bloqueado ou reserva concorrente: opção de saldo não deve ser oferecida ou a operação deve ser recusada com segurança; nenhum título é emitido.
+- PIX pendente, expirado, rejeitado, webhook duplicado ou não autenticado: nenhum título é emitido antes da confirmação válida.
+- CASH sem confirmação explícita: nenhuma compra/título é criado.
+- Confirmar que os títulos dos dois produtos aparecem no histórico unificado do Jogador e que o registro de operação do Vendedor permanece ligado à identidade do Vendedor.
+- Cobrir idempotência, transações, ledger, concorrência, autorização por perfil e regressões com testes unitários, de API e PostgreSQL.
+
+**Estado de implementação:** esta seção registra a nova especificação. A remoção do formulário antigo do Super Sena e a implementação dos fluxos novos nas duas áreas ainda precisam ser executadas e validadas. Não considerar a mudança concluída por estar documentada.
