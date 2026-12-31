@@ -19,14 +19,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const requestedProduct = request.nextUrl.searchParams.get("product");
-    const productCode = requestedProduct === "PIX_PREMIO" || requestedProduct === "SUPER_SENA"
-      ? requestedProduct
-      : "SUPER_SENA";
-    if (requestedProduct && requestedProduct !== "PIX_PREMIO" && requestedProduct !== "SUPER_SENA") {
-      return NextResponse.json({ error: "Produto inválido." }, { status: 400, headers });
-    }
-    const where = { cashierId: user.id, productCode };
+    const where = { cashierId: user.id };
     const [total, settlements] = await Promise.all([
       authPrisma.cashierSettlement.count({ where }),
       authPrisma.cashierSettlement.findMany({
