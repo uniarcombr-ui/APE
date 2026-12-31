@@ -117,6 +117,67 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const numericBatches = await authPrisma.prizePaymentBatch.findMany({
+    where: { status: "PROCESSING" },
+    select: { id: true, paymentReference: true, providerTransferId: true, requestedAt: true, netCents: true },
+    orderBy: [{ requestedAt: "asc" }, { id: "asc" }],
+    take: 100,
+  });
+  for (const batch of numericBatches) {
+    checked++;
+    try {
+      let transferId = batch.providerTransferId;
+      if (!transferId) {
+        if (!batch.paymentReference) { errors++; continue; }
+        const matches = await findAsaasTransfersByExternalReference({
+          externalReference: batch.paymentReference,
+          requestedAt: batch.requestedAt,
+        });
+        if (matches.length > 1) {
+          ambiguous++;
+          await authPrisma.auditEvent.create({ data: {
+            action: "NUMERIC_PRIZE_BATCH_PROVIDER_MATCH_AMBIGUOUS",
+            entityType: "PrizePaymentBatch", entityId: batch.id,
+            metadata: { matchCount: matches.length, provider: "ASAAS" },
+          } });
+          continue;
+        }
+        transferId = matches[0]?.id ?? null;
+        if (!transferId) continue;
+        const attached = await authPrisma.$transaction(async tx => {
+          const updated = await tx.prizePaymentBatch.updateMany({
+            where: { id: batch.id, providerTransferId: null, status: "PROCESSING" },
+            data: { providerTransferId: transferId, providerTransferStatus: matches[0]?.status ?? "PENDING" },
+          });
+          if (updated.count === 1) {
+            await tx.prizePaymentRequest.updateMany({
+              where: { batchId: batch.id, status: "PROCESSING" },
+              data: { providerTransferStatus: matches[0]?.status ?? "PENDING" },
+            });
+          }
+          return updated.count;
+        }, { isolationLevel: "Serializable" });
+        if (attached !== 1) continue;
+        recovered++;
+      }
+      const webhook = new NextRequest("https://internal.invalid/api/payments/asaas/transfers/webhook", {
+        method: "POST",
+        headers: { "content-type": "application/json", "asaas-access-token": token },
+        body: JSON.stringify({
+          id: "platform_poll_numeric_" + randomUUID(),
+          event: "TRANSFER_PENDING",
+          transfer: { id: transferId, externalReference: batch.paymentReference },
+        }),
+      });
+      const response = await processTransferWebhook(webhook);
+      const body = await response.json().catch(() => ({})) as { outcome?: string };
+      if (!response.ok) { errors++; continue; }
+      if (body.outcome === "PAID") confirmed++;
+    } catch {
+      errors++;
+    }
+  }
+
   return NextResponse.json({ success: errors === 0 && ambiguous === 0, checked, recovered, confirmed, ambiguous, errors }, {
     headers: { "Cache-Control": "no-store" },
   });
