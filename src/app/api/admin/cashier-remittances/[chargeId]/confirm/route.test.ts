@@ -30,7 +30,7 @@ describe("POST admin cashier remittance confirmation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getSessionUser.mockResolvedValue({ id: "admin-1", role: "ADMIN", mustChangePassword: false });
-    mocks.findUnique.mockResolvedValue({ id: "charge-1", productCode: "SUPER_SENA", amountCents: 5000, status: "PENDING" });
+    mocks.findUnique.mockResolvedValue({ id: "charge-1", amountCents: 5000, status: "PENDING" });
     mocks.settle.mockResolvedValue({ outcome: "paid", chargeId: "charge-1", releasedCommissionEntries: 1 });
   });
 
