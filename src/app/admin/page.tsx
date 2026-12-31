@@ -58,7 +58,7 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Tamanho do grupo global Pix Prêmio</span>
-              <span className="admin-accordion-description">Definir a quantidade de títulos por grupo compartilhado; o grupo mantém um ganhador fixo.</span>
+              <span className="admin-accordion-description">Definir a quantidade de títulos e de ganhadores por grupo compartilhado; o grupo preserva o snapshot configurado na criação.</span>
             </summary>
             <div className="admin-accordion-content">
               <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
