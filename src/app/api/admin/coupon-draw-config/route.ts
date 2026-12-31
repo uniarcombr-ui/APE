@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 const CONFIG_ID = "global";
 const schema = z.object({
   batchSize: z.number().int().min(1).max(100000),
-  winnersPerBatch: z.literal(1),
+  winnersPerBatch: z.number().int().min(1).max(100000),
 }).strict().refine((value) => value.winnersPerBatch <= value.batchSize, "A quantidade de ganhadores não pode superar o tamanho do lote.");
 
 async function requireAdmin(request: NextRequest) {
@@ -44,6 +44,7 @@ export async function PUT(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
+  if (parsed.success && parsed.data.winnersPerBatch > parsed.data.batchSize) return NextResponse.json({ error: "A quantidade de ganhadores não pode superar a quantidade de títulos do grupo." }, { status: 400, headers });
   if (!parsed.success) return NextResponse.json({ error: "Informe tamanho de lote e quantidade de ganhadores válidos." }, { status: 400, headers });
 
   try {
