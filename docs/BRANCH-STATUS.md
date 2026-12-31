@@ -322,3 +322,26 @@ A revisão da árvore de rotas e dos componentes administrativos identificou des
 **Próximas ações obrigatórias antes de editar o domínio:** rastrear todos os locais que criam `PrizePaymentRequest` e `PrizePaymentBatch`; confirmar o caminho real de solicitação do ganhador; documentar estados e reservas de valor; comparar retry/reconciliação dos dois fluxos; então desenhar um contrato único de payout e migrar consumidores gradualmente. Não criar baixa manual nem transferir dinheiro fora do Asaas. Não remover modelos/migrations antes de comprovar que não há dados ou dependências em execução.
 
 **Limite desta revisão:** a ausência das duas rotas chamadas pelo componente órfão foi confirmada pela árvore da branch. A ausência de um ponto de entrada numérico foi observada na árvore de rotas, mas deve ser cruzada com server actions e chamadas indiretas antes de ser tratada como ausência definitiva.
+
+
+### 10.13 — Correção do rastreamento do resgate numérico e lacunas de cobertura (31/12/2026)
+
+A continuação da inspeção corrigiu uma conclusão preliminar da seção 10.12: **o ponto de entrada do ganhador da Super Sena existe**. Ele não está em uma rota genérica de `/api/admin`, mas no QR Code do recibo físico:
+
+- `src/app/verificar-recibo/[receiptCode]/page.tsx` renderiza `ReceiptVerification`.
+- `src/components/receipts/receipt-verification.tsx` consulta o recibo e oferece formulário para o ganhador informar tipo e chave Pix.
+- O formulário chama `POST /api/public/receipt-verification/[receiptCode]/request`.
+- A rota valida recibo e pagamento, verifica a linha premiada e o prazo, recalcula as premiações elegíveis do recibo, reserva `PrizePaymentBatch` e `PrizePaymentRequest` em transação serializável e inicia uma transferência Pix pelo Asaas. Falhas ambíguas permanecem PROCESSING para reconciliação; rejeições definitivas são registradas como FAILED.
+- O webhook e a reconciliação atualizam o lote e suas solicitações. A página pública consulta novamente o recibo e exibe os estados.
+
+A seção 10.12 continua correta quanto ao componente `admin-payment-requests.tsx` ser órfão e suas rotas não existirem, mas a afirmação de que não havia ponto de entrada numérico deve ser considerada **superada por esta seção**.
+
+**Lacunas e riscos identificados para correção/testes:**
+
+1. A rota de solicitação não possui arquivo `route.test.ts` na árvore atual. O teste existente `src/app/api/public/receipt-verification/[receiptCode]/route.test.ts` cobre a consulta GET do recibo, não a criação do lote, reserva concorrente, chamada Asaas, rejeição ou timeout do POST.
+2. O POST filtra `candidates` por rodada publicada nos últimos sete dias. Entretanto, a validação anterior de `selected` permite explicitamente uma solicitação já iniciada dentro do prazo (`alreadyRequestedInTime`). Se a transferência ficar ambígua/processando e a janela de sete dias passar, a consulta GET continua tratando a solicitação tempestiva como não expirada, mas um novo POST/reprocessamento não encontra a linha antiga em `candidates` e retorna `PRIZE_NOT_AVAILABLE`. Isso cria divergência entre a elegibilidade exibida e o caminho de recuperação. Corrigir preservando a regra: solicitação tempestiva pode ser acompanhada/reprocessada apenas após resultado terminal seguro do Asaas; nunca liberar ou duplicar transferência ambígua.
+3. A rota usa `receiptCode` como prova pública de posse, sem autenticação de conta e sem rate limit equivalente ao endpoint de resgate de cupom. A segurança desse modelo precisa ser explicitamente testada (tentativas, abuso e proteção do código de recibo), sem assumir que o código seja segredo suficiente.
+4. O formulário público exibe um único formulário associado ao primeiro prêmio elegível, enquanto o POST seleciona e agrupa todos os prêmios elegíveis do recibo em um único lote. Essa é uma decisão de UX/contrato a validar, especialmente quando existem várias linhas premiadas em rodadas diferentes.
+5. O processamento numérico e o de CouponPayout continuam com modelos, reserva, tentativas, reconciliação e regras de retry distintas. A reutilização de Asaas/webhook não constitui ainda um ciclo de vida unificado. O modelo comum deve preservar snapshots, taxas, histórico, prazo e referência por item, sem reescrever valores históricos.
+
+**Próxima sequência técnica:** criar testes de rota para o POST numérico; reproduzir a divergência do prazo de sete dias com uma solicitação tempestiva ainda PROCESSING/UNKNOWN; definir e testar a política de retomada; testar concorrência de dois POSTs para o mesmo recibo, timeout após criação no Asaas, webhook antes de anexar o ID, webhook duplicado/fora de ordem e múltiplos prêmios no mesmo recibo. Só depois avaliar extração de um serviço comum de transferências/payouts. Nenhuma regra comercial ou financeira deve ser alterada nessa etapa.
