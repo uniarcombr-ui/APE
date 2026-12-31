@@ -7,6 +7,7 @@ type Config = { batchSize: number; winnersPerBatch: number; version: number; upd
 export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: Config }) {
   const [config, setConfig] = useState<Config>(initialConfig);
   const [batchSize, setBatchSize] = useState(initialConfig ? String(initialConfig.batchSize) : "");
+  const [winnersPerBatch, setWinnersPerBatch] = useState(initialConfig ? String(initialConfig.winnersPerBatch) : "1");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -15,8 +16,13 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
     event.preventDefault();
     setError(""); setNotice("");
     const size = Number(batchSize);
+    const winners = Number(winnersPerBatch);
     if (!Number.isSafeInteger(size) || size < 1 || size > 100000) {
-      setError("Informe um lote entre 1 e 100.000 títulos.");
+      setError("Informe um grupo entre 1 e 100.000 títulos.");
+      return;
+    }
+    if (!Number.isSafeInteger(winners) || winners < 1 || winners > size) {
+      setError("A quantidade de ganhadores deve ser de 1 até o tamanho do grupo.");
       return;
     }
     setSaving(true);
@@ -24,13 +30,15 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
       const response = await fetch("/api/admin/coupon-draw-config", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ batchSize: size, winnersPerBatch: 1 }),
+        body: JSON.stringify({ batchSize: size, winnersPerBatch: winners }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível salvar a configuração.");
       const saved = body.config as Config;
       setConfig(saved);
-      setNotice("Tamanho configurado para o próximo grupo Pix Prêmio.");
+      setBatchSize(String(saved?.batchSize ?? size));
+      setWinnersPerBatch(String(saved?.winnersPerBatch ?? winners));
+      setNotice("Tamanho do grupo e quantidade de ganhadores configurados para os próximos grupos Pix Prêmio.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao salvar a configuração.");
     } finally { setSaving(false); }
@@ -45,8 +53,11 @@ export function AdminSharedCouponDrawConfig({ initialConfig }: { initialConfig: 
       <label>Quantidade de títulos por grupo
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={batchSize} onChange={(event) => setBatchSize(event.target.value)} required />
       </label>
-      <p className="note-inline">Cada grupo terá 1 ganhador.</p>
-      <div className="round-actions"><button type="submit" disabled={saving}>{saving ? "Salvando…" : config ? "Alterar tamanho do grupo" : "Definir tamanho do grupo"}</button></div>
+      <label>Quantidade de ganhadores por grupo
+        <input type="number" inputMode="numeric" min="1" max={batchSize || "100000"} step="1" value={winnersPerBatch} onChange={(event) => setWinnersPerBatch(event.target.value)} required />
+      </label>
+      <p className="note-inline">Os 50% da arrecadação destinados ao prêmio serão divididos igualmente entre os ganhadores sorteados. O grupo em andamento mantém a quantidade configurada quando foi criado.</p>
+      <div className="round-actions"><button type="submit" disabled={saving}>{saving ? "Salvando…" : config ? "Salvar configuração do grupo" : "Definir configuração do grupo"}</button></div>
     </form>
     <div className="form-feedback-slot" aria-live="polite">
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
