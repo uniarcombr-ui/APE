@@ -621,3 +621,17 @@ Decisão aprovada:
 - A chave pré-cadastrada é destinada ao saque da comissão do Vendedor. Não altera o fluxo de pagamento dos títulos nem a cobrança integral do repasse de vendas CASH via Mercado Pago.
 
 **Estado de implementação:** decisão registrada; o código ainda precisa ser alterado para que o cadastro direto do Vendedor, o armazenamento protegido da chave e o saque sem entrada de chave na maquininha estejam integrados e cobertos por testes. Não considerar esta regra implementada até a conclusão desses itens e validação da CI.
+
+### 10.24 — Adequação da Área do Jogador e dos fluxos Super Sena (31/12/2026)
+
+Decisão aprovada:
+- A Área do Jogador faz parte da plataforma APE e deve ser mantida/adequada para o Super Sena; não pode ser descartada durante a refatoração da Área do Vendedor.
+- A identidade do jogador, autenticação, perfil, histórico, carteira quando aplicável, solicitações de saque, consulta de participações e resgate de prêmios devem integrar a arquitetura comum da APE. Não criar uma segunda plataforma ou fluxos financeiros paralelos para o Super Sena.
+- O jogador deve consultar suas próprias compras/participações do Super Sena, números/bilhetes, rodadas e resultados, prêmios apurados, situação de resgate/transferência e histórico correspondente, respeitando autorização por usuário e privacidade.
+- Compra e pagamento devem seguir os serviços canônicos compartilhados da APE e as modalidades aprovadas (Pix ou dinheiro no fluxo operacional do Vendedor); não expor ao jogador controles internos de Vendedor, fechamento, repasse ou comissão.
+- Prêmios são resgatados exclusivamente por QR Code e transferência Pix, com chave informada pelo próprio jogador no fluxo de resgate, confirmação canônica do provedor, idempotência e conciliação. O prazo de resgate é de sete dias corridos após a publicação do resultado. Não há entrega externa nem pagamento de prêmio em espécie.
+- As regras próprias do Super Sena permanecem próprias: rodadas, número de seis algarismos, categorias dezena/centena/milhar/quina/sena, multiplicadores aprovados e pagamento apenas da categoria de maior precisão acertada. O restante do fluxo do jogador é compartilhado com a plataforma.
+
+**Auditoria inicial da branch:** src/app/player/page.tsx atualmente redireciona para /login e está marcado como página aposentada; portanto, a Área do Jogador não está implementada nessa branch. src/components/purchases/numeric-game-purchase-form.tsx é uma interface de operação de compra usada pelo fluxo do Vendedor, não substitui a área autenticada do jogador. A consulta e o resgate público de cupom Pix Prêmio também não substituem o histórico/área autenticada do jogador do Super Sena. É necessário mapear modelos, APIs de participações, resultados, prêmios e carteira antes de construir/reativar a área.
+
+**Estado de implementação:** decisão e lacuna registradas; nenhuma tela ou fluxo da Área do Jogador foi alterado neste commit. Não considerar a área adequada até que autenticação, consultas próprias, histórico, participações, resultados, resgate e testes de autorização estejam implementados e validados.
