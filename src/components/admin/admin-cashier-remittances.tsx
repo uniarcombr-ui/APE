@@ -6,8 +6,7 @@ type Charge = {
   id: string;
   cashierId: string;
   cashier: { id: string; username: string; fullName: string | null } | null;
-  productCode: string;
-  amountCents: number;
+    amountCents: number;
   createdAt: string;
   settlement: { settledAt: string; periodStartAt: string; cashSalesCents: number; commissionCents: number };
 };
@@ -79,7 +78,7 @@ export function AdminCashierRemittances() {
       {charges.map((charge) => (
         <article className="cashier-settlement-history-item" key={charge.id}>
           <strong>{charge.cashier?.fullName || charge.cashier?.username || charge.cashierId}</strong>
-          <p>Super Sena · Repasse: <strong>{money(charge.amountCents)}</strong></p>
+          <p>Repasse consolidado: <strong>{money(charge.amountCents)}</strong></p>
           <small>Fechamento: {new Date(charge.settlement.settledAt).toLocaleString("pt-BR")}</small>
           <label className="admin-cashier-remittance-reference">
             Referência/observação (opcional)
