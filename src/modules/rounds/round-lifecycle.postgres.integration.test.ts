@@ -148,9 +148,11 @@ suite("PostgreSQL numeric round lifecycle", () => {
       settleNumericRoundPrizes(prisma, round.id),
     ]);
     expect(results.every((result) => result.status === "settled")).toBe(true);
+    // Settlement records the prize obligation; wallet credit is intentionally
+    // excluded and the actual payout is handled through the Pix redemption flow.
     expect(await prisma.ledgerEntry.count({
       where: { idempotencyKey: `numeric-prize-credit:${line.id}` },
-    })).toBe(1);
+    })).toBe(0);
     const saved = await prisma.numericParticipationLine.findUniqueOrThrow({ where: { id: line.id } });
     expect(saved.prizeCents).toBe(4_000_000);
     expect(saved.prizeCreditedAt).not.toBeNull();
