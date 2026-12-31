@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const where = { cashierId: user.id, productCode: "SUPER_SENA" };
+    const where = { cashierId: user.id };
     const [total, charges, pendingCount] = await Promise.all([
       authPrisma.cashierRemittanceCharge.count({ where }),
       authPrisma.cashierRemittanceCharge.findMany({
@@ -43,9 +43,9 @@ export async function GET(request: NextRequest) {
         manuallyConfirmedAt: charge.manuallyConfirmedAt?.toISOString() ?? null,
       })),
       pagination: { page, pageSize: 20, total, totalPages: Math.ceil(total / 20) },
-      superSenaBlocked: pendingCount > 0,
+      financiallyBlocked: pendingCount > 0,
     }, { headers });
   } catch {
-    return NextResponse.json({ error: "Não foi possível carregar as cobranças do Super Sena." }, { status: 500, headers });
+    return NextResponse.json({ error: "Não foi possível carregar as cobranças de repasse." }, { status: 500, headers });
   }
 }
