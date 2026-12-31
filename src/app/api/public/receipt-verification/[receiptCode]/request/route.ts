@@ -101,7 +101,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         return { id: line.id, grossCents, oldRequestId: line.prizePaymentRequest?.id ?? null };
       });
       const fees = calculatePrizeFeeBatch(feeLines);
-      // Keep the receipt request and fee allocation; the administrator performs and confirms the Pix manually.
+      // Persist the complete fee allocation before requesting the provider transfer.
 
       const batchId = "ppb_" + randomUUID().replace(/-/g, "");
       const now = new Date();
