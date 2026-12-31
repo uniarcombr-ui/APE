@@ -151,6 +151,22 @@ As duas especificações de produto devem conter somente suas regras próprias e
 - Transferência só marcada como paga após confirmação canônica do provedor.
 - Remoção de caminhos de prêmio em espécie, mercadoria, pagamento manual e funcionalidades de loja que não pertençam à arquitetura atual.
 
+## 10. Progresso da refatoração nesta etapa
+
+Foram feitas alterações incrementais para retirar dependências diretas do Super Sena em partes do fluxo financeiro compartilhado:
+
+- A criação de compra numérica agora consulta qualquer cobrança pendente do cambista, sem filtrar por produto, e usa o erro `CASHIER_FINANCIAL_BLOCKED`. O bloqueio é associado ao login do cambista.
+- A quitação de uma cobrança libera os créditos de comissão ligados ao `settlementId`, sem filtrar por `productCode`; os eventos de auditoria passaram a usar nomes genéricos.
+- A API do cambista lista cobranças sem filtro de produto e informa `financiallyBlocked` como estado financeiro consolidado.
+- A API administrativa lista e confirma cobranças sem exigir `SUPER_SENA` no registro.
+- O histórico de fechamentos do cambista passou a consultar todos os fechamentos do login, sem filtro por produto.
+- A interface do cambista e a área administrativa passaram a apresentar cobranças e bloqueio como estrutura financeira comum. A tela de histórico deixou de exibir os campos antigos de pagamento de prêmio em dinheiro e contagem de jogos.
+- Testes de serviço e rotas foram atualizados para cobrir o bloqueio, a liberação e as consultas sem dependência de produto.
+
+**Commits desta etapa:** `aaffd9c`, `653ef11`, `907a881`, `00f0388`, `5a1beba`, `57a61c0`, `699d878`, `824c916`, `0dd2b9e`, `8493586`, `d6ebc96`, `2e9586b`, `20f1ac1`, `2818628`, `04b657a`, `f5ee1e1`.
+
+Essas alterações são parciais. O fechamento automático ainda é criado com identidade de Super Sena e não consolida corretamente as vendas dos dois produtos. A emissão CASH do Pix Prêmio continua fora da compra canônica; a interface de venda do Pix Prêmio ainda não está conectada. A integração do resgate do Super Sena ainda não foi convergida com a transferência Pix do Pix Prêmio. Não declarar a arquitetura unificada concluída.
+
 ## 10. Validação e limites de entrega
 
 - A CI #228 validou o commit `e51ddc8`, não as alterações posteriores. Consultar a CI vinculada ao HEAD atual antes de declarar validação.
