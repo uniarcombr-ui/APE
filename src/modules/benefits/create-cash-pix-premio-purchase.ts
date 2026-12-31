@@ -26,12 +26,12 @@ export async function createCashPixPremioPurchase(
     const existing = await tx.purchase.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (existing) {
       if (existing.productCode !== "PIX_PREMIO" || existing.paymentMethod !== "CASH"
-        || existing.cashierId !== cashier.id || existing.totalCents !== input.purchaseAmountCents
+        || existing.cashierId !== cashier.id
         || existing.status !== "CONFIRMED" || !existing.receiptCode) {
         throw new Error("PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT");
       }
       const coupon = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (!coupon || coupon.issuedById !== cashier.id) throw new Error("PIX_PREMIO_CASH_PURCHASE_INVARIANT");
+      if (!coupon || coupon.issuedById !== cashier.id || coupon.purchaseAmountCents !== existing.totalCents) throw new Error("PIX_PREMIO_CASH_PURCHASE_INVARIANT");
       const batch = await tx.couponBatch.findUnique({ where: { id: coupon.batchId } });
       return { purchase: existing, coupon, batch, replayed: true };
     }
