@@ -207,3 +207,4 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A consulta pública expõe apenas os estados do provedor, sem revelar a chave Pix; a interface libera o formulário somente para falha terminal confirmada.
 - A resposta da criação Asaas agora valida a presença do identificador antes de persistir a associação. Resposta sem ID é tratada como ambígua e permanece sujeita à reconciliação por referência externa.
 - Validação CI do commit inicial de correção ainda deve ser concluída; o fluxo completo (testes, lint, migrações, integração e build web) permanece pendente de resultado verde. Nenhuma APK foi gerada; não houve merge, release ou deploy.
+- Correção adicional de configuração: a reconciliação interna usa agora `ASAAS_PIX_EXIT_WEBHOOK_TOKEN`, a mesma variável documentada e validada pelo endpoint de webhook de saída. A variável anterior não constava no `.env.example` e faria a reconciliação falhar com configuração ausente.
