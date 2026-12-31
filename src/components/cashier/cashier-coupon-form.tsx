@@ -37,7 +37,8 @@ function toCents(value: string) {
 }
 
 export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boolean; onScan?: () => void }) {
-  const [amount, setAmount] = useState("0,00");
+  const [priceCents, setPriceCents] = useState<number | null>(null);
+  const [priceLoading, setPriceLoading] = useState(true);
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
   const [error, setError] = useState("");
@@ -46,6 +47,23 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const [printMessage, setPrintMessage] = useState("");
 
   const couponUrl = coupon?.qrPayload ?? "";
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/cashier/coupons/pix", { cache: "no-store" })
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok || !Number.isSafeInteger(body.priceCents) || body.priceCents < 100) {
+          throw new Error(body.error ?? "Não foi possível consultar o preço do título.");
+        }
+        if (active) setPriceCents(body.priceCents);
+      })
+      .catch((reason) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Falha ao consultar o preço do título.");
+      })
+      .finally(() => { if (active) setPriceLoading(false); });
+    return () => { active = false; };
+  }, []);
+
   const printRequestIdRef = useRef<string | null>(null);
   const qrDataUrl = useMemo(() => {
     if (!couponUrl) return "";
@@ -57,7 +75,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
 
   const newSale = useCallback(() => {
     setCoupon(null);
-    setAmount("0,00");
     setError("");
     setPrintMessage("");
     setIdempotencyKey(makeIdempotencyKey());
@@ -104,27 +121,9 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     window.print();
   }
 
-  function formatTerminalAmount(digits: string) {
-    const normalized = digits.replace(/\D/g, "").slice(0, 11).replace(/^0+(?=\d)/, "").padStart(3, "0");
-    const whole = (normalized.slice(0, -2) || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    return `${whole},${normalized.slice(-2)}`;
-  }
-
-  function appendKey(key: string) {
-    setAmount((current) => {
-      const digits = current.replace(/\D/g, "");
-      if (key === "clear") return "0,00";
-      if (key === "back") return formatTerminalAmount(digits.slice(0, -1));
-      if (!/^\d$/.test(key) || digits.length >= 11) return current;
-      return formatTerminalAmount(digits + key);
-    });
-    setError("");
-  }
-
   async function issue() {
-    const purchaseAmountCents = toCents(amount);
-    if (!purchaseAmountCents) {
-      setError(appMode ? "Valor mínimo: R$ 1,00." : "Informe uma compra de pelo menos R$ 1,00, com até duas casas decimais.");
+    if (priceCents === null || priceLoading) {
+      setError("O preço do título ainda não está disponível.");
       return;
     }
     setSubmitting(true);
@@ -134,7 +133,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const response = await fetch("/api/cashier/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey, purchaseAmountCents }),
+        body: JSON.stringify({ idempotencyKey }),
       });
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
@@ -155,17 +154,12 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       {!coupon ? (
         <>
           <div className="cashier-terminal-amount-group">
-            <label className="cashier-terminal-amount-label" htmlFor="purchase-amount">Valor do título (R$)</label>
-            <input id="purchase-amount" className="cashier-terminal-amount" type="text" inputMode="none" placeholder="0,00" value={amount} readOnly disabled={submitting} required aria-label="Valor da compra" />
+            <span className="cashier-terminal-amount-label">Valor do Título de Capitalização</span>
+            <strong className="cashier-terminal-amount" aria-live="polite">
+              {priceLoading ? "CONSULTANDO…" : priceCents === null ? "INDISPONÍVEL" : money(priceCents)}
+            </strong>
           </div>
-          <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
-            {["1","2","3","4","5","6","7","8","9","back","0","clear"].map((key) => (
-              <button key={key} type="button" className={key === "back" ? "is-utility" : key === "clear" ? "is-utility is-clear" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : key === "clear" ? "Limpar valor" : undefined}>
-                {key === "back" ? "⌫" : key === "clear" ? "LIMPAR" : key}
-              </button>
-            ))}
-          </div>
-          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR TÍTULO"}</button>
+          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || priceLoading || priceCents === null}>{submitting ? "AGUARDE…" : "EMITIR TÍTULO EM DINHEIRO"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         </>
