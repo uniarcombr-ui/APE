@@ -13,7 +13,7 @@ As únicas diferenças entre os produtos são:
 - numeração e modalidade de sorteio;
 - cálculo, apuração e elegibilidade dos prêmios.
 
-**Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio que seleciona a quantidade de ganhadores definida no snapshot do grupo.
+**Pix Prêmio:** títulos entram em uma fila e grupo global; cada grupo fechado realiza um sorteio que seleciona a quantidade de ganhadores definida no snapshot do grupo. O Administrador Geral configura, para os próximos grupos, o tamanho do grupo e a quantidade de ganhadores (de 1 até o tamanho do grupo); o padrão inicial é um ganhador. Alterações não modificam o grupo já em andamento.
 
 **Super Sena:** títulos numéricos participam de rodadas; um sorteio pode contemplar vários ganhadores nas categorias dezena, centena, milhar, quina e sena.
 
@@ -108,6 +108,7 @@ A interface deve representar uma única operação:
 - tela inicial com APE, SUPER SENA, PIX PRÊMIO e MENU DO CAMBISTA;
 - cada produto mantém apenas a tela de venda/numeração que suas regras exigem;
 - ambos usam os mesmos controles de pagamento, confirmação, bloqueio e impressão, adaptando somente os dados do título;
+- o grupo global Pix Prêmio mantém snapshot de tamanho e quantidade configurável de ganhadores; o padrão inicial é um, sem impedir configuração de múltiplos ganhadores;
 - o menu do cambista apresenta uma carteira, um histórico de fechamento consolidado, uma lista de cobranças e uma ação de saque;
 - estado financeiro e bloqueio são únicos para o login e devem refletir em todas as maquininhas vinculadas ao mesmo cambista.
 
@@ -118,6 +119,8 @@ A interface deve representar uma única operação:
 - O modelo `Coupon` passou a persistir `numberInBatch`, com unicidade por grupo. A alocação sequencial usa o próximo espaço do grupo global, e as rotas de emissão/consulta expõem número do grupo e número da sorte com zeros à esquerda.
 - A impressão do Pix Prêmio agora chama o método Android `imprimirTituloPixPremioJson`, que já existe no APK e utiliza o renderizador específico do Título de Capitalização.
 - O estado de confirmação Pix expõe o código do título somente ao cambista autenticado que criou a compra. O título é carregado após confirmação efetiva; a impressão não é usada como prova de pagamento.
+- A configuração global de sorteio do Pix Prêmio é editável pelo Administrador Geral: `batchSize` e `winnersPerBatch`, com validação de 1 até o tamanho do grupo. A alteração vale para grupos futuros; cada grupo mantém o snapshot de tamanho e quantidade de ganhadores definido na criação.
+- O formulário administrativo informa que os 50% da arrecadação destinados ao prêmio são divididos igualmente entre os ganhadores sorteados. A configuração inicial usa um ganhador, mas não é uma regra fixa.
 - A migração `20261231020000_coupon_lucky_number` preenche números existentes de forma determinística e cria a chave única por grupo.
 
 A alteração foi implementada no código e está aguardando validação completa da CI (TypeScript, testes, lint, migrações, integração PostgreSQL e build). Não considerar o fluxo aprovado antes de todos os jobs terminarem com sucesso.
@@ -405,3 +408,36 @@ Auditoria realizada sobre a árvore recursiva do commit `acdc87c31fa6bb62ac9c02a
 6. atualizar este documento com cada evidência e só avançar de etapa após CI verde.
 
 Nenhuma regra comercial foi alterada nesta auditoria. Nenhum dado foi migrado, nenhuma transferência real foi iniciada e nenhum APK foi gerado.
+
+### 10.17 — Consolidação de decisões implementadas no código e ainda insuficientemente registradas (31/12/2026)
+
+Esta seção registra decisões que já aparecem na implementação, mas estavam descritas de forma incompleta ou contraditória no documento oficial. O código foi usado como evidência de comportamento implementado; esta atualização documental não cria nem altera regra comercial.
+
+**Pix Prêmio — quantidade configurável de ganhadores por grupo**
+
+- A quantidade de ganhadores não é fixa em um. O padrão inicial é um, mas o Administrador Geral pode configurar `winnersPerBatch` entre 1 e `batchSize`, com tamanho do grupo entre 1 e 100.000 títulos.
+- A configuração é global, compartilhada por todas as lojas, e as alterações passam a valer para o próximo grupo criado. O grupo em andamento preserva o tamanho e a quantidade de ganhadores registrados em seu snapshot.
+- Os 50% da arrecadação destinados ao prêmio são divididos igualmente entre os ganhadores selecionados. A distribuição comercial permanece 50% ganhadores, 30% plataforma e 20% cambista; a configuração do número de ganhadores não altera esses percentuais.
+- Evidências: `src/app/api/admin/coupon-draw-config/route.ts` valida os limites; `src/components/admin/admin-shared-coupon-draw-config.tsx` expõe os dois parâmetros e informa o efeito somente nos próximos grupos; `src/modules/benefits/issue-coupon.ts` aplica a configuração e o snapshot; `CouponBatch.winnersPerBatch` persiste a regra por grupo.
+- A expressão “um ganhador” deve ser entendida somente como configuração inicial/padrão, não como limite permanente.
+
+**Taxas de resgate — cálculo individual e apresentação prévia**
+
+- A regra comercial e os percentuais já constam na seção 10.14; esta auditoria confirma sua implementação técnica na branch.
+- `src/domain/prize-fees.ts` calcula 5% de taxa administrativa e 5% de taxa de transação bancária por prêmio individual, com incidência a partir de R$ 1.000,00 inclusive. `calculatePrizeFeeBatch` aplica o limite separadamente a cada linha/ganhador e só depois agrega os totais.
+- `src/app/api/public/receipt-verification/[receiptCode]/route.ts` calcula a prévia no servidor; `src/components/receipts/receipt-verification.tsx` apresenta valor bruto, taxas discriminadas, total de descontos e líquido antes da solicitação Pix. O POST `src/app/api/public/receipt-verification/[receiptCode]/request/route.ts` persiste os valores calculados e envia ao Asaas o líquido, não o bruto.
+- Os valores são calculados em centavos inteiros. Os testes em `src/domain/prize-fees.test.ts` cobrem o limite de R$ 999,99/R$ 1.000,00, ganhadores independentes, lotes mistos e a situação em que a soma de prêmios abaixo do limite ultrapassa R$ 1.000,00 sem gerar taxa.
+- A taxa não altera a distribuição comercial 50/30/20 nem a comissão de 20% do cambista e não deve ser aplicada ao saque da carteira do cambista. A regra completa permanece na seção 10.14.
+
+**Super Sena — apuração e pagamento são etapas distintas**
+
+- `src/modules/rounds/settle-numeric-round-prizes.ts` calcula e persiste a obrigação de prêmio em `NumericParticipationLine.prizeCents`, com validação do snapshot e transação serializável. Não credita a carteira, não cria por si só a transferência e não marca o prêmio como pago.
+- O resgate é iniciado posteriormente pelo QR Code do recibo, com informação da chave Pix, validação do pagamento original, elegibilidade e prazo de sete dias. O serviço de transferência e o webhook Asaas confirmam o resultado financeiro; a apuração do sorteio não equivale à quitação.
+- Esta distinção deve ser preservada na interface, nos relatórios e nos testes: prêmio apurado, resgate solicitado, transferência em processamento e prêmio pago são estados diferentes.
+
+**Limites e pendências que permanecem**
+
+- A configuração de ganhadores e as taxas estão implementadas no domínio e nos caminhos consultados, mas a unificação do ciclo de vida de resgate entre `CouponPayout` e `PrizePaymentBatch` continua pendente, conforme seção 10.16.
+- A rota POST de resgate numérico ainda precisa de cobertura específica de rota e testes PostgreSQL para concorrência, timeout, webhook duplicado/fora de ordem e recuperação segura; os testes unitários de cálculo das taxas não substituem essa cobertura.
+- A CI #481, no commit `5961bea7564115bdda816a6a29c362a3ea3a0f65`, estava em andamento no momento desta atualização. Não declarar esta atualização validada por CI até que todos os jobs terminem com sucesso.
+- Esta consolidação não altera percentuais, valores mínimos, multiplicadores, prazo de resgate, taxas, provedor ou qualquer outra regra comercial; não executa transferência real, não gera APK, não faz merge e não realiza deploy.
