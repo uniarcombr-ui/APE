@@ -158,10 +158,7 @@ suite("PostgreSQL global coupon draw queue", () => {
       actorId: first.adminId, batchSize: 1, winnersPerBatch: 2,
     })).rejects.toThrow("COUPON_SHARED_DRAW_CONFIG_INVALID");
 
-    // Group size and winner count are configured together for future groups.
-    await updateGlobalCouponDrawConfig({
-      actorId: first.adminId, batchSize: 199, winnersPerBatch: 1,
-    });
+    // Initialize the first group directly with the intended baseline snapshot.
     await updateGlobalCouponDrawConfig({
       actorId: first.adminId, batchSize: 200, winnersPerBatch: 2,
     });
