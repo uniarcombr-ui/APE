@@ -76,12 +76,13 @@ describe("POST /api/auth/login", () => {
   });
 
   it("creates a session for an active PLAYER account", async () => {
-    userLookup.mockResolvedValue({ id: "legacy-player", passwordHash: "encoded", status: "ACTIVE", role: "PLAYER" } as never);
+    userLookup.mockResolvedValue({ id: "player-1", passwordHash: "encoded", status: "ACTIVE", role: "PLAYER" } as never);
     passwordVerify.mockResolvedValue(true);
-    const response = await POST(request({ username: "legacy-player", password: "some-password" }));
+    sessionCreate.mockResolvedValue({ token: "player-session-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") });
+    const response = await POST(request({ username: "player", password: "some-password" }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ authenticated: true });
-    expect(sessionCreate).toHaveBeenCalledWith("legacy-player");
+    expect(sessionCreate).toHaveBeenCalledWith("player-1");
   });
 
   it("creates a session only after a valid active-user password", async () => {
