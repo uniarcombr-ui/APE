@@ -218,3 +218,12 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A configuração antiga em `Setting.numeric_prize_multipliers` não é mais lida na criação de novas compras; o valor aprovado fica no domínio do produto. O registro antigo não é removido automaticamente.
 - A área `AdminStoreManager` foi saneada: deixou de expor edição por loja de comissão, modalidade, tamanho/ganhadores de lote e limite de cupons. O cadastro cria lojas na fila compartilhada, com comissão de referência fixa de 20%; a edição da loja permanece restrita à chave Pix operacional e ao status da loja.
 - As colunas legadas de configuração por loja permanecem no schema para compatibilidade e não são mais alteráveis pela API administrativa de edição. O limite interno de cupons permanece com valor padrão fixo no cadastro, sem campo no painel.
+
+### 10.5 — Quantidade configurável de ganhadores Pix Prêmio
+
+- A configuração global do Pix Prêmio agora aceita tamanho do grupo e quantidade de ganhadores, validando de 1 até o tamanho do grupo.
+- O grupo em andamento mantém seu snapshot original de tamanho e quantidade de ganhadores. A configuração alterada será aplicada ao próximo grupo criado.
+- O fundo de premiação continua sendo 50% da arrecadação do grupo, sem redução ou aumento do percentual por causa da quantidade de ganhadores. O fundo é dividido igualmente entre os ganhadores sorteados.
+- O sorteio escolhe ganhadores distintos, sem reposição. Cada título vencedor recebe um valor individual persistido em centavos; eventual sobra indivisível de centavos é atribuída um centavo por vez aos primeiros vencedores na ordem aleatória sorteada.
+- A API de resgate, a consulta pública e a consulta da maquininha utilizam o valor individual persistido do título vencedor, não um valor uniforme presumido para todos.
+- Foi adicionada a coluna opcional `Coupon.prizeAmountCents` e migração de backfill para preservar o valor de prêmios de ganhadores históricos.
