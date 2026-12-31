@@ -246,7 +246,7 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 
 - **Mercado Pago — compra de títulos:** `src/app/api/payments/mercadopago/webhook/route.ts` e `src/modules/payments/reconcile-pix-payment.ts` convergem para `confirmPixPayment` quando o pagamento está aprovado. Estados terminais negativos convergem para `cancelPendingPixPurchase`. A confirmação confere referência externa, moeda, valor e modalidade Pix; o serviço central usa transação serializável, bloqueio das linhas de compra/pagamento e retry limitado para conflitos de serialização.
 - **Asaas — transferências de saída:** `src/app/api/internal/asaas/transfers/reconcile/route.ts` recupera transferências existentes por referência externa quando necessário e chama o mesmo handler canônico `src/app/api/payments/asaas/transfers/webhook/route.ts` usado pelas notificações. A reconciliação não cria nem reenvia transferências. O handler consulta novamente o estado canônico e valida referência, valor e destino antes de registrar conclusão.
-- **Asaas — cobranças de repasse:** `src/app/api/payments/asaas/webhook/route.ts` e `src/app/api/internal/asaas/billing/reconcile/route.ts` ainda implementam a transição de cobrança em dois trechos separados. Ambos validam os dados canônicos e usam atualização condicional/transação, mas ainda falta extrair um único caso de uso compartilhado de quitação. Esta é uma pendência real de unificação; não declarar esse fluxo concluído.
+- **Asaas — cobranças de repasse:** a reconciliação periódica em `src/app/api/internal/asaas/billing/reconcile/route.ts` agora encaminha pagamentos candidatos ao mesmo handler canônico `src/app/api/payments/asaas/webhook/route.ts` usado pelas notificações. O ID sintético é determinístico por pagamento, e o handler consulta novamente o estado canônico e executa a atualização condicional e a liberação idempotente do contador. Foi adicionado teste de rota cobrindo convergência, múltiplas correspondências, pagamento pendente, autenticação e configuração ausente. A validação CI desta alteração ainda está pendente.
 - A rotina `scripts/internal-scheduler-worker.mjs` desativa as reconciliações Asaas quando o segredo não está configurado. O job de expiração do Super Sena também é opcional no worker. A ativação operacional depende da configuração correta dos segredos; não alterar segredos nem ambiente de produção nesta etapa.
 - O texto antigo da seção 10.1, que dizia faltar endpoint ativo para o resgate numérico, está **superado** pelas implementações descritas nas seções 10.2 e 10.3. A seção 10.1 deve ser lida como registro histórico da auditoria anterior, não como estado atual.
 
@@ -254,8 +254,7 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 
 **Próximas correções técnicas, antes de declarar a arquitetura financeira concluída:**
 
-1. Extrair a quitação de cobranças Asaas para um serviço de domínio único usado pelo webhook e pelo polling, preservando as validações canônicas e a liberação idempotente do contador da loja.
-2. Criar testes PostgreSQL que executem webhook e polling simultaneamente para a mesma cobrança Asaas e confirmem uma única quitação/liberação.
-3. Investigar a divergência do teste de liquidação numérica (#420) na origem do cálculo/snapshot e corrigir o teste ou a implementação conforme a regra aprovada — nunca ajustar apenas o valor esperado sem evidência.
-4. Validar retries e estados ambíguos de transferência, inclusive evento duplicado/fora de ordem e consulta concorrente, sem criar uma segunda transferência.
-5. Manter CI verde antes de avançar para merge. Nenhum merge, APK ou deploy autorizado nesta etapa.
+1. Criar teste PostgreSQL de concorrência entre webhook e polling para a mesma cobrança Asaas e confirmar uma única quitação/liberação.
+2. Investigar a divergência do teste de liquidação numérica (#420) na origem do cálculo/snapshot e corrigir o teste ou a implementação conforme a regra aprovada — nunca ajustar apenas o valor esperado sem evidência.
+3. Validar retries e estados ambíguos de transferência, inclusive evento duplicado/fora de ordem e consulta concorrente, sem criar uma segunda transferência.
+4. Manter CI verde antes de avançar para merge. Nenhum merge, APK ou deploy autorizado nesta etapa.
