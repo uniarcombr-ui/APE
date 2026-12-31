@@ -80,10 +80,10 @@ A única ação financeira manual de rotina é confirmar o recebimento quando o 
 
 ## 8. Provedores financeiros — responsabilidades por fluxo
 
-- **Pix Prêmio — entrada:** Mercado Pago. A compra do Título de Capitalização é paga via Pix pela API do Mercado Pago. O QR Code/cobrança é criado pelo backend; a emissão do título e sua entrada na fila global dependem da confirmação efetiva, validada e idempotente do pagamento pelo Mercado Pago.
-- **Prêmios dos dois produtos — modalidade exclusiva:** todo prêmio do Pix Prêmio e do Super Sena é pago exclusivamente por transferência Pix ao ganhador, dentro da plataforma APE. O ganhador lê o QR Code do Título de Capitalização, informa sua chave Pix e solicita o resgate; o backend valida título, resultado, elegibilidade, prazo, valor e chave, registra a solicitação de forma transacional/idempotente e só conclui o pagamento após confirmação canônica do provedor.
-- **Pix Prêmio — saída:** Asaas. A transferência do prêmio ao ganhador é realizada pela API do Asaas, conforme o fluxo de resgate definido no documento funcional do Pix Prêmio.
-- **Super Sena — saída:** a modalidade também é exclusivamente Pix e deve ocorrer pelo fluxo digital da plataforma. O provedor e o contrato técnico de transferência devem seguir a definição funcional própria do Super Sena; não presumir um provedor que não esteja especificado.
+- **Entrada — compra/pagamento de títulos dos dois produtos:** Mercado Pago. Toda compra de Título de Capitalização, Pix Prêmio ou Super Sena, paga via Pix, usa a API do Mercado Pago. O backend cria a cobrança e somente confirma a compra/emite ou aloca o título após confirmação efetiva, validada e idempotente do pagamento. A venda recebida em dinheiro pelo cambista continua registrada como modalidade CASH, não como transferência de saída.
+- **Saída — qualquer saque ou transferência para fora da APE:** Asaas. Todas as transferências de saída são executadas pelas APIs do Asaas, sem exceção, incluindo o pagamento de prêmios Pix do Pix Prêmio e do Super Sena e o saque via Pix da carteira digital consolidada do cambista.
+- **Resgate de prêmio:** todo prêmio dos dois produtos é pago exclusivamente por transferência Pix ao ganhador, dentro da plataforma APE. O ganhador lê o QR Code do Título de Capitalização, informa sua chave Pix e solicita o resgate; o backend valida título, resultado, elegibilidade, prazo, valor e chave, registra a solicitação de forma transacional/idempotente e só conclui o pagamento após confirmação canônica do Asaas.
+- **Saque da carteira do cambista:** a carteira é única e consolidada entre os produtos; toda solicitação de saque usa a API do Asaas e somente pode utilizar o saldo disponível, excluindo valores bloqueados.
 - Não existe prêmio em dinheiro físico, mercadoria, retirada presencial, entrega externa ou pagamento direto por cambista/loja. CASH refere-se somente à modalidade de venda em dinheiro recebida pelo cambista, nunca à modalidade de pagamento de prêmio.
 - As integrações devem manter credenciais, referências externas, webhooks, reconciliação e registros separados por produto e finalidade. Não compartilhar cobrança de compra com transferência de prêmio.
 - Não ativar pagamentos ou transferências reais em produção, não alterar credenciais e não realizar deploy sem autorização operacional expressa.
@@ -147,7 +147,7 @@ Não ativar o fluxo em produção sem os testes de ponta a ponta. Não existe ce
 - As pendências e bloqueios são independentes por produto.
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
-- No Pix Prêmio, Mercado Pago é o provedor de recebimento das compras e Asaas é o provedor de transferência dos prêmios. No Super Sena, preservar os fluxos próprios definidos em seu documento funcional.
+- Nos dois produtos, Mercado Pago é o provedor de entrada para pagamentos de títulos; Asaas é o provedor de saída para todos os saques e transferências, incluindo prêmios e saque da carteira consolidada do cambista.
 - Como o banco será novo e não haverá carga de dados anteriores, código de produtos/mercadorias, resgates externos e fluxos financeiros revogados deve ser removido após verificar dependências internas; não manter caminhos de compatibilidade apenas para preservar registros que não serão migrados.
 
 ## 12. Limites e autorização
