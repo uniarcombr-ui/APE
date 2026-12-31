@@ -28,13 +28,6 @@ function makeIdempotencyKey() {
   return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
-function toCents(value: string) {
-  const normalized = value.trim().replace(",", ".");
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(normalized)) return null;
-  const [whole, fraction = ""] = normalized.split(".");
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return Number.isSafeInteger(cents) && cents >= 100 && cents <= 2_147_483_647 ? cents : null;
-}
 
 export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boolean; onScan?: () => void }) {
   const [priceCents, setPriceCents] = useState<number | null>(null);
@@ -90,7 +83,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       if (detail.success && appMode) window.setTimeout(newSale, 700);
     }
     window.addEventListener("ape:pix-premio-print-result", onPrintResult);
-    return () => window.removeEventListener("mvp:coupon-print-result", onPrintResult);
+    return () => window.removeEventListener("ape:pix-premio-print-result", onPrintResult);
   }, [appMode, newSale]);
 
 
@@ -136,7 +129,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
         body: JSON.stringify({ idempotencyKey }),
       });
       const body = await response.json() as IssueResponse;
-      if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
+      if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o Título de Capitalização.");
       setCoupon(body.coupon);
       if (appMode && window.AndroidPrinter?.imprimirTituloPixPremioJson) {
         window.setTimeout(() => printCoupon(body.coupon!), 0);
@@ -167,11 +160,12 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
         <>
           <div className="cashier-coupon-ticket">
             <p className="cashier-coupon-ticket-brand"><strong>PIX PRÊMIO</strong></p>
-            <p className="cashier-coupon-ticket-store">Loja: <strong>{coupon.storeName}</strong></p>
-            {!appMode && <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>}
-            {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" /> }
+            <p className="cashier-coupon-ticket-store">Nº DO GRUPO: <strong>{coupon.groupNumber}</strong></p>
+            <p className="cashier-coupon-ticket-store">Nº DA SORTE: <strong>{coupon.luckyNumber}</strong></p>
+            {!appMode && <p>Valor do título: <strong>{money(coupon.purchaseAmountCents)}</strong></p>}
+            {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do título ${coupon.code}`} width="240" height="240" /> }
             <p className="cashier-coupon-ticket-code"><strong>{coupon.code}</strong></p>
-            <p className="cashier-coupon-ticket-message">Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.</p>
+            <p className="cashier-coupon-ticket-message">Consulte e autentique seu Título de Capitalização pelo QR Code. O prêmio é pago exclusivamente via Pix ao ganhador.</p>
           </div>
           {printMessage && <p role="status" className="note-inline">{printMessage}</p>}
           <div className="round-actions cashier-coupon-actions">
