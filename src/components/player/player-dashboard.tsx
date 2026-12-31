@@ -18,6 +18,7 @@ export function PlayerDashboard() {
   const [purchaseLoading, setPurchaseLoading] = useState(false);
   const [pixCheckout, setPixCheckout] = useState<{ copyPaste: string; qrCodeBase64: string | null; ticketUrl: string | null } | null>(null);
   const [purchaseNotice, setPurchaseNotice] = useState("");
+  const [pendingIdempotencyKey, setPendingIdempotencyKey] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -39,13 +40,16 @@ export function PlayerDashboard() {
     setError("");
     setPurchaseNotice("");
     setPixCheckout(null);
+    const idempotencyKey = pendingIdempotencyKey ?? crypto.randomUUID();
+    setPendingIdempotencyKey(idempotencyKey);
     try {
       const response = await fetch("/api/player/purchases", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+        body: JSON.stringify({ idempotencyKey }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível criar a cobrança Pix.");
+      setPendingIdempotencyKey(null);
       if (body.pixCheckout?.copyPaste) setPixCheckout(body.pixCheckout);
       setPurchaseNotice(body.paymentActionRequired ? "Compra registrada. O título será confirmado somente após a validação do pagamento." : "Esta compra já está confirmada.");
     } catch (reason) {
