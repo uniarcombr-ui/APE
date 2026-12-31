@@ -70,6 +70,10 @@ O título impresso identifica **PIX PRÊMIO**, contém **Nº DO GRUPO** e **Nº 
 - Cada ganhador tem até **7 dias corridos contados da publicação do resultado** para solicitar o resgate. Após esse prazo, o direito ao prêmio expira e o valor fica destinado à APE, sujeito ao registro contábil próprio.
 - A forma de resgate é comum aos dois produtos: leitura do QR Code do Título de Capitalização, informação da chave Pix, validação pelo servidor e transferência de saída pelo provedor vigente. Os detalhes técnicos e de segurança desse fluxo ficam exclusivamente em `docs/INTEGRACAO_PRODUTOS_APE.md`.
 
+### 5.1 Taxas extraordinárias no resgate
+
+O resgate dos prêmios Pix Prêmio segue a regra financeira comum da APE: para valor bruto agregado igual ou superior a R$ 1.000,00 no mesmo recibo/lote, descontar 5% de taxa administrativa e 5% de taxa de transação bancária. Abaixo do limite, não há esses descontos. A tela acessada pela leitura do QR Code deve informar, antes da confirmação, o valor bruto, cada taxa, o total descontado e o valor líquido a receber. O limite, a base agregada, a alocação proporcional por linha e a persistência dos valores seguem docs/INTEGRACAO_PRODUTOS_APE.md, seção 7.1. A regra não altera a distribuição comercial 50% ganhador, 30% plataforma e 20% cambista.
+
 ## 6. Identificação e impressão do título
 
 - O documento emitido é um **Título de Capitalização**.
