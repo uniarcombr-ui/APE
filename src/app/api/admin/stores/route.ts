@@ -17,11 +17,6 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(6).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
-  couponBatchSize: z.number().int().min(1).max(100000).optional(),
-  couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
-  couponLimit: z.number().int().min(1).max(100000).default(100),
-  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
@@ -40,7 +35,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true, createdAt: true,
+        id: true, name: true, status: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -97,11 +92,11 @@ export async function POST(request: NextRequest) {
       const createdStore = await tx.store.create({
         data: {
           name: parsed.data.name,
-          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
+          commissionRateBasisPoints: 2000,
           couponDrawMode: "SHARED",
           couponBatchSize: null,
           couponWinnersPerBatch: null,
-          couponLimit: parsed.data.couponLimit,
+          couponLimit: 100,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
@@ -117,8 +112,7 @@ export async function POST(request: NextRequest) {
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
-            couponDrawMode: createdStore.couponDrawMode, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints,
+            commissionRateBasisPoints: 2000, cashierCommissionBasisPoints: 2000,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
