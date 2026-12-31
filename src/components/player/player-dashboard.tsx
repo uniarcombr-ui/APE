@@ -15,6 +15,9 @@ export function PlayerDashboard() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [purchaseLoading, setPurchaseLoading] = useState(false);
+  const [pixCheckout, setPixCheckout] = useState<{ copyPaste: string; qrCodeBase64: string | null; ticketUrl: string | null } | null>(null);
+  const [purchaseNotice, setPurchaseNotice] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -31,11 +34,43 @@ export function PlayerDashboard() {
     return () => { active = false; };
   }, []);
 
+  async function buySuperSena() {
+    setPurchaseLoading(true);
+    setError("");
+    setPurchaseNotice("");
+    setPixCheckout(null);
+    try {
+      const response = await fetch("/api/player/purchases", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Não foi possível criar a cobrança Pix.");
+      if (body.pixCheckout?.copyPaste) setPixCheckout(body.pixCheckout);
+      setPurchaseNotice(body.paymentActionRequired ? "Compra registrada. O título será confirmado somente após a validação do pagamento." : "Esta compra já está confirmada.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao criar compra.");
+    } finally { setPurchaseLoading(false); }
+  }
+
   return <main className="player-dashboard-shell">
     <section className="player-dashboard-heading">
       <p className="eyebrow">Área do Jogador</p>
       <h1>Minhas participações</h1>
       <p>Acompanhe suas compras, números, resultados e situação dos prêmios.</p>
+    </section>
+    <section className="player-purchase-card player-new-purchase">
+      <h2>Participar da Super Sena</h2>
+      <p>Uma participação por compra. Valor atual definido pela plataforma; pagamento somente por Pix nesta área.</p>
+      <button type="button" onClick={buySuperSena} disabled={purchaseLoading}>{purchaseLoading ? "Preparando Pix…" : "Gerar cobrança Pix"}</button>
+      {purchaseNotice && <p role="status">{purchaseNotice}</p>}
+      {pixCheckout && <div className="player-pix-checkout">
+        {pixCheckout.qrCodeBase64 && <img alt="QR Code Pix da compra" src={`data:image/png;base64,${pixCheckout.qrCodeBase64}`} />}
+        <label htmlFor="player-pix-copy-paste">Pix copia e cola</label>
+        <textarea id="player-pix-copy-paste" readOnly value={pixCheckout.copyPaste} />
+        <button type="button" onClick={() => { void navigator.clipboard.writeText(pixCheckout.copyPaste); }}>Copiar código Pix</button>
+        {pixCheckout.ticketUrl && <a href={pixCheckout.ticketUrl} target="_blank" rel="noreferrer">Abrir cobrança</a>}
+      </div>}
     </section>
     {loading && <p role="status">Carregando suas participações…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
