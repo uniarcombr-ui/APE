@@ -96,3 +96,10 @@ O fechamento e sorteio continuam automáticos ao atingir a capacidade registrada
 - Novas compras gravam snapshot dos multiplicadores oficiais. Compras e títulos antigos continuam usando exclusivamente o snapshot originalmente registrado, sem recálculo retroativo.
 - A configuração antiga persistida em `Setting.numeric_prize_multipliers` não deve controlar novas compras. Não é apagada automaticamente para preservar histórico; o serviço de compra utiliza a constante aprovada no código.
 - Portanto, os únicos parâmetros comerciais configuráveis neste escopo são: preço Pix Prêmio, preço Super Sena e tamanho do grupo global Pix Prêmio. A quantidade de ganhadores Pix Prêmio permanece fixa em 1.
+
+## 7. Sem configuração comercial por loja
+
+- O cadastro/edição de loja no Administrador Geral não permite configurar comissão, modalidade de sorteio, tamanho de lote, quantidade de ganhadores ou limite de cupons por loja.
+- As lojas participam da fila global Pix Prêmio; o tamanho do grupo é configurado exclusivamente na tela global descrita na seção 3.
+- A comissão do cambista é fixa em 20% nos dois produtos e não é editável por loja.
+- A edição de cadastro da loja permanece voltada aos dados administrativos, chave Pix operacional e status da loja. Os campos legados de configuração por loja que ainda existem no schema não devem ser usados para criar filas ou regras comerciais distintas.
