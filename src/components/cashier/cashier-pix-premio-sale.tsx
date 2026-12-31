@@ -100,9 +100,16 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
           }
           return;
         }
-        if (["FAILED", "CANCELLED", "EXPIRED"].includes(body.paymentStatus)) {
+        if (["FAILED", "CANCELLED", "EXPIRED", "REFUNDED"].includes(body.paymentStatus)
+          || ["CANCELLED", "REFUNDED"].includes(body.purchaseStatus)) {
           if (active) {
-            setStatus(body.paymentStatus === "EXPIRED" ? "Cobrança Pix expirada." : body.paymentStatus === "CANCELLED" ? "Cobrança Pix cancelada." : "Pagamento Pix não aprovado.");
+            setStatus(body.paymentStatus === "REFUNDED" || body.purchaseStatus === "REFUNDED"
+              ? "Pagamento Pix estornado."
+              : body.paymentStatus === "EXPIRED"
+                ? "Cobrança Pix expirada."
+                : body.paymentStatus === "CANCELLED" || body.purchaseStatus === "CANCELLED"
+                  ? "Cobrança Pix cancelada."
+                  : "Pagamento Pix não aprovado.");
           }
           return;
         }
@@ -206,7 +213,7 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
           {checkout.qrCodeBase64 && <img src={`data:image/png;base64,${checkout.qrCodeBase64}`} alt="QR Code para pagamento Pix do título" width="240" height="240" />}
           {checkout.copyPaste && <button type="button" onClick={() => void copyPixCode()}>{copied ? "CÓDIGO PIX COPIADO" : "COPIAR CÓDIGO PIX"}</button>}
           <p role="status">{status}</p>
-          {["Cobrança Pix expirada.", "Cobrança Pix cancelada.", "Pagamento Pix não aprovado."].includes(status) && <button type="button" onClick={newTitle}>NOVA TENTATIVA</button>}
+          {["Cobrança Pix expirada.", "Cobrança Pix cancelada.", "Pagamento Pix não aprovado.", "Pagamento Pix estornado."].includes(status) && <button type="button" onClick={newTitle}>NOVA TENTATIVA</button>}
           <p>O título somente será emitido após confirmação efetiva do pagamento pelo servidor.</p>
         </>
       )}
