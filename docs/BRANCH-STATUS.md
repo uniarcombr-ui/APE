@@ -178,3 +178,10 @@ Essas alterações são parciais. O fechamento automático agora usa identidade 
 - Não fazer merge em `main`, release ou deploy sem autorização expressa.
 - Não ativar transferências ou cobranças reais nem alterar credenciais sem autorização operacional expressa.
 - Não considerar a refatoração concluída apenas porque a documentação foi atualizada: o código precisa corresponder às regras e passar pela validação completa.
+
+
+### 10.1 Auditoria complementar do resgate numérico
+
+A inspeção de `prisma/schema.prisma`, dos serviços de apuração e dos endpoints Asaas confirmou que a convergência do resgate ainda não pode ser feita com segurança por uma simples alteração no webhook. O modelo `PrizePaymentRequest` contém dados legados e alguns campos de transferência, mas falta o endpoint ativo que permita ao ganhador informar/confirmar sua chave Pix e criar uma solicitação de transferência. A autorização Asaas, o webhook e a reconciliação consultam somente `CouponPayoutTransferAttempt`.
+
+O próximo passo técnico deve criar um serviço de resgate numérico com reserva transacional e idempotência, reutilizar o adaptador Asaas existente, registrar ID e estado canônico da transferência, e ampliar autorização/webhook/reconciliação para o registro numérico. Só depois de validar esse caminho com testes de serviço, rota e PostgreSQL será seguro remover `PRIZE_CREDIT` direto da apuração e excluir a confirmação manual. Não apagar os modelos legados antes de mapear suas referências e registros.
