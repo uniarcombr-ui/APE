@@ -258,3 +258,11 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 2. Investigar a divergência do teste de liquidação numérica (#420) na origem do cálculo/snapshot e corrigir o teste ou a implementação conforme a regra aprovada — nunca ajustar apenas o valor esperado sem evidência.
 3. Validar retries e estados ambíguos de transferência, inclusive evento duplicado/fora de ordem e consulta concorrente, sem criar uma segunda transferência.
 4. Manter CI verde antes de avançar para merge. Nenhum merge, APK ou deploy autorizado nesta etapa.
+
+### 10.6 — CI #426 e correção da expectativa de apuração numérica
+
+- A CI #426, no commit `de2bf7ece75b988609741d8b07236f8da07541ab`, passou por Prisma, geração do cliente, TypeScript, testes unitários/rotas, lint e migrações PostgreSQL; falhou em um teste de integração PostgreSQL.
+- A falha foi localizada em `src/modules/rounds/round-lifecycle.postgres.integration.test.ts`: o teste esperava `4.000.000` centavos para uma aposta de 20 centavos com correspondência exata de seis dígitos.
+- A implementação `calculateNumberPrizeCents` paga somente a categoria correspondente mais alta. Para correspondência exata, a categoria vencedora é sena; o snapshot padrão aplica multiplicador 100.000. Portanto, o valor determinístico é `20 × 100.000 = 2.000.000` centavos, não a soma de várias categorias.
+- O teste foi corrigido para refletir essa regra já implementada, sem alterar cálculo, multiplicadores ou regra de premiação, no commit `2b26d750925cf8a6ffebc34c49ed7a566ea2a3dd`.
+- **Validação pendente:** a nova CI desse commit precisa terminar. A execução #426 não deve ser considerada aprovada. Os logs também registraram conflitos de serialização PostgreSQL (`40001`) durante cenários concorrentes; embora o teste de liquidação tenha chegado à asserção e a única falha reportada tenha sido a expectativa de valor, esses conflitos devem continuar sob observação nas próximas execuções.
