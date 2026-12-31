@@ -6,7 +6,7 @@
 **Referência de processo financeiro e de caixa:** `docs/SUPER_SENA.md`, especialmente as seções 7, 8 e 9.  
 **Escopo:** esta especificação substitui, no Pix Prêmio, regras anteriores incompatíveis com as decisões abaixo. Não altera o Super Sena.
 
-> Este documento registra regras funcionais e financeiras aprovadas. Para o Pix Prêmio, o provedor de entrada é o Mercado Pago (compra dos títulos) e o provedor de saída é o Asaas (transferência do prêmio ao ganhador). Não inverter esses fluxos nem presumir que um provedor substitui o outro.
+> Este documento registra regras funcionais e financeiras aprovadas. O provedor de entrada é o Mercado Pago para pagamento/compra dos títulos. O Asaas é o provedor de saída para qualquer saque ou transferência para fora da APE, incluindo pagamento do prêmio ao ganhador e saque da carteira consolidada do cambista. Não inverter esses fluxos nem presumir que um provedor substitui o outro.
 
 ## 1. Objetivo e natureza do produto
 
@@ -188,7 +188,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 
 1. **Largura exata da numeração:** validar que a máscara com zeros à esquerda comporta o maior tamanho de grupo configurável.
 2. **Publicação do resultado:** definir apenas os detalhes de apresentação/publicação do resultado, mantendo o sorteio automático no servidor e seu registro auditável.
-4. **Detalhes técnicos das integrações:** compra dos títulos via Mercado Pago e transferência do prêmio ao ganhador via Asaas; contas, credenciais, APIs, webhooks, variáveis de ambiente e reconciliação devem ser auditados na implementação, sem misturar os dois fluxos.
+4. **Detalhes técnicos das integrações:** compra dos títulos via Mercado Pago; todas as transferências de saída via Asaas, incluindo prêmio ao ganhador e saque da carteira consolidada do cambista. Contas, credenciais, APIs, webhooks, variáveis de ambiente e reconciliação devem ser auditados na implementação, sem misturar os dois fluxos.
 5. **Tratamento operacional de falha técnica:** definir procedimento administrativo quando ocorrer indisponibilidade durante confirmação, alocação ou execução do sorteio, sem invalidar pagamentos confirmados.
 
 ## 11. Regras aprovadas — resumo operacional
@@ -207,7 +207,7 @@ O processo de acerto do cambista no Pix Prêmio seguirá o mesmo fluxo operacion
 - Emissão de Título de Capitalização somente após confirmação do pagamento.
 - Prêmio em dinheiro, resgatável via Pix pela leitura do QR Code e informação da chave Pix.
 - Fechamento do acerto individual de cada cambista a cada 24 horas, às 18h; cobrança, bloqueio, quitação e desbloqueio seguem o fluxo do Super Sena, com os percentuais próprios do Pix Prêmio.
-- Provedor de recebimento das compras do Pix Prêmio: Mercado Pago. Provedor de transferência dos prêmios aos ganhadores: Asaas.
+- Provedor de recebimento das compras dos títulos: Mercado Pago. Provedor de todas as saídas/transferências, incluindo prêmios e saque da carteira do cambista: Asaas.
 
 ## 12. Manutenção desta especificação
 
