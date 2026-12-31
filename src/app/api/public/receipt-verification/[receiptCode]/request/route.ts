@@ -72,17 +72,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         tensCents: true, hundredsCents: true, milharCents: true, quinaCents: true, senaCents: true,
         ruleVersion: true, ruleSnapshot: true,
         participation: { select: { round: { select: { resultNumber: true, resultPublishedAt: true } } } },
-        prizePaymentRequest: { select: { id: true, status: true, batchId: true, batch: { select: { status: true } } } },
+        prizePaymentRequest: { select: { id: true, status: true, providerTransferStatus: true, batchId: true, batch: { select: { status: true, providerTransferStatus: true } } } },
       }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
       if (!candidates.length || !candidates.some(line => line.id === selected.id)) throw new Error("PRIZE_NOT_AVAILABLE");
       if (candidates.some(line => {
         const previous = line.prizePaymentRequest;
         if (!previous) return false;
-        // A failed legacy provider transfer must first be explicitly released
-        // by an administrator. That guarded action records the old provider
-        // reference in the audit trail before a fresh request can reuse this row.
-        const released = previous.status === "REJECTED" && previous.batchId === null;
-        return !released;
+        // Retry only after the provider's canonical state is terminal and
+        // both the request and its original batch agree on FAILED/CANCELLED.
+        // Timeouts, missing IDs and ambiguous reconciliation remain locked.
+        const requestFailed = previous.status === "FAILED"
+          && (previous.providerTransferStatus === "FAILED" || previous.providerTransferStatus === "CANCELLED");
+        const batchFailed = previous.batch?.status === "FAILED"
+          && previous.batch.providerTransferStatus === previous.providerTransferStatus;
+        return !(previous.batchId && requestFailed && batchFailed);
       })) throw new Error("REQUEST_ALREADY_EXISTS");
 
       const feeLines = candidates.map(line => {
