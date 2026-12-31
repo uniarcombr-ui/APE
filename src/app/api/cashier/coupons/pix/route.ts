@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
-  if (user.role !== "CASHIER" || user.mustChangePassword) {
+  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword) {
     return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
   }
 
