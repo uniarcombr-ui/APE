@@ -18,8 +18,8 @@ export function AdminProductPricing({ initialPricing }: { initialPricing: Pricin
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setNotice("");
     const pixCents = cents(pix), senaCents = cents(sena);
-    if (![pixCents, senaCents].every(value => Number.isSafeInteger(value) && value >= 100 && value <= 100_000_000)) {
-      setError("Informe valores válidos entre R$ 1,00 e R$ 1.000.000,00."); return;
+    if (![pixCents, senaCents].every(value => Number.isSafeInteger(value) && value >= 500 && value <= 100_000_000)) {
+      setError("Informe valores válidos entre R$ 5,00 e R$ 1.000.000,00."); return;
     }
     setSaving(true);
     try {
