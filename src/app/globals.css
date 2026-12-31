@@ -6148,3 +6148,54 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   border-radius: 10px;
   background: #fff;
 }
+
+
+/* Área do Jogador APE */
+.player-dashboard-shell {
+  display: block;
+  width: min(100% - 32px, 920px);
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+.player-dashboard-heading { margin: 0 0 24px; }
+.player-dashboard-heading h1 { font-size: clamp(2rem, 5vw, 3rem); }
+.player-dashboard-heading p:last-child { color: var(--muted); }
+.player-purchase-list { display: grid; gap: 16px; }
+.player-purchase-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.player-purchase-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.player-purchase-card h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.player-purchase-card > p { color: var(--muted); }
+.player-participation {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.player-participation h3 { margin: 0 0 8px; font-size: 1rem; }
+.player-number-line {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--background, #f7f9fc);
+  overflow-wrap: anywhere;
+}
+.player-number-line p { margin: 6px 0 0; }
+.player-empty-state {
+  padding: 24px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+}
+@media (max-width: 560px) {
+  .player-dashboard-shell { width: min(100% - 24px, 920px); padding-top: 22px; }
+  .player-purchase-card { padding: 15px; }
+  .player-purchase-card > header { flex-direction: column; }
+}
