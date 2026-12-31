@@ -147,7 +147,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     await authPrisma.$disconnect();
   });
 
-  it("enforces the configurable one-winner global queue across stores", async () => {
+  it("enforces configurable multi-winner global queue and equal prize split across stores", async () => {
     const first = await createStore("shared-a");
     const second = await createStore("shared-b");
 
@@ -155,16 +155,15 @@ suite("PostgreSQL global coupon draw queue", () => {
       actorId: first.adminId, batchSize: 0, winnersPerBatch: 1,
     })).rejects.toThrow("COUPON_SHARED_DRAW_CONFIG_INVALID");
     await expect(updateGlobalCouponDrawConfig({
-      actorId: first.adminId, batchSize: 200, winnersPerBatch: 2,
+      actorId: first.adminId, batchSize: 1, winnersPerBatch: 2,
     })).rejects.toThrow("COUPON_SHARED_DRAW_CONFIG_INVALID");
 
-    // A valid size change is accepted for future groups; the test then sets
-    // the intended 200-title baseline before exercising the full draw.
+    // Group size and winner count are configured together for future groups.
     await updateGlobalCouponDrawConfig({
       actorId: first.adminId, batchSize: 199, winnersPerBatch: 1,
     });
     await updateGlobalCouponDrawConfig({
-      actorId: first.adminId, batchSize: 200, winnersPerBatch: 1,
+      actorId: first.adminId, batchSize: 200, winnersPerBatch: 2,
     });
 
     // Exercise the real Mercado Pago confirmation path against PostgreSQL.
@@ -300,14 +299,16 @@ suite("PostgreSQL global coupon draw queue", () => {
     const drawn = drawnResults[0]!;
     expect(drawn.batch?.status).toBe("DRAWN");
     expect(drawn.batch?.batchSize).toBe(200);
-    expect(drawn.batch?.winnersPerBatch).toBe(1);
+    expect(drawn.batch?.winnersPerBatch).toBe(2);
     const members = await authPrisma.coupon.findMany({
       where: { batchId: drawn.batch!.id },
-      select: { storeId: true, status: true, commissionRateBasisPoints: true, platformFeeCents: true },
+      select: { storeId: true, status: true, prizeAmountCents: true, commissionRateBasisPoints: true, platformFeeCents: true },
     });
     expect(members).toHaveLength(200);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set([first.store.id, second.store.id]));
-    expect(members.filter((member) => member.status === "WINNER")).toHaveLength(1);
+    expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
+    expect(members.filter((member) => member.status === "WINNER").map((member) => member.prizeAmountCents)).toEqual([25_000, 25_000]);
+    expect(members.filter((member) => member.status === "WINNER").reduce((sum, member) => sum + (member.prizeAmountCents ?? 0), 0)).toBe(50_000);
     expect(members.every((member) => member.commissionRateBasisPoints === 2000)).toBe(true);
     expect(members.every((member) => member.platformFeeCents === 150)).toBe(true);
 
@@ -316,14 +317,14 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(snapshot.prizePoolCents).toBe(50_000n);
     expect(snapshot.platformShareCents).toBe(30_000n);
     expect(snapshot.bankReservedCents).toBe(20_000n);
-    expect(snapshot.prizePerWinnerCents).toBe(50_000);
-    expect(snapshot.prizeRuleVersion).toBe(2);
+    expect(snapshot.prizePerWinnerCents).toBe(25_000);
+    expect(snapshot.prizeRuleVersion).toBe(3);
 
     const { queue, batch: next } = await currentGlobalBatch();
     expect(queue.currentBatchCount).toBe(0);
     expect(next.storeId).toBeNull();
     expect(next.batchSize).toBe(200);
-    expect(next.winnersPerBatch).toBe(1);
+    expect(next.winnersPerBatch).toBe(2);
 
     // Verify repair of a divergent queue counter changes no coupon membership.
     const firstRepairCoupon = await issue(first.cashierId, "reconcile-first");
