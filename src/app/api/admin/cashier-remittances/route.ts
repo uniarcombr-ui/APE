@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const charges = await authPrisma.cashierRemittanceCharge.findMany({
-      where: { productCode: "SUPER_SENA", status: "PENDING" },
+      where: { status: "PENDING" },
       include: {
         settlement: {
           select: { id: true, settledAt: true, periodStartAt: true, cashSalesCents: true, commissionCents: true },
