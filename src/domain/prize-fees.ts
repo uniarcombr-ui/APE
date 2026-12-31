@@ -35,31 +35,31 @@ export function calculatePrizeFeeBatch<T extends PrizeFeeBatchLine>(lines: reado
     seen.add(line.id);
   }
 
-  const grossCents = lines.reduce((sum, line) => sum + line.grossCents, 0);
-  if (!Number.isSafeInteger(grossCents)) throw new Error("Prize fee batch total is outside the safe integer range");
+  // Each winning title represents exactly one prize. Apply the threshold
+  // independently to each winner's prize, never to the receipt/batch sum.
+  const allocations = lines.map(line => {
+    const fees = calculatePrizeFees(line.grossCents);
+    return {
+      id: line.id,
+      grossCents: fees.grossCents,
+      administrativeFeeCents: fees.administrativeFeeCents,
+      transactionFeeCents: fees.transactionFeeCents,
+      netCents: fees.netCents,
+    };
+  });
+  const totals = allocations.reduce((sum, line) => ({
+    grossCents: sum.grossCents + line.grossCents,
+    administrativeFeeCents: sum.administrativeFeeCents + line.administrativeFeeCents,
+    transactionFeeCents: sum.transactionFeeCents + line.transactionFeeCents,
+    netCents: sum.netCents + line.netCents,
+  }), { grossCents: 0, administrativeFeeCents: 0, transactionFeeCents: 0, netCents: 0 });
+  if (!Object.values(totals).every(Number.isSafeInteger)) {
+    throw new Error("Prize fee batch total is outside the safe integer range");
+  }
 
-  // The threshold and both fees are applied once to the receipt aggregate.
-  const aggregate = calculatePrizeFees(grossCents);
-  const allocate = (totalFeeCents: number) => {
-    const shares = lines.map((line, index) => {
-      const exact = (totalFeeCents * line.grossCents) / grossCents;
-      return { index, cents: Math.floor(exact), remainder: exact - Math.floor(exact) };
-    });
-    const remaining = totalFeeCents - shares.reduce((sum, share) => sum + share.cents, 0);
-    const priority = [...shares].sort((a, b) => b.remainder - a.remainder || a.index - b.index);
-    for (let i = 0; i < remaining; i += 1) priority[i].cents += 1;
-    return shares.sort((a, b) => a.index - b.index).map(share => share.cents);
+  return {
+    ...totals,
+    totalFeeCents: totals.administrativeFeeCents + totals.transactionFeeCents,
+    allocations,
   };
-
-  const administrativeFees = allocate(aggregate.administrativeFeeCents);
-  const transactionFees = allocate(aggregate.transactionFeeCents);
-  const allocations = lines.map((line, index) => ({
-    id: line.id,
-    grossCents: line.grossCents,
-    administrativeFeeCents: administrativeFees[index],
-    transactionFeeCents: transactionFees[index],
-    netCents: line.grossCents - administrativeFees[index] - transactionFees[index],
-  }));
-
-  return { ...aggregate, allocations };
 }
