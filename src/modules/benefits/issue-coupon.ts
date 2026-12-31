@@ -163,6 +163,7 @@ async function issueSharedCoupon(
       storeId: store.id,
       issuedById: actor.id,
       batchId: currentBatch.id,
+      numberInBatch: slotCount,
       purchaseAmountCents: input.purchaseAmountCents,
       commissionRateBasisPoints,
       platformFeeCents,
