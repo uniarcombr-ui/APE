@@ -682,3 +682,32 @@ Decisão aprovada:
 - Cobrir idempotência, transações, ledger, concorrência, autorização por perfil e regressões com testes unitários, de API e PostgreSQL.
 
 **Estado de implementação:** esta seção registra a nova especificação. A remoção do formulário antigo do Super Sena e a implementação dos fluxos novos nas duas áreas ainda precisam ser executadas e validadas. Não considerar a mudança concluída por estar documentada.
+
+
+### 10.26 — Primeira implementação da confirmação explícita de venda em dinheiro (31/12/2026)
+
+**Implementado no commit `33a94ac245818d2a71c8502d3c42ad85234f0b72`:**
+- Na operação Super Sena do Vendedor, selecionar DINHEIRO agora abre uma confirmação explícita antes de enviar a requisição. A confirmação informa que o Vendedor declara ter recebido integralmente o valor e que a ação emitirá o título digital.
+- Na operação CASH do Pix Prêmio, o botão de emissão também abre confirmação explícita de recebimento integral antes de chamar a API.
+- As APIs `POST /api/cashier/purchases/cash` e `POST /api/cashier/coupons` agora exigem `confirmCashReceived: true` no payload. Requisições sem essa confirmação são rejeitadas pela validação estrita.
+- A confirmação é uma declaração autenticada do Vendedor, não uma confirmação de provedor. O título segue os serviços transacionais existentes do produto; para Super Sena, a alocação pode continuar pendente se não houver rodada válida naquele instante.
+- Nenhuma operação real, pagamento, transferência, APK, merge ou deploy foi executado.
+
+**Limites e lacunas identificados durante a continuidade da auditoria:**
+- O componente `src/components/purchases/numeric-game-purchase-form.tsx` já está atualmente reduzido a uma compra de um único bilhete Super Sena de R$ 5,00, com número de seis algarismos gerado no servidor e escolha PIX/DINHEIRO. Não contém mais controles visuais de preenchimento manual, geração automática escolhida pelo usuário ou quantidade de jogos. Ainda assim, a experiência de compra permanece em um componente/endpoint próprios do Super Sena e não está integrada a um componente/serviço canônico de compra compartilhado com Pix Prêmio.
+- Pix Prêmio PIX e Super Sena PIX continuam em endpoints e serviços de criação distintos; o webhook Mercado Pago e o serviço de confirmação são compartilhados em parte, mas os serviços de emissão e os estados/títulos continuam específicos. A consolidação precisa ser feita sem misturar as regras de grupo/numeração do Pix Prêmio com rodada/número/categorias do Super Sena.
+- A Área do Jogador não tem autenticação utilizável na branch: `src/app/api/auth/login/route.ts` rejeita o papel PLAYER, não foi encontrada rota de login de jogador e `src/app/player/page.tsx` redireciona para `/login`.
+- Não foram encontradas APIs de jogador para iniciar compra PIX, pagar com saldo, consultar status da compra ou listar os títulos/participações dos dois produtos. Embora `Purchase.playerId`, `PaymentMethod.WALLET` e `LedgerEntry` existam no schema, a presença desses campos não comprova um fluxo funcional de compra com carteira.
+- O fluxo de saque atual `src/app/api/cashier/wallet/route.ts` é exclusivo do CASHIER e ainda aceita chave Pix enviada pelo cliente. Não deve ser reutilizado como carteira do Jogador nem considerado alinhado à decisão de chave pré-cadastrada do Vendedor.
+- A confirmação explícita de CASH foi implementada nos dois formulários de Vendedor e exigida nas respectivas APIs, mas ainda precisa de testes automatizados de rota/UI e validação completa da CI.
+
+**Próximas etapas técnicas obrigatórias:**
+1. Criar autenticação e área do Jogador sem duplicar a identidade ou sessão APE, permitindo o papel PLAYER e mantendo redirecionamento por perfil.
+2. Implementar API/serviço comum de compra com ator autenticado, produto e método PIX/WALLET/CASH permitido pelo perfil; manter CASH exclusivo do Vendedor e WALLET exclusivo do Jogador.
+3. Integrar compra PIX dos dois produtos ao mesmo contrato de checkout Mercado Pago e ao mesmo fluxo de webhook/confirmação idempotente, mantendo emissão específica por produto.
+4. Implementar débito transacional do saldo disponível do Jogador com ledger, bloqueio de saldo insuficiente, concorrência e idempotência; não emitir título antes de débito confirmado.
+5. Implementar histórico do Jogador com participações/títulos dos dois produtos, resultados e estado de prêmio/resgate, filtrado pelo próprio userId.
+6. Substituir os componentes de venda do Vendedor por uma experiência simples compartilhada de escolha de pagamento e confirmação, sem remover os serviços de domínio específicos dos produtos.
+7. Adicionar testes de rota, serviços e PostgreSQL para todos os fluxos e executar a CI completa antes de considerar a mudança validada.
+
+**Validação:** não foi localizado workflow de CI associado ao commit `33a94ac` no retorno consultado. Portanto, a alteração ainda não está validada por CI. O estado do código deve ser considerado parcial.
