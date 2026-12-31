@@ -261,7 +261,7 @@ export async function createCashierRemittancePixOrder(input: {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
-      external_reference: `ape_super_sena_cashier_remittance_${input.settlementId}`,
+      external_reference: `ape_cashier_remittance_${input.settlementId}`,
       payer: { email: syntheticPayerEmail(input.cashierId) },
       transactions: {
         payments: [{
