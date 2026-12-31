@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CashierCouponForm } from "@/components/cashier/cashier-coupon-form";
 
 type Checkout = {
   purchaseId: string;
@@ -206,11 +207,41 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
           <p>Nº DA SORTE: <strong>{title.luckyNumber}</strong></p>
           <p>Pagamento confirmado. O Título de Capitalização foi emitido.</p>
           {status && <p role="status">{status}</p>}
-          {!appMode && <img src={title.qrPayload} alt="Página de consulta do título" />}
+          <a href={title.qrPayload} target="_blank" rel="noreferrer">CONSULTAR TÍTULO</a>
           <button type="button" onClick={newTitle}>NOVO TÍTULO</button>
         </>
       )}
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
     </section>
+  );
+}
+
+
+export function CashierPixPremioWorkspace({ appMode = false }: { appMode?: boolean }) {
+  const [method, setMethod] = useState<"choose" | "PIX" | "CASH">("choose");
+
+  if (method === "PIX") {
+    return (
+      <>
+        <button type="button" className="cashier-terminal-back" onClick={() => setMethod("choose")}>← VOLTAR</button>
+        <CashierPixPremioSale appMode={appMode} />
+      </>
+    );
+  }
+
+  if (method === "CASH") {
+    return (
+      <>
+        <button type="button" className="cashier-terminal-back" onClick={() => setMethod("choose")}>← VOLTAR</button>
+        <CashierCouponForm appMode={appMode} />
+      </>
+    );
+  }
+
+  return (
+    <div className="cashier-pix-premio-payment-methods">
+      <button type="button" className="cashier-terminal-primary" onClick={() => setMethod("PIX")}>PIX</button>
+      <button type="button" className="cashier-terminal-primary" onClick={() => setMethod("CASH")}>DINHEIRO</button>
+    </div>
   );
 }
