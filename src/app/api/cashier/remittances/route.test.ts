@@ -40,16 +40,16 @@ describe("GET cashier remittances", () => {
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
 
-  it("returns pending charges and the product block state", async () => {
+  it("returns pending charges and the consolidated financial block state", async () => {
     const response = await GET(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       charges: [{ id: "charge-1", status: "PENDING", pixCopyPaste: "000201" }],
       pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
-      superSenaBlocked: true,
+      financiallyBlocked: true,
     });
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { cashierId: "cashier-1", productCode: "SUPER_SENA" },
+      where: { cashierId: "cashier-1" },
     }));
   });
 
