@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { APPROVED_NUMERIC_PRIZE_MULTIPLIERS } from "@/domain/numeric-prize-rules";
 
 export const runtime = "nodejs";
