@@ -12,6 +12,7 @@ function setup(overrides: { payment?: Record<string, unknown>; issued?: unknown 
   const paymentUpdate = vi.fn().mockResolvedValue({});
   const purchaseUpdate = vi.fn().mockResolvedValue({});
   const auditCreate = vi.fn().mockResolvedValue({});
+  const commissionCreate = vi.fn().mockResolvedValue({});
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([]),
     payment: {
@@ -34,6 +35,7 @@ function setup(overrides: { payment?: Record<string, unknown>; issued?: unknown 
       update: paymentUpdate,
     },
     purchase: { update: purchaseUpdate },
+    cashierCommission: { create: commissionCreate },
     auditEvent: { create: auditCreate },
   };
   const prisma = {
@@ -42,7 +44,7 @@ function setup(overrides: { payment?: Record<string, unknown>; issued?: unknown 
   if (overrides.issued !== undefined) {
     couponMocks.issueCouponInTransaction.mockResolvedValue(overrides.issued);
   }
-  return { prisma, tx, paymentUpdate, purchaseUpdate, auditCreate };
+  return { prisma, tx, paymentUpdate, purchaseUpdate, auditCreate, commissionCreate };
 }
 
 describe("confirmPixPayment — Pix Prêmio", () => {
@@ -82,7 +84,14 @@ describe("confirmPixPayment — Pix Prêmio", () => {
         metadata: expect.objectContaining({ couponId: "coupon-1", publicCode: "PUBLIC-CODE-1" }),
       }),
     }));
-    expect(mocks.tx).not.toHaveProperty("cashierCommission");
+    expect(mocks.commissionCreate).toHaveBeenCalledWith({
+      data: {
+        purchaseId: "purchase-pix-premio",
+        cashierId: "cashier-1",
+        rateBasisPoints: 2000,
+        amountCents: 100,
+      },
+    });
   });
 
   it("returns the existing receipt without issuing a second title on duplicate confirmation", async () => {
@@ -129,6 +138,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
 
     expect(mocks.paymentUpdate).not.toHaveBeenCalled();
     expect(mocks.purchaseUpdate).not.toHaveBeenCalled();
+    expect(mocks.commissionCreate).not.toHaveBeenCalled();
   });
 
   it("rejects a Pix Prêmio purchase whose amount or cashier is invalid", async () => {
