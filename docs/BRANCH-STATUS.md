@@ -556,3 +556,54 @@ Nenhuma permissão, conta, cobrança, chave Pix ou regra financeira foi alterada
 5. Em etapa posterior, alinhar a criação do usuário `CASHIER` à decisão de que o Administrador Geral cria o cambista, preservando um login único compartilhado entre maquininhas.
 
 Nenhuma rota, modelo, chave, permissão, registro financeiro ou transferência foi alterado nesta etapa.
+
+### 10.22 — Unificação do cadastro e da Área do Vendedor (31/12/2026)
+
+**Decisão operacional aprovada pelo responsável do produto:** a unidade de acesso e de operação é o **Vendedor**. Os termos e perfis separados de loja, dono de loja, MEI e cambista deixam de representar entidades ou áreas operacionais distintas. “Vendedor” é a denominação única, aplicável tanto a quem opera em estabelecimento comercial quanto a quem atua como cambista.
+
+**Cadastro e autenticação**
+- Somente o Administrador Geral cria o cadastro do Vendedor e define/fornece login e senha.
+- Cada Vendedor possui uma identidade de usuário única. O login pode ser usado em quantas maquininhas forem necessárias, sem cadastro, associação ou vínculo de propriedade com cada equipamento.
+- Compras, vendas, comissões, carteira digital, repasses, cobranças de fechamento, bloqueios e histórico são consultados e calculados pelo ID do usuário Vendedor. A troca de maquininha não cria outra carteira nem separa movimentações.
+- Não existe usuário administrador de loja (STORE_ADMIN) nem segundo login operacional (CASHIER) subordinado a uma loja. O antigo fluxo de criação de acesso por STORE_ADMIN deve ser substituído por cadastro direto do Vendedor pelo Administrador Geral.
+
+**Acesso e produtos**
+- O login do Vendedor habilita os dois produtos, Pix Prêmio e Super Sena, por padrão.
+- Na interface inicial da maquininha, o Vendedor escolhe o produto que deseja operar. Pode alternar entre produtos ou operar ambos, sem liberação individual por loja, terminal ou produto.
+- A escolha do produto não altera a identidade do usuário, a carteira nem o histórico consolidado. As regras próprias de emissão, sorteio e premiação continuam isoladas por produto.
+
+**Área do Vendedor — escopo deliberadamente mínimo**
+1. Operação dos produtos Pix Prêmio e Super Sena na tela inicial.
+2. Consulta de valores e movimentações próprias, incluindo vendas, comissão, valores de repasse e estado do fechamento.
+3. Visualização/geração do QR Code Pix Mercado Pago para quitação integral do valor arrecadado em dinheiro no fechamento.
+4. Consulta e solicitação de saque da comissão disponível na carteira digital, conforme fluxo de saque já aprovado.
+
+Não haverá painel de dono de loja, cadastro de estabelecimento, gestão de terminais, chave Pix da loja, cobrança StoreBilling, histórico administrativo de cupons por loja ou funções de gestão de unidade na Área do Vendedor. O Vendedor não administra outros usuários nem cria logins.
+
+**Consequências técnicas a implementar**
+- Substituir a hierarquia Store → STORE_ADMIN → CASHIER por cadastro direto do usuário Vendedor pelo Administrador Geral.
+- Unificar o perfil de autenticação operacional em um único papel de Vendedor (o nome interno do enum pode ser alterado para SELLER, desde que todas as rotas, sessões, testes e permissões sejam migrados de forma consistente).
+- Remover a dependência de User.storeId para autenticação, operação, autorização e consulta financeira do Vendedor. Os registros de vendas e comissões devem permanecer ligados ao ID canônico do usuário.
+- Remover páginas, APIs e componentes de administração de loja e o fluxo legado StoreBilling, StorePixKey e terminais subordinados, após migrar os consumidores ativos e seus testes.
+- Preservar a atribuição histórica dos títulos e registros financeiros já existentes; não apagar ou reescrever histórico financeiro em massa. Como o banco de desenvolvimento foi definido como novo/vazio, a estratégia de schema/migration deve refletir esse estado sem introduzir dependência de dados legados.
+- Garantir que a carteira, os repasses e as consultas usem a identidade do Vendedor e sejam independentes da maquininha física. A cobrança de dinheiro CASH no fechamento continua integral, com Pix como fluxo principal e baixa manual presencial pelo Administrador Geral na mesma cobrança.
+- Não introduzir autorização por produto nem por equipamento: ambos os produtos ficam habilitados para todo Vendedor ativo. A escolha na tela inicial é uma decisão de navegação/operação, não um vínculo permanente.
+
+**Inventário inicial confirmado na branch**
+- O código atual ainda tem UserRole.STORE_ADMIN e UserRole.CASHIER, User.storeId, Store.adminUserId, StoreBilling, StorePixKey, APIs /api/admin/stores, /api/store/*, página /store e componentes src/components/store/*.
+- O Administrador Geral ainda usa AdminStoreManager para cadastrar loja e administrador; esse formulário pede nome de estabelecimento, dados de administrador, chave Pix da loja e credenciais. Isso deve virar cadastro direto e único de Vendedor.
+- A página /store e o perfil STORE_ADMIN existem como área separada. O login da maquininha é atualmente CASHIER, criado pelo STORE_ADMIN, com vínculo a storeId. Esse fluxo contraria a nova decisão.
+- A rota /api/cashier/remittances já filtra as cobranças pelo ID do usuário autenticado, e as compras/comissões usam o ID do operador. Esses vínculos por usuário são a base correta a preservar.
+- O fluxo antigo StoreBilling (Asaas e Coupon.platformFeeCents) é distinto do repasse CASH atual (CashierRemittanceCharge, Mercado Pago). Deve ser retirado da operação, sem reaproveitá-lo como cobrança do Vendedor.
+- A tela e a API do Vendedor devem consolidar os dados financeiros do usuário sem depender de Store, terminal ou loja. A carteira de comissão deve continuar única e os saques devem usar o fluxo comum de carteira já existente.
+
+**Ordem de execução e salvaguardas**
+1. Mapear todas as referências a STORE_ADMIN, CASHIER, storeId, Store, StoreBilling, StorePixKey e /api/store em código, schema, migrations, testes, documentação e interface.
+2. Definir o modelo canônico de Vendedor e os contratos das APIs de cadastro, painel e autenticação; confirmar que vendas, comissões, remessas e saques continuam por usuário.
+3. Migrar o cadastro do Administrador Geral para criar diretamente um Vendedor com credenciais e status, removendo dados obrigatórios de estabelecimento e chave Pix da loja.
+4. Migrar login da maquininha e autorização para o perfil único; validar reutilização simultânea do mesmo login em várias maquininhas e consistência de carteira/histórico.
+5. Simplificar a Área do Vendedor ao escopo aprovado e integrar nela consulta de valores, repasse CASH/QR Code Pix e saque de comissão.
+6. Retirar páginas, componentes, rotas e modelos exclusivos de loja e StoreBilling depois de provar que não há consumidores ativos. Manter registros de auditoria e histórico financeiro necessários.
+7. Atualizar testes unitários, de rota, integração PostgreSQL e CI. Não executar merge, deploy, gerar APK, alterar produção ou realizar transferências reais.
+
+Esta seção registra a decisão e o plano de migração. **A remoção de loja/cambista do código ainda não está concluída por esta atualização documental**; nenhum modelo, permissão, conta, dado financeiro ou rota foi alterado nesta etapa.
