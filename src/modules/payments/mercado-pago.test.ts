@@ -206,7 +206,7 @@ describe("Mercado Pago cashier remittance order creation", () => {
         status: "created",
         total_amount: "125.00",
         currency: "BRL",
-        external_reference: "ape_super_sena_cashier_remittance_settlement-123",
+        external_reference: "ape_cashier_remittance_settlement-123",
         transactions: { payments: [{ amount: "125.00", payment_method: { id: "pix", type: "bank_transfer" } }] },
       }),
     });
@@ -226,7 +226,7 @@ describe("Mercado Pago cashier remittance order creation", () => {
     const body = JSON.parse(String(options.body));
     expect(body).toMatchObject({
       total_amount: "125.00",
-      external_reference: "ape_super_sena_cashier_remittance_settlement-123",
+      external_reference: "ape_cashier_remittance_settlement-123",
       transactions: { payments: [{ amount: "125.00", payment_method: { id: "pix", type: "bank_transfer" } }] },
     });
     expect(body.payer.email).toMatch(/^jogador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
