@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type VerifiedNumber = { participationLineId: string; numberValue: string; resultStatus: "AGUARDANDO" | "PREMIADA" | "NAO_PREMIADA" | "AGUARDANDO_APURACAO" | "EXPIRADO"; prizeCents: number | null; prizePaid: boolean; paidAt?: string | null; payoutChannel?: "PLATFORM_PIX" | "CASHIER_CASH" | null; paymentRequest?: { status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; providerTransferStatus?: string | null; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number; pixKeyMasked: string; batch?: { id: string; status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; providerTransferStatus?: string | null; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number } | null } | null };
+type VerifiedNumber = { participationLineId: string; numberValue: string; resultStatus: "AGUARDANDO" | "PREMIADA" | "NAO_PREMIADA" | "AGUARDANDO_APURACAO" | "EXPIRADO"; prizeCents: number | null; prizeFeePreview?: { grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; totalFeeCents: number; netCents: number } | null; prizePaid: boolean; paidAt?: string | null; payoutChannel?: "PLATFORM_PIX" | "CASHIER_CASH" | null; paymentRequest?: { status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; providerTransferStatus?: string | null; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number; pixKeyMasked: string; batch?: { id: string; status: "PENDING" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED" | "CANCELLED"; providerTransferStatus?: string | null; grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number } | null } | null };
 
 type VerifiedRound = {
   resultNumber: string | null;
@@ -45,10 +45,11 @@ type PrizePixRequestFormProps = {
   receiptCode: string;
   participationLineId: string;
   paymentRequest?: VerifiedNumber["paymentRequest"];
+  feePreview?: VerifiedNumber["prizeFeePreview"];
   onSubmitted: () => Promise<void>;
 };
 
-function PrizePixRequestForm({ receiptCode, participationLineId, paymentRequest, onSubmitted }: PrizePixRequestFormProps) {
+function PrizePixRequestForm({ receiptCode, participationLineId, paymentRequest, feePreview, onSubmitted }: PrizePixRequestFormProps) {
   const [pixKeyType, setPixKeyType] = useState("");
   const [pixKey, setPixKey] = useState("");
   const [requesting, setRequesting] = useState(false);
@@ -89,6 +90,16 @@ function PrizePixRequestForm({ receiptCode, participationLineId, paymentRequest,
         ? <p role="alert" style={{ color: "#92400e", fontWeight: 700 }}>A solicitação anterior precisa ser conferida pela administração. Não envie outra solicitação enquanto a transferência não tiver um resultado definitivo do provedor.</p>
       : <>
       <form onSubmit={submit}>
+        {feePreview && <section aria-label="Demonstrativo do prêmio" style={{ margin: "12px 0", padding: 12, border: "1px solid #9ca3af", borderRadius: 8, background: "#f9fafb", color: "#111827" }}>
+          <strong style={{ display: "block", marginBottom: 8 }}>Demonstrativo do prêmio</strong>
+          <div style={{ display: "grid", gap: 5, fontSize: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Prêmio bruto</span><strong>{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(feePreview.grossCents / 100)}</strong></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Taxa administrativa (5%)</span><strong>{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(feePreview.administrativeFeeCents / 100)}</strong></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Taxa de transação bancária (5%)</span><strong>{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(feePreview.transactionFeeCents / 100)}</strong></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Total de descontos</span><strong>{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(feePreview.totalFeeCents / 100)}</strong></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderTop: "1px solid #9ca3af", paddingTop: 7, marginTop: 3 }}><strong>Líquido a receber</strong><strong>{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(feePreview.netCents / 100)}</strong></div>
+          </div>
+        </section>}
         <label style={{ display: "block", margin: "10px 0 5px", color: "#111827", fontWeight: 700 }}>Tipo da chave Pix</label>
         <select required value={pixKeyType} onChange={event => setPixKeyType(event.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 54, padding: 12, border: "2px solid #64748b", borderRadius: 8, fontSize: 16, fontWeight: 700, background: "#fff", color: "#111827" }}>
           <option value="" disabled>Informe o tipo de chave Pix</option><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option>
@@ -224,6 +235,7 @@ export function ReceiptVerification({ receiptCode }: { receiptCode: string }) {
             receiptCode={receiptCode}
             participationLineId={first.participationLineId}
             paymentRequest={first.paymentRequest}
+            feePreview={first.prizeFeePreview}
             onSubmitted={async () => {
               const refresh = await fetch(`/api/public/receipt-verification/${encodeURIComponent(receiptCode.toUpperCase())}`, { cache: "no-store" });
               if (refresh.ok) setData(await refresh.json() as VerifiedReceipt);
