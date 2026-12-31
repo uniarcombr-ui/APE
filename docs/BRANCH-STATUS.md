@@ -307,3 +307,18 @@ O próximo passo técnico deve criar um serviço de resgate numérico com reserv
 - A decisão anterior em `docs/DECISAO_PRECOS_E_GRUPO_CONFIGURAVEIS.md` que ainda descrevia o intervalo a partir de R$ 1,00 foi corrigida para R$ 5,00.
 - Nenhuma compra histórica, cobrança ou snapshot foi reprecificado.
 - Commit da correção documental: `eb8f155`.
+
+
+### 10.12 — Auditoria dos pontos de entrada e da administração de resgates (31/12/2026)
+
+A revisão da árvore de rotas e dos componentes administrativos identificou desconexões que precisam ser resolvidas antes de declarar o resgate unificado:
+
+- `src/components/admin/admin-payment-requests.tsx` não é importado pela página ativa `src/app/admin/page.tsx`. O componente ainda tenta carregar `/api/admin/payment-requests` e confirmar prêmios por `/api/admin/prizes/[lineId]/payout`, mas nenhuma dessas rotas existe na árvore da branch. Portanto, esse componente é código órfão/desatualizado e não constitui um fluxo administrativo funcional.
+- A página ativa usa `AdminPrizePayout`, que consulta `/api/admin/prizes/pending`. Essa rota lista linhas numéricas de vendas de cambista com `PrizePaymentRequest` em estado PENDING/PROCESSING e sem baixa registrada. A interface ativa é somente de consulta: informa que a confirmação é automática pelo webhook Asaas.
+- A árvore atual de `src/app/api` contém rotas de webhook, autorização e reconciliação de transferências Asaas, além de rotas de solicitação de resgate dos cupons Pix Prêmio. Não foi localizada uma rota pública/autenticada específica para o ganhador numérico informar a chave Pix e criar `PrizePaymentRequest` / `PrizePaymentBatch`. A existência dos modelos Prisma e do processamento de webhook não comprova que o ganhador consiga iniciar esse fluxo. A criação e o vínculo inicial do lote precisam ser rastreados e testados antes de qualquer implementação.
+- O webhook e a reconciliação de transferências tratam os dois modelos (`CouponPayoutTransferAttempt` e `PrizePaymentBatch`) em ramificações separadas. A autorização Asaas também consulta os dois modelos separadamente. Isso reaproveita o provedor e o endpoint, mas ainda não representa um único serviço/registro de ciclo de vida financeiro.
+- A rota de reconciliação numérica consulta lotes em PROCESSING, localiza transferência pela referência externa e encaminha a transferência ao webhook canônico. A revisão ainda precisa verificar concorrência, ambiguidade de referência, falhas de criação/timeout e reprocessamento dos lotes numéricos com testes PostgreSQL equivalentes aos existentes para CouponPayout.
+
+**Próximas ações obrigatórias antes de editar o domínio:** rastrear todos os locais que criam `PrizePaymentRequest` e `PrizePaymentBatch`; confirmar o caminho real de solicitação do ganhador; documentar estados e reservas de valor; comparar retry/reconciliação dos dois fluxos; então desenhar um contrato único de payout e migrar consumidores gradualmente. Não criar baixa manual nem transferir dinheiro fora do Asaas. Não remover modelos/migrations antes de comprovar que não há dados ou dependências em execução.
+
+**Limite desta revisão:** a ausência das duas rotas chamadas pelo componente órfão foi confirmada pela árvore da branch. A ausência de um ponto de entrada numérico foi observada na árvore de rotas, mas deve ser cruzada com server actions e chamadas indiretas antes de ser tratada como ausência definitiva.
