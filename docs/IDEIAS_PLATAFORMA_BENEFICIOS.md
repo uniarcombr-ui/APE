@@ -1,5 +1,8 @@
 # Especificação funcional vigente — Meu Vale Pix
 
+> **DOCUMENTO HISTÓRICO / NÃO NORMATIVO (01/01/2027):** este documento descreve a antiga plataforma de benefícios e regras de loja. Não usar para implementar a APE reformulada. A arquitetura vigente é definida por `docs/INTEGRACAO_PRODUTOS_APE.md`, `docs/PIX_PREMIO.md` e `docs/SUPER_SENA.md`. Na APE não existem lojas, STORE_ADMIN, storeId, cobranças de loja ou dependência operacional de estabelecimento. O documento é preservado apenas como histórico; não prevalece sobre as decisões atuais.
+
+
 > **Documento operacional atual — 29/11/2026.** Esta especificação substitui decisões anteriores de fila única ou exclusivamente por loja. O texto anterior permanece em [arquivo histórico](archive/IDEIAS_PLATAFORMA_BENEFICIOS_HISTORICO.md).
 
 ## 1. Objetivo
