@@ -132,7 +132,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o Título de Capitalização.");
       setCoupon(body.coupon);
-      if (appMode && window.AndroidPrinter?.imprimirTituloPixPremioJson) {
+      if (appMode) {
         window.setTimeout(() => printCoupon(body.coupon!), 0);
       }
     } catch (reason) {
