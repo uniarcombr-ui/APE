@@ -64,14 +64,9 @@ export async function POST(request: NextRequest) {
     if (!result.batch || !Number.isSafeInteger(result.coupon.numberInBatch)) {
       return NextResponse.json({ error: "O título foi registrado, mas seus dados de numeração precisam de reconciliação administrativa." }, { status: 503, headers });
     }
-    const store = result.coupon.storeId ? await authPrisma.store.findUnique({
-      where: { id: result.coupon.storeId },
-      select: { name: true },
-    }) : null;
     return NextResponse.json({
       coupon: {
         code: result.coupon.publicCode,
-        storeName: store?.name ?? "Loja participante",
         purchaseAmountCents: result.coupon.purchaseAmountCents,
         groupNumber: result.batch ? String(result.batch.sequenceNumber) : null,
         luckyNumber: result.batch
@@ -94,16 +89,13 @@ export async function POST(request: NextRequest) {
     const code = error instanceof Error ? error.message : "";
     if (code === "PIX_PREMIO_CASH_PURCHASE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
     if (code === "PIX_PREMIO_CASHIER_NOT_ELIGIBLE") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
-    if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do cambista está bloqueada até a quitação integral do repasse." }, { status: 409, headers });
+    if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do Vendedor está bloqueada até a quitação integral do repasse." }, { status: 409, headers });
     if (code === "PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra compra." }, { status: 409, headers });
-    if (code === "COUPON_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
     if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
-    if (code === "COUPON_STORE_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A comissão desta loja ainda não foi configurada pelo Administrador Geral." }, { status: 503, headers });
     if (code === "COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE") return NextResponse.json({ error: "A fila compartilhada ainda não foi configurada pelo Administrador Geral. Solicite a definição do tamanho do lote e da quantidade de ganhadores." }, { status: 503, headers });
     if (code === "COUPON_BATCH_PRIZE_POOL_INSUFFICIENT") return NextResponse.json({ error: "As comissões registradas neste lote ainda não formam um prêmio mínimo de R$ 0,01 para cada ganhador e para a banca. A emissão foi preservada sem fechar o lote; solicite revisão do Administrador Geral." }, { status: 409, headers });
-    if (code === "COUPON_STORE_BILLING_LIMIT_REACHED") return NextResponse.json({ error: "A loja atingiu o limite de cupons ainda não quitados. Gere e pague a cobrança Pix para liberar novas emissões." }, { status: 409, headers });
     if (code === "COUPON_IDEMPOTENCY_KEY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra emissão." }, { status: 409, headers });
     if (code === "COUPON_PLATFORM_FEE_OUT_OF_RANGE") return NextResponse.json({ error: "O valor calculado excede o limite financeiro suportado." }, { status: 422, headers });
-    return NextResponse.json({ error: "Não foi possível emitir o cupom. Repita a tentativa com a mesma chave de idempotência." }, { status: 500, headers });
+    return NextResponse.json({ error: "Não foi possível emitir o Título de Capitalização. Repita a tentativa com a mesma chave de idempotência." }, { status: 500, headers });
   }
 }
