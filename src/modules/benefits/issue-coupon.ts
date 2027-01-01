@@ -34,7 +34,7 @@ export function calculatePrizeAllocationCents(
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
   const totalSalesCents = members.reduce((sum, member) => {
-    if (!Number.isSafeInteger(member.purchaseAmountCents) || member.purchaseAmountCents < 100 ||
+    if (!Number.isSafeInteger(member.purchaseAmountCents) || member.purchaseAmountCents < 500 ||
         !Number.isSafeInteger(member.platformFeeCents) || member.platformFeeCents < 0 || member.platformFeeCents > member.purchaseAmountCents) {
       throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
     }
@@ -52,12 +52,12 @@ export function calculatePrizeAllocationCents(
 }
 
 export function resolveSellerCommissionRate(amountCents: number, _rateBasisPoints: number) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
+  if (!Number.isSafeInteger(amountCents) || amountCents < 500 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
   return PIX_PREMIO_CASHIER_BPS;
 }
 
 export function calculatePlatformFeeCents(amountCents: number, _rateBasisPoints: number) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
+  if (!Number.isSafeInteger(amountCents) || amountCents < 500 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
   return Number((BigInt(amountCents) * BigInt(PIX_PREMIO_PLATFORM_BPS)) / 10_000n);
 }
 
@@ -434,7 +434,7 @@ export async function issueCouponInTransaction(
   input: { issuedById?: string | null; idempotencyKey: string; purchaseAmountCents: number; purchaseId: string },
 ) {
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200 ||
-      !Number.isSafeInteger(input.purchaseAmountCents) || input.purchaseAmountCents < 100 || !input.purchaseId.trim()) {
+      !Number.isSafeInteger(input.purchaseAmountCents) || input.purchaseAmountCents < 500 || !input.purchaseId.trim()) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
 
@@ -498,7 +498,7 @@ export async function issueCoupon(input: {
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
-    || input.purchaseAmountCents < 100
+    || input.purchaseAmountCents < 500
     || input.purchaseAmountCents > MAX_INT) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
