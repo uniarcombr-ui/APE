@@ -45,6 +45,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         payment: { select: { status: true, confirmedAt: true } },
       } });
       if (!purchase) throw new Error("RECEIPT_NOT_FOUND");
+      // Only cashier-issued bearer titles may request a public Asaas payout.
+      // Digital Player prizes are credited automatically to the Player wallet.
+      if (!purchase.cashierId || purchase.playerId) throw new Error("PHYSICAL_RECEIPT_ONLY");
       const confirmed = purchase.status === "CONFIRMED" && !!purchase.confirmedAt &&
         (purchase.paymentMethod === "CASH" || purchase.paymentMethod === "WALLET" ||
           (purchase.payment?.status === "CONFIRMED" && !!purchase.payment.confirmedAt));
@@ -233,6 +236,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
     const code = error instanceof Error ? error.message : "";
     const messages: Record<string, [string, number]> = {
       RECEIPT_NOT_FOUND: ["Recibo não encontrado.", 404],
+      PHYSICAL_RECEIPT_ONLY: ["Prêmios de participação digital são creditados automaticamente na carteira do Jogador e não podem ser solicitados por esta página.", 409],
       PAYMENT_NOT_CONFIRMED: ["O pagamento deste recibo ainda não está confirmado.", 409],
       PRIZE_NOT_FOUND: ["O prêmio informado não pertence a este recibo.", 404],
       PRIZE_NOT_AVAILABLE: ["Não há prêmios elegíveis para pagamento neste recibo.", 409],
