@@ -18,6 +18,7 @@ type CommissionEntry = {
   createdAt: string;
   description: string;
 };
+type Notification = { id: string; title: string; message: string; readAt: string | null; createdAt: string };
 type Wallet = {
   availableCents: number;
   lockedCents: number;
@@ -39,6 +40,7 @@ const statusLabel: Record<string, string> = {
 
 export function CashierWallet() {
   const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -47,10 +49,15 @@ export function CashierWallet() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/cashier/wallet", { cache: "no-store" });
+      const [response, notificationResponse] = await Promise.all([
+        fetch("/api/cashier/wallet", { cache: "no-store" }),
+        fetch("/api/account/notifications", { cache: "no-store" }),
+      ]);
       const body = await response.json();
+      const notificationBody = await notificationResponse.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível consultar a carteira.");
       setWallet(body as Wallet);
+      if (notificationResponse.ok) setNotifications(notificationBody.notifications as Notification[]);
       setError("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar a carteira.");
@@ -129,6 +136,18 @@ export function CashierWallet() {
         <p>Chave Pix: {item.pixKeyMasked ?? "Não informada"}</p>
         <small>{new Date(item.createdAt).toLocaleString("pt-BR")}</small>
       </article>)}
+      <h3>Notificações</h3>
+      {notifications.length === 0 && <p>Nenhuma notificação.</p>}
+      {notifications.map((item) => <button type="button" className="cashier-settlement-history-item" key={item.id} onClick={async () => {
+        if (!item.readAt) await fetch("/api/account/notifications", {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id }),
+        });
+        await load();
+      }}>
+        <strong>{item.title}{item.readAt ? "" : " · Nova"}</strong>
+        <p>{item.message}</p>
+        <small>{new Date(item.createdAt).toLocaleString("pt-BR")}</small>
+      </button>)}
     </section>
   </details>;
 }
