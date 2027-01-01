@@ -1,6 +1,6 @@
 import { Prisma, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateNumberPrizeCents } from "../numbers/calculate-number-prize";
-import { calculatePrizeFees } from "../../domain/prize-fees";
+import { resolvePrizeFeeSnapshot } from "../../domain/prize-fees";
 import { RoundSettlementError } from "./round-settlement-error";
 
 function isSerializationConflict(error: unknown): boolean {
@@ -58,23 +58,17 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           if (line.prizeCents !== null && line.prizeCents !== prize) {
             throw new RoundSettlementError("Stored numeric prize differs from deterministic recalculation for line " + line.id, "INCONSISTENT_SETTLEMENT");
           }
-          const feeSnapshot = line.prizeFeeRuleVersion && line.prizeFeeRuleVersion !== "LEGACY_NO_FEE_V1"
-            ? {
-                administrativeFeeCents: line.prizeAdministrativeFeeCents,
-                transactionFeeCents: line.prizeTransactionFeeCents,
-                netCents: line.prizeNetCents,
-                feeRuleVersion: line.prizeFeeRuleVersion,
-              }
-            : (() => {
-                const fees = calculatePrizeFees(prize);
-                return {
-                  administrativeFeeCents: fees.administrativeFeeCents,
-                  transactionFeeCents: fees.transactionFeeCents,
-                  netCents: fees.netCents,
-                  feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
-                };
-              })();
-          if (line.prizeCents === null || !line.prizeFeeRuleVersion || line.prizeFeeRuleVersion === "LEGACY_NO_FEE_V1") {
+          const feeSnapshot = resolvePrizeFeeSnapshot({
+            grossCents: prize,
+            feeRuleVersion: line.prizeFeeRuleVersion,
+            administrativeFeeCents: line.prizeAdministrativeFeeCents,
+            transactionFeeCents: line.prizeTransactionFeeCents,
+            netCents: line.prizeNetCents,
+            credited: line.prizeCreditedAt !== null,
+          });
+          if (line.prizeCents === null
+            || !line.prizeFeeRuleVersion
+            || (line.prizeFeeRuleVersion === "LEGACY_NO_FEE_V1" && line.prizeCreditedAt === null)) {
             await tx.numericParticipationLine.update({
               where: { id: line.id },
               data: {
