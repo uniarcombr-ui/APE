@@ -22,7 +22,7 @@ describe("cashier payout receipt print event route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getSessionUser.mockResolvedValue({
-      id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
+      id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false,
     });
     mocks.receiptFindFirst.mockResolvedValue({ id: "receipt-1", snapshot: { digitalOnly: false } });
     mocks.printEventCreate.mockResolvedValue({ id: "event-1" });
@@ -36,7 +36,7 @@ describe("cashier payout receipt print event route", () => {
     });
   }
 
-  it("records a successful physical print for a paid redemption in the same store", async () => {
+  it("records a successful physical print for a paid redemption for the issuing Vendedor", async () => {
     const response = await POST(request({
       receiptCode: "MVP-12345678901234567890",
       outcome: "SENT",
@@ -46,11 +46,10 @@ describe("cashier payout receipt print event route", () => {
     expect(mocks.receiptFindFirst).toHaveBeenCalledWith({
       where: {
         receiptCode: "MVP-12345678901234567890",
-        storeId: "store-1",
         payout: {
           kind: "CUSTOMER_REDEMPTION",
           status: "PAID",
-          coupon: { publicCode: "abcdefghijklmnopqrstuvwx", storeId: "store-1" },
+          coupon: { publicCode: "abcdefghijklmnopqrstuvwx", issuedById: "cashier-1" },
         },
       },
       select: { id: true, snapshot: true },
@@ -86,7 +85,7 @@ describe("cashier payout receipt print event route", () => {
 
   it("rejects a non-cashier actor", async () => {
     mocks.getSessionUser.mockResolvedValueOnce({
-      id: "store-admin-1", role: "STORE_ADMIN", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
+      id: "admin-1", role: "ADMIN", status: "ACTIVE", mustChangePassword: false,
     });
     const response = await POST(request({
       receiptCode: "MVP-12345678901234567890",
