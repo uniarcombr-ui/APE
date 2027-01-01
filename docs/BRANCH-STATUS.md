@@ -1122,3 +1122,28 @@ A primeira versão da API criava contas `CASHIER` sem `storeId`. A autenticaçã
 - Na execução #603, Prisma validate e Prisma generate passaram; testes, lint, migrações, testes PostgreSQL e build foram ignorados porque o typecheck falhou.
 - O log de `npm ci` também reportou 16 vulnerabilidades de dependências (9 moderadas, 5 altas e 2 críticas). É necessário executar `npm audit` e avaliar correções compatíveis, sem aplicar atualização forçada ou breaking changes automaticamente.
 - Não fazer merge, deploy nem empacotar APK.
+
+
+## 10.46. Correção normativa: Vendedor independente, sem lojas (01/01/2027)
+
+Esta seção substitui expressamente qualquer decisão anterior deste documento que exija loja, estabelecimento, unidade, `storeId`, perfil `STORE_ADMIN`, vínculo de Vendedor a loja ou limitação de acesso por loja. Em especial, a seção 10.44 e qualquer referência histórica que descreva a loja como requisito operacional não representam a arquitetura aprovada.
+
+### Regra funcional aprovada
+
+- **Não existem lojas na APE.** Não deve haver cadastro, entidade, perfil, painel, API, vínculo ou requisito de loja/estabelecimento/unidade.
+- O Administrador Geral cadastra diretamente cada Vendedor. A conta CASHIER é autônoma, pertence ao usuário e não depende de entidade intermediária.
+- O mesmo login do Vendedor pode ser utilizado simultaneamente em várias maquininhas, sem limite, cadastro, pareamento ou identidade individual de aparelho.
+- Qualquer maquininha autenticada com aquele login pode realizar vendas normalmente e abrir o menu administrativo/financeiro do próprio Vendedor.
+- Vendas, comissão, fechamentos, cobranças, carteira e permissões são vinculados ao usuário Vendedor (userId), nunca à maquininha.
+- O Vendedor pode utilizar várias maquininhas e disponibilizar essas maquininhas a funcionários para operação sob seu login. Todas as operações permanecem atribuídas à conta do Vendedor autenticado.
+- O menu administrativo na maquininha é a área do próprio Vendedor. Não há administrador de loja nem área administrativa de estabelecimento.
+
+### Diretriz de implementação
+
+- A documentação funcional é a fonte de verdade para a reformulação. Não inferir requisitos da estrutura legada nem preservar lojas por compatibilidade com código antigo.
+- Remover da arquitetura nova as entidades, relações, permissões, rotas, telas, validações, migrations e dependências de loja que não correspondam às regras aprovadas.
+- Reavaliar os escopos de autenticação/autorização para que sejam vinculados ao usuário Vendedor e não a `storeId`. Não remover controles de segurança: substituir a premissa de loja pela propriedade/identidade do usuário.
+- O banco da plataforma nova será criado vazio. Não há dados de loja, contas ou histórico legado a preservar ou migrar.
+- Documentos em `docs/originais/` permanecem intactos como arquivo histórico; não são especificação operacional vigente quando divergirem das decisões atuais.
+- Esta atualização corrige a documentação normativa. A remoção de loja do código ainda precisa ser realizada e validada; não declarar implementação concluída antes da revisão de schema, migrations, APIs, autenticação, interfaces e testes.
+- Não fazer merge, deploy ou empacotar APK.
