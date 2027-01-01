@@ -76,6 +76,35 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
     expect(body.rounds[0].numbers[1]).toMatchObject({ numberValue: "000007", resultStatus: "NAO_PREMIADA" });
   });
 
+  it("previews the current 10% fees for an unprocessed physical prize", async () => {
+    mocks.purchaseFindUnique.mockResolvedValue(purchase({
+      cashierId: "cashier-1",
+      playerId: null,
+      participations: [{
+        round: { code: "SQ-ROUND-03", status: "COMPLETED", resultNumber: "001234", startsAt: past, resultAt: past, resultPublishedAt: past },
+        numericLines: [{
+          numberValue: "001234", tensCents: 0, hundredsCents: 0, milharCents: 0, quinaCents: 0, senaCents: 0,
+          ruleVersion: 1, ruleSnapshot: {}, prizeCents: 100, prizeAdministrativeFeeCents: 0,
+          prizeTransactionFeeCents: 0, prizeNetCents: 0, prizeFeeRuleVersion: "LEGACY_NO_FEE_V1",
+          prizeCreditedAt: null, prizeExpiredAt: null, prizePayout: null, prizePaymentRequest: null,
+        }],
+      }],
+    }));
+    const body = await (await GET(request, context())).json();
+    expect(body.physicalReceiptEligible).toBe(true);
+    expect(body.playerPrizeAutoCredit).toBe(false);
+    expect(body.rounds[0].numbers[0].prizeFeePreview).toEqual({
+      grossCents: 100, administrativeFeeCents: 5, transactionFeeCents: 5, totalFeeCents: 10, netCents: 90,
+    });
+  });
+
+  it("identifies digital Player receipts for automatic wallet credit", async () => {
+    mocks.purchaseFindUnique.mockResolvedValue(purchase({ cashierId: null, playerId: "player-1" }));
+    const body = await (await GET(request, context())).json();
+    expect(body.physicalReceiptEligible).toBe(false);
+    expect(body.playerPrizeAutoCredit).toBe(true);
+  });
+
   it("marks rounds before their result time as awaiting the draw", async () => {
     mocks.purchaseFindUnique.mockResolvedValue(purchase({
       participations: [{ round: { code: "SQ-ROUND-02", status: "OPEN", resultNumber: null, startsAt: future, resultAt: future }, numericLines: [
