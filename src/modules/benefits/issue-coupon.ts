@@ -88,8 +88,8 @@ async function issueSharedCoupon(
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
-      ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
-    VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, NULL, 1, 0, 1, NOW())
+      ("id", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+    VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, 1, 0, 1, NOW())
     ON CONFLICT ("id") DO NOTHING
   `;
   const queues = await tx.$queryRaw<Array<{
@@ -113,7 +113,6 @@ async function issueSharedCoupon(
   if (!currentBatchId) {
     const firstBatch = await tx.couponBatch.create({
       data: {
-        storeId: null,
         sequenceNumber: currentBatchSequence,
         batchSize: activeRule.batchSize,
         winnersPerBatch: activeRule.winnersPerBatch,
@@ -136,9 +135,9 @@ async function issueSharedCoupon(
 
   const currentBatch = await tx.couponBatch.findUnique({
     where: { id: currentBatchId },
-    select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
+    select: { id: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
+  if (!currentBatch || currentBatch.status !== "OPEN") {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
@@ -352,14 +351,14 @@ export async function updateGlobalCouponDrawConfig(input: {
     let actualCount = 0;
     if (queue.currentBatchId) {
       const batch = await tx.couponBatch.findUnique({ where: { id: queue.currentBatchId } });
-      if (!batch || batch.storeId !== null || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+      if (!batch || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
       actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
       if (actualCount !== queue.currentBatchCount) throw new Error("COUPON_QUEUE_COUNTER_DIVERGENCE");
       if (actualCount >= batch.batchSize) throw new Error("COUPON_QUEUE_REQUIRES_DRAW_RECONCILIATION");
 
     } else {
       const first = await tx.couponBatch.create({ data: {
-        storeId: null, sequenceNumber: queue.currentBatchSequence,
+        sequenceNumber: queue.currentBatchSequence,
         batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch,
         ruleVersion: PIX_PREMIO_RULE_VERSION,
       } });
@@ -399,7 +398,7 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
     if (!queue?.currentBatchId) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     const batch = await tx.couponBatch.findUnique({
       where: { id: queue.currentBatchId },
-      select: { id: true, storeId: true, status: true, batchSize: true },
+      select: { id: true, status: true, batchSize: true },
     });
     if (!batch || batch.storeId !== null || batch.status !== "OPEN") {
       throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
