@@ -184,6 +184,7 @@ model User {
   purchasesAsCashier    Purchase[]    @relation("CashierPurchases")
   ledgerEntries         LedgerEntry[]
   withdrawals           Withdrawal[]  @relation("WithdrawalOwner")
+  notifications          UserNotification[]
   reviewedWithdrawals   Withdrawal[]  @relation("WithdrawalReviewer")
   auditEvents           AuditEvent[]  @relation("AuditActor")
   settingsChanged       SettingChange[] @relation("SettingChanger")
@@ -563,6 +564,21 @@ model Withdrawal {
 
   @@index([userId, status, createdAt])
   @@index([reviewedById, updatedAt])
+}
+
+model UserNotification {
+  id             String   @id @default(cuid())
+  userId         String
+  category       String
+  title          String
+  message        String
+  idempotencyKey String   @unique
+  metadata       Json?
+  readAt         DateTime?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
 }
 
 model WithdrawalStatusHistory {
