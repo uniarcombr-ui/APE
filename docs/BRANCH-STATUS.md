@@ -1255,3 +1255,12 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Como não existem resgates anteriores na APE, removi os dois UPDATEs. As cinco colunas do snapshot agora são obrigatórias desde a criação das tabelas/colunas, e cada novo pagamento/tentativa deve gravar os valores reais da regra vigente.
 - Commit: `ef7b3f4`.
 - A cadeia completa e os fluxos de criação de pagamentos devem ser validados pela CI em PostgreSQL vazio. Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.55. Datas obrigatórias nos fechamentos de caixa (01/01/2027)
+
+- A migration `20261227010000_super_sena_cashier_remittance_wallet` adicionava `periodStartAt` e `businessDate` com datas artificiais de 1970. O fluxo atual de fechamento diário já calcula e fornece explicitamente ambas as datas a partir do período real do caixa.
+- Removidos os defaults artificiais da migration e do schema Prisma. Todo novo fechamento precisa informar o início real do período e a data comercial; o banco não deve aceitar silenciosamente uma data substituta.
+- A alteração é compatível com a instalação inicial em banco vazio e evita que outros caminhos de criação produzam fechamentos com datas falsas.
+- Commits: `b7aafcf` (migration) e `149e640` (schema).
+- A cadeia completa de migrations, geração/validação do Prisma Client, testes e build precisam passar na CI. Não fazer merge, deploy ou empacotar APK.
