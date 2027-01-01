@@ -895,3 +895,22 @@ A leitura do schema e dos serviços de liquidação na branch confirma que a dis
 5. Cobrir ambos os fluxos com testes unitários, de rota e PostgreSQL antes de habilitar a experiência ao Jogador.
 
 **Estado:** auditoria inicial registrada; nenhum serviço, rota, schema ou webhook de produção foi alterado. Nenhuma transferência, merge, deploy ou APK foi executado.
+
+
+### 10.34 — Auditoria dos usos de ledger e saque: separação Cambista/Jogador (01/01/2027)
+
+**Achados confirmados no código da branch:**
+
+1. O enum LedgerEntryType já prevê DEPOSIT, PURCHASE_DEBIT, PRIZE_CREDIT, WITHDRAWAL_RESERVE, WITHDRAWAL_RELEASE, WITHDRAWAL_PAID, REFUND, ADJUSTMENT e CASHIER_COMMISSION_CREDIT. Portanto, o schema comporta conceitualmente créditos de prêmio, mas a existência do enum PRIZE_CREDIT não comprova que a apuração efetue esse lançamento.
+2. A rota GET/POST /api/cashier/wallet é explicitamente exclusiva para role CASHIER. A leitura agrega lançamentos de ledger por userId e disponibilidade; o POST bloqueia a linha do User, calcula o saldo disponível, cria Withdrawal pelo valor integral disponível e lança WITHDRAWAL_RESERVE negativo em transação serializável. A chave Pix é recebida nessa solicitação.
+3. A interface CashierWallet consome somente /api/cashier/wallet e apresenta comissões por produto e a ação “Sacar todo o saldo disponível”. Essa carteira é a carteira consolidada de comissão do Cambista; não é a carteira de prêmios do Jogador.
+4. O teste src/modules/wallet/withdrawal-concurrency.postgres.integration.test.ts cria usuários PLAYER e simula reserva concorrente de saldo e encerramento de saque. Isso comprova cobertura de invariantes de concorrência em teste, mas não cria uma rota, serviço ou interface de carteira para o Jogador.
+5. O serviço src/modules/rounds/settle-numeric-round-prizes.ts continua apenas calculando e persistindo NumericParticipationLine.prizeCents. Seu comentário e implementação deixam explícito que não credita carteira; os prêmios seguem para fluxo separado de payout Pix.
+6. Na árvore de APIs verificada não há /api/player/wallet nem rota equivalente de saque do Jogador. A única rota de carteira identificada é /api/cashier/wallet.
+7. O fluxo de saque do Cambista e a infraestrutura genérica de Withdrawal não devem ser simplesmente liberados para PLAYER: faltam serviço e API de carteira do Jogador, política de chave Pix persistida, leitura de saldo específica e integração comprovada entre PRIZE_CREDIT, reserva e transferência Asaas.
+
+**Risco de implementação identificado:** reaproveitar cegamente a rota de Cambista exporia ao Jogador uma carteira que hoje é alimentada e apresentada como comissão consolidada, misturando origens e regras. Reaproveitar somente componentes de baixo nível (reserva transacional, idempotência, modelo de transferência e reconciliação Asaas) exige um serviço de domínio com autorização e contabilização explícitas para PLAYER.
+
+**Decisão técnica para a próxima alteração:** antes de escrever código, mapear todos os pontos de criação/consumo de LedgerEntry e Withdrawal e a confirmação do webhook Asaas. Definir uma carteira lógica por usuário com saldos segregados por finalidade ou, preferencialmente, um ledger comum com classificação de origem/finalidade obrigatória e consultas de saldo que nunca misturem comissão de CASHIER com prêmio de PLAYER. O crédito PRIZE_CREDIT deve ser idempotente e ligado à obrigação premiada; o saque do Jogador deve reservar apenas saldo elegível do próprio Jogador, aceitar qualquer valor positivo até o disponível, e confirmar a saída somente após confirmação canônica Asaas. Não presumir que a chave Pix informada no saque do Cambista seja uma chave já cadastrada ou reutilizável pelo Jogador.
+
+**Estado:** auditoria de rota, interface, enum e teste concluída nesta etapa. Nenhuma alteração de schema, rota, serviço, webhook ou interface de produção foi feita. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
