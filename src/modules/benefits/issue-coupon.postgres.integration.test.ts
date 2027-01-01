@@ -224,7 +224,7 @@ suite("PostgreSQL global coupon draw queue", () => {
         status: "PENDING_PAYMENT",
         paymentMethod: "PIX",
         totalCents: 500,
-        cashierId: first.cashierId,
+        cashierId: first.sellerId,
         idempotencyKey: `it-pix-premio-rollback-purchase-${rollbackSuffix}`,
       },
     });
@@ -264,7 +264,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
     const results = [];
     // Start the active group with its original 200-title / 2-winner snapshot.
-    results.push(await issue(first.cashierId, "fixed-0"));
+    results.push(await issue(first.sellerId, "fixed-0"));
     results.push(await issue(second.sellerId, "fixed-1"));
     // Changing the global rule while a group is open must not rewrite it.
     await updateGlobalCouponDrawConfig({ actorId: first.adminId, batchSize: 400, winnersPerBatch: 2 });
@@ -313,8 +313,8 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(next.winnersPerBatch).toBe(2);
 
     // Verify repair of a divergent queue counter changes no coupon membership.
-    const firstRepairCoupon = await issue(first.cashierId, "reconcile-first");
-    await issue(second.cashierId, "reconcile-second");
+    const firstRepairCoupon = await issue(first.sellerId, "reconcile-first");
+    await issue(second.sellerId, "reconcile-second");
     const beforeRepair = await currentGlobalBatch();
     expect(beforeRepair.batch.id).toBe(firstRepairCoupon.batch?.id);
     expect(beforeRepair.queue.currentBatchCount).toBe(2);
@@ -323,7 +323,7 @@ suite("PostgreSQL global coupon draw queue", () => {
       data: { currentBatchCount: 1 },
     });
 
-    await expect(issue(first.cashierId, "reconcile-blocked"))
+    await expect(issue(first.sellerId, "reconcile-blocked"))
       .rejects.toThrow("COUPON_QUEUE_COUNTER_DIVERGENCE");
     const reconciled = await reconcileGlobalCouponQueueCounter(first.adminId);
     expect(reconciled).toEqual({
@@ -339,7 +339,7 @@ suite("PostgreSQL global coupon draw queue", () => {
         actorId: first.adminId,
       },
     })).toBe(1);
-    await issue(second.cashierId, "reconcile-after-repair");
+    await issue(second.sellerId, "reconcile-after-repair");
     expect((await currentGlobalBatch()).queue.currentBatchCount).toBe(3);
   });
 });
