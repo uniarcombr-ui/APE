@@ -72,7 +72,7 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 - A carteira soma as comissões disponíveis dos dois produtos; valores bloqueados não integram o saldo sacável.
 - A comissão é de 20% nos dois produtos. Cada lançamento conserva a origem do produto e do fechamento apenas para rastreabilidade, sem criar carteiras ou saques separados.
 - Todo saque da carteira é uma transferência de saída processada atualmente pelo Asaas. A futura substituição dos provedores deve ocorrer por adaptador, sem alterar o caso de uso da carteira.
-- **Todo saque é obrigatoriamente total:** a solicitação transfere todo o saldo disponível/sacável da carteira do titular naquele momento. Não existe saque total nem campo para escolher valor. Valores bloqueados ou ainda não disponíveis ficam fora do saque. A regra vale para Jogador e Vendedor; a carteira do Vendedor continua consolidada entre os produtos.
+- **Todo saque é obrigatoriamente total:** a solicitação transfere todo o saldo disponível/sacável da carteira do titular naquele momento. Não existe saque parcial nem campo para escolher valor. Valores bloqueados ou ainda não disponíveis ficam fora do saque. A regra vale para Jogador e Vendedor; a carteira do Vendedor continua consolidada entre os produtos.
 - O saque deve ser transacional, idempotente e conciliado com a confirmação canônica da transferência.
 
 ### 7.1 Taxas extraordinárias no resgate de prêmios
