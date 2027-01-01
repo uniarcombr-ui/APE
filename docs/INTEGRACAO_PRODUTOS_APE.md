@@ -253,3 +253,13 @@ Esta seção registra as decisões aprovadas para os fluxos financeiros comuns. 
 - APE é uma única aplicação/servidor; os produtos não devem possuir implementações duplicadas de carteira, transferência, webhook, conciliação ou administração.
 - O título físico ao portador não deve ser tratado como prêmio de carteira digital do comprador. O crédito automático digital não substitui nem modifica o fluxo de título físico.
 - Nenhuma decisão desta seção autoriza pagamentos reais, alteração de credenciais, migração em produção, merge, deploy ou empacotamento do APK. Essas ações dependem de autorização operacional expressa e auditoria concluída.
+
+
+### 14.8 Cadastro administrativo do Vendedor e chave Pix (01/01/2027)
+
+- O Administrador Geral possui fluxo próprio para criar uma conta com papel `CASHIER`, registrar nome, usuário, senha inicial e WhatsApp e cadastrar a chave Pix de destino do saque no mesmo cadastro.
+- A chave Pix é validada pelo tipo, criptografada antes de persistir e exibida somente de forma mascarada. O Vendedor não envia nem escolhe chave no momento do saque.
+- O Administrador Geral pode consultar a lista de Vendedores e alterar a chave Pix por ação autenticada separada, com trilha de auditoria.
+- A criação exige troca de senha no primeiro acesso. A API limita a leitura e a criação ao papel ADMIN e valida a origem nas operações de escrita.
+- **Estado:** rota `src/app/api/admin/cashiers/route.ts`, componente `src/components/admin/admin-cashier-manager.tsx` e integração no painel `src/app/admin/page.tsx` foram adicionados; a alteração da chave existente foi conectada à rota `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`.
+- **Validação pendente:** executar TypeScript, lint, testes de rota, teste de criação com username duplicado, validação de chave por tipo, autorização ADMIN, troca de chave e verificação de que texto puro/ciphertext não aparecem em respostas ou logs. Não considerar o fluxo testado até CI concluir.
