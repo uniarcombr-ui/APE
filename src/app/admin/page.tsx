@@ -1,5 +1,4 @@
 import { AreaShell } from "@/components/area-shell";
-import { AdminStoreManager } from "@/components/admin/admin-store-manager";
 import { AdminCashierManager } from "@/components/admin/admin-cashier-manager";
 import { AdminSharedCouponDrawConfig } from "@/components/admin/admin-shared-coupon-draw-config";
 import { AdminBenefitsOverview } from "@/components/admin/admin-benefits-overview";
@@ -125,15 +124,6 @@ export default async function AdminPage() {
             <div className="admin-accordion-content"><AdminCashierManager /></div>
           </details>
 
-          <details className="admin-accordion">
-            <summary>
-              <span>Lojas e administradores</span>
-              <span className="admin-accordion-description">Cadastrar lojas, gerenciar administradores e ajustar regras operacionais.</span>
-            </summary>
-            <div className="admin-accordion-content">
-              <AdminStoreManager />
-            </div>
-          </details>
         </div>
       </div>
     </AreaShell>
