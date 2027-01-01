@@ -1147,3 +1147,16 @@ Esta seção substitui expressamente qualquer decisão anterior deste documento 
 - Documentos em `docs/originais/` permanecem intactos como arquivo histórico; não são especificação operacional vigente quando divergirem das decisões atuais.
 - Esta atualização corrige a documentação normativa. A remoção de loja do código ainda precisa ser realizada e validada; não declarar implementação concluída antes da revisão de schema, migrations, APIs, autenticação, interfaces e testes.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.47. Primeira remoção de dependências de loja no fluxo do Vendedor (01/01/2027)
+
+- O login CASHIER em `src/app/api/auth/cashier-login/route.ts` deixou de consultar `user.store.status` e valida a conta pelo próprio estado do usuário e pelo papel CASHIER.
+- A API `src/app/api/admin/cashiers/route.ts` deixou de listar lojas, exigir `storeId`, consultar Store ou gravar vínculo de loja ao criar Vendedor.
+- O formulário `src/components/admin/admin-cashier-manager.tsx` deixou de solicitar loja e deixou de exibir associação de loja.
+- A página `src/app/admin/page.tsx` deixou de importar/renderizar o painel “Lojas e administradores”.
+- Commits desta etapa: `f2a0917` (login), `7a4c82b` (API de cadastro), `70048b3` (formulário), `f9dc823` (painel ADMIN).
+- Esta é somente a primeira etapa de remoção. O schema Prisma ainda contém Store, STORE_ADMIN e relações/campos legados; também existem rotas, componentes, módulos e migrations antigas de loja. A remoção integral exige rastrear e substituir as dependências no domínio de emissão, autenticação, resgate, auditoria e persistência antes de retirar os modelos.
+- **Não considerar loja removida integralmente do código** e não declarar TypeScript, lint, testes ou CI aprovados. A validação completa ainda não foi executada.
+- O banco novo e vazio não exige migração de dados legados. A estratégia de migrations/schema inicial deve refletir a arquitetura limpa, sem transportar estruturas de loja.
+- Não fazer merge, deploy ou empacotar APK.
