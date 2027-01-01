@@ -811,7 +811,7 @@ Esta verificação complementa e corrige a descrição estrutural das seções 1
 
 **Correção de escopo para a implementação:**
 1. Não criar uma segunda relação de titularidade redundante em `Coupon` sem necessidade: avaliar e consolidar o vínculo existente `Coupon.purchaseId` → `Purchase.playerId`, tornando-o obrigatório para títulos emitidos a partir de compras APE e preservando as regras de emissão que ainda precisem de compatibilidade.
-2. Manter `Coupon.storeId` nulo para compras diretas do Jogador e manter loja real para títulos vendidos pelo Vendedor. A autorização do Jogador deve ser verificada pela sessão ativa e pela igualdade `coupon.purchase.playerId === sessionUser.id`, dentro da transação de reserva do payout.
+2. Manter `Coupon.storeId` nulo para compras diretas do Jogador e manter loja real para títulos vendidos pelo Vendedor. A relação `Coupon.purchaseId` → `Purchase.playerId` identifica a origem da compra e sustenta o histórico privado do comprador, mas não é critério de titularidade para resgate de título físico ao portador. O fluxo de prêmio do jogador cadastrado deve creditar a carteira digital conforme a regra específica registrada na seção 10.32.
 3. Tornar `CouponPayout.storeId` e `CouponPayoutReceipt.storeId` opcionais somente após mapear e adaptar todos os consumidores, incluindo webhook, retry administrativo, recibo, relatórios e índices. A ausência de loja nunca poderá funcionar como autorização.
 4. No webhook, atualizar o cupom por `id` e pela origem/estado esperados, validando que o payout corresponde ao título; não exigir igualdade com uma loja inexistente para um payout PLAYER. Preservar a verificação canônica da transferência Asaas, valor, referência externa, destino Pix, idempotência e transição única de estado.
 5. Manter o fluxo público para títulos de Vendedor e adicionar endpoint autenticado separado para o Jogador. O endpoint deve validar titularidade, status `WINNER`, prazo de sete dias, valor de prêmio e inexistência de payout ativo antes de iniciar a transferência.
@@ -837,3 +837,38 @@ Esta verificação complementa e corrige a descrição estrutural das seções 1
 **Correção das recomendações anteriores:** onde as seções 10.28, 10.29 e 10.30 mencionam autorização de resgate por `Purchase.playerId === sessionUser.id`, essa condição fica revogada para o resgate do prêmio. A associação `Coupon.purchaseId` → `Purchase.playerId` continua útil para rastrear a origem da compra e exibir o histórico privado do comprador, mas não define o portador autorizado a receber o prêmio. A necessidade de tornar `CouponPayout.storeId` e `CouponPayoutReceipt.storeId` opcionais para representar operações sem loja permanece válida e deve ser tratada junto com os consumidores e o webhook Asaas.
 
 **Estado:** esta seção corrige a regra de titularidade do resgate. Nenhuma rota, serviço, schema ou webhook foi alterado nesta correção documental. O fluxo de resgate e a conciliação Asaas ainda precisam ser implementados/auditados segundo a regra de título ao portador. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
+
+
+### 10.32 — Distinção entre prêmio do jogador cadastrado e título físico ao portador (01/01/2027)
+
+**Correção normativa aprovada:** existem dois fluxos distintos de recebimento de prêmio. A regra de título ao portador aplica-se ao **título físico** e não deve ser generalizada para substituir o fluxo de carteira digital do Jogador cadastrado.
+
+**A. Jogador cadastrado na plataforma — crédito automático em carteira**
+- Quando o ganhador é um Jogador cadastrado e o prêmio está associado à sua participação/compra digital, o servidor deve creditar automaticamente o valor devido na carteira digital interna desse Jogador, após a apuração válida.
+- O Jogador não precisa apresentar o título, abrir um resgate de prêmio nem informar uma chave Pix para receber o crédito na carteira.
+- O crédito deve ser registrado em ledger financeiro próprio, rastreável ao prêmio, sorteio/rodada, produto e origem da compra, com idempotência e proteção transacional contra crédito duplicado.
+- Para retirar dinheiro, o Jogador informa/usa sua chave Pix e solicita saque de qualquer valor que esteja disponível na carteira, sem exigir o resgate individual de cada prêmio. O saque é uma operação separada do crédito do prêmio e usa o fluxo comum de transferência de saída via Asaas, com reserva/débito transacional, idempotência e confirmação canônica do provedor.
+- A carteira do Jogador é distinta da carteira consolidada de comissão do Vendedor/cambista. Não misturar saldos, ledgers, regras de disponibilidade ou permissões.
+
+**B. Título físico — ao portador**
+- O título físico premiado é ao portador. A pessoa que legitimamente apresentar o título físico válido pode solicitar o pagamento, ainda que não seja a pessoa/conta que realizou a compra.
+- O portador informa a chave Pix de destino no fluxo de resgate. Não exigir autenticação da conta compradora nem igualdade com `Purchase.playerId` como condição para reconhecer o portador.
+- O servidor valida o código/QR Code único, emissão legítima, resultado e estado premiado, prazo aplicável de até sete dias, valor devido e inexistência de outro resgate/transferência ativo ou concluído.
+- O pagamento do título físico é uma transferência de prêmio via Asaas, reservada e registrada com idempotência; só pode ser marcado como pago após confirmação canônica da transferência.
+- O vínculo da venda física com a compra, Vendedor/cambista e loja, quando aplicável, permanece para auditoria e rastreabilidade, mas não transforma o comprador registrado em titular exclusivo do título ao portador.
+
+**Regras comuns e separação obrigatória**
+- Apuração e cálculo do prêmio continuam obedecendo às regras próprias do Pix Prêmio e da Super Sena.
+- O crédito em carteira do Jogador e o pagamento do título físico ao portador são destinos distintos: não creditar automaticamente na carteira do comprador um prêmio devido ao portador de título físico, nem exigir que o Jogador cadastrado faça resgate público de um prêmio que deve ser creditado em sua carteira.
+- Os dois caminhos devem usar serviços financeiros compartilhados quando apropriado, mas manter operações de domínio explícitas e diferentes: crédito de prêmio em carteira; saque de carteira; e payout de título físico ao portador.
+- O saque de carteira não é o mesmo evento que o resgate de um título físico. A chave Pix é necessária para o saque/transferência, não para o crédito interno do prêmio.
+- A implementação deve identificar de forma confiável a modalidade/origem do título (digital do Jogador ou físico ao portador); não inferir o destino do prêmio apenas de `Purchase.playerId` ou da presença/ausência de `storeId`.
+
+**Impacto na auditoria e no plano de trabalho**
+1. Reavaliar os fluxos atuais de apuração e liquidação para identificar se os prêmios do Jogador cadastrado são creditados em carteira ou se permanecem apenas como obrigação pendente.
+2. Auditar o modelo/ledger da carteira do Jogador, separando-o da carteira do Vendedor, e verificar crédito automático, saldo disponível, saque de qualquer valor, reserva, idempotência, concorrência e webhook Asaas.
+3. Manter o resgate por QR Code/chave Pix para títulos físicos ao portador, sem impor titularidade pela conta compradora.
+4. Modelar e persistir a modalidade/origem do título de forma explícita, se ainda não houver representação suficiente, para que o servidor escolha o destino correto do prêmio sem heurística ambígua.
+5. Atualizar testes unitários, de rota e PostgreSQL para cobrir ambos os fluxos e provar que não há crédito e payout duplicados nem mistura entre carteira do Jogador e carteira do Vendedor.
+
+**Estado:** regra documental corrigida. Esta atualização não declara que o crédito automático na carteira do Jogador ou o saque integralmente validado já estejam implementados. Nenhuma rota, serviço, schema ou webhook de produção foi alterado nesta correção documental. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
