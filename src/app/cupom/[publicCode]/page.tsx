@@ -118,6 +118,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
             {canRedeem && coupon.redemptionFees && (
               <section className="public-coupon-fee-breakdown" aria-label="Detalhamento do prêmio">
                 <h3>Detalhamento do prêmio</h3>
+                <p>Sobre todo prêmio, independentemente do valor, são descontadas uma taxa administrativa de 5% e uma taxa de transações bancárias de 5%. Você receberá o valor líquido, correspondente a 90% do prêmio bruto.</p>
                 <p>Valor bruto: <strong>{money(coupon.redemptionFees.grossAmountCents)}</strong></p>
                 <p>Taxa administrativa (5%): <strong>-{money(coupon.redemptionFees.administrativeFeeCents)}</strong></p>
                 <p>Taxa de transações bancárias (5%): <strong>-{money(coupon.redemptionFees.transactionFeeCents)}</strong></p>
