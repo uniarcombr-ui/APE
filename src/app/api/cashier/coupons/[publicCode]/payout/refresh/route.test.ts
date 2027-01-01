@@ -65,7 +65,7 @@ describe("cashier payout API reconciliation", () => {
     vi.clearAllMocks();
     vi.stubEnv("ASAAS_PIX_EXIT_WEBHOOK_TOKEN", "w".repeat(40));
     mocks.getSessionUser.mockResolvedValue({
-      id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
+      id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false,
     });
     mocks.findCoupon.mockResolvedValue({
       payout: {
