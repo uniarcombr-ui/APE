@@ -931,3 +931,35 @@ A inspeção de src/app/api/payments/asaas/transfers/authorize/route.ts e src/ap
 **Plano de correção:** desenhar uma máquina de estados única de Withdrawal com autorização Asaas e webhook canônico, mas validar papel e finalidade do saldo na criação da solicitação. Em caso DONE, marcar PAID uma única vez e registrar WITHDRAWAL_PAID; em FAILED/CANCELLED, liberar a reserva uma única vez por WITHDRAWAL_RELEASE e registrar histórico/auditoria. Transferência sem vínculo, valor ou destino divergente deve ser recusada. A operação deve ser idempotente e protegida contra concorrência e eventos fora de ordem.
 
 **Estado:** achado de auditoria registrado. Nenhuma alteração em endpoint, serviço, schema, webhook ou interface foi feita nesta etapa; nenhuma transferência real foi iniciada.
+
+## 10.36. Auditoria complementar — carteiras, saques automáticos e insuficiência de saldo (01/01/2027)
+
+### Requisitos funcionais consolidados
+
+- A nomenclatura funcional atual é **Vendedor**, não Cambista. A carteira do Vendedor é única na plataforma e recebe comissões de todos os produtos atuais e futuros.
+- A chave Pix do Vendedor é cadastrada pelo Administrador Geral no cadastro do Vendedor e vinculada ao seu perfil/carteira. O Vendedor aciona **Sacar** sem informar novamente a chave.
+- A carteira do Jogador é separada da carteira do Vendedor. Prêmios de participações digitais são creditados automaticamente após apuração válida. O Jogador aciona **Sacar**, informa sua chave Pix e a transferência é realizada pelo Asaas.
+- Os dois saques são automáticos e não exigem aprovação administrativa. A intervenção humana é excepcional, para falhas que não possam ser resolvidas por reconciliação automática.
+- Se o Asaas recusar definitivamente uma transferência por insuficiência de saldo da conta da plataforma, o sistema deve encerrar a tentativa, liberar a reserva e devolver o valor ao saldo disponível do titular, notificar o usuário e impor bloqueio individual de novas tentativas por uma hora. O bloqueio deve ser validado no backend e expirar automaticamente. Se o estado da transferência for ambíguo, manter a reserva e reconciliar antes de permitir nova tentativa.
+- O Zabbix Hook deve receber/interpretar o evento de insuficiência de saldo e alertar a operação. O Zabbix não substitui a decisão transacional da APE nem a consulta canônica ao Asaas.
+
+### Estado encontrado no código da branch
+
+- A rota existente `src/app/api/cashier/wallet/route.ts` é exclusiva de `role === CASHIER`; exige que a chave Pix seja enviada no corpo da requisição, reserva todo o saldo disponível e cria `Withdrawal` em `PENDING`. Não executa a transferência Asaas. O texto de auditoria ainda usa “cambista”.
+- Não há rota de carteira/saque do Jogador em `src/app/api/player`; a árvore contém somente rotas de compras.
+- O endpoint `src/app/api/payments/asaas/transfers/authorize/route.ts` autoriza transferências vinculadas a `CouponPayoutTransferAttempt` ou `PrizePaymentBatch`. Não consulta `Withdrawal`.
+- O webhook `src/app/api/payments/asaas/transfers/webhook/route.ts` reconcilia `CouponPayoutTransferAttempt` e `PrizePaymentBatch/PrizePaymentRequest`, mas não localiza nem atualiza `Withdrawal`; também não lança `WITHDRAWAL_PAID` nem `WITHDRAWAL_RELEASE`.
+- O reconciliador `src/app/api/internal/asaas/transfers/reconcile/route.ts` percorre tentativas de `CouponPayoutTransferAttempt` e lotes `PrizePaymentBatch`; não inclui `Withdrawal`.
+- A integração `src/modules/payments/asaas.ts` fornece criação/consulta/listagem de transferências, mas não foi encontrado um serviço de domínio que conecte o ciclo de vida de `Withdrawal` à criação, autorização e reconciliação de transferência Asaas.
+- O schema possui `Withdrawal`, campos de transferência do provedor e tipos de ledger `WITHDRAWAL_RESERVE`, `WITHDRAWAL_RELEASE` e `WITHDRAWAL_PAID`, mas a existência desses campos/enums não comprova um fluxo funcional.
+- A migration `20261117020000_asaas_wallet_withdrawals` adicionou os campos legados `asaasTransferId`, `asaasTransferStatus` e `asaasTransferFailureReason`. O schema atual usa `providerTransferId`, `providerTransferStatus` e `providerTransferFailureReason`; não foi identificada nessa migration a renomeação correspondente. A cadeia completa de migrations precisa ser reconciliada antes de alterar o schema.
+- Não foram encontrados caminhos de código, rotas ou arquivos de configuração com integração Zabbix na árvore da branch. O requisito Zabbix Hook ainda não está implementado/identificado.
+
+### Conclusão e próximos passos técnicos
+
+O saque de carteira ainda não está completo para o Vendedor e não existe para o Jogador. Não é seguro apenas acrescentar um webhook: primeiro é necessário unificar o modelo e o serviço de saque para ambos os papéis, modelar a chave Pix pré-cadastrada do Vendedor, manter a chave informada pelo Jogador protegida, implementar a criação idempotente da transferência Asaas, incluir `Withdrawal` na autorização, webhook e reconciliação, e cobrir os estados pagos, falha definitiva e resultado ambíguo.
+
+A falha por insuficiência de saldo da plataforma deve ser classificada a partir do código/mensagem canônica do Asaas, sem confundir com saldo insuficiente na carteira do usuário. O tratamento deve liberar a reserva uma única vez, registrar o motivo, gerar notificação ao titular e aplicar bloqueio individual com expiração de uma hora. O alerta Zabbix deve ser disparado por evento confiável e idempotente; a disponibilidade do Zabbix não pode ser condição para devolver o saldo ou manter a integridade financeira.
+
+Nenhuma implementação de saque, alteração de schema ou integração Zabbix foi feita nesta etapa de auditoria. A geração/empacotamento do APK, merge e deploy permanecem suspensos.
+
