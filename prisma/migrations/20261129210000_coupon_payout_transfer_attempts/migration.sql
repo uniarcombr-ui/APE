@@ -26,7 +26,9 @@ CREATE TABLE "CouponPayoutTransferAttempt" (
 );
 
 -- No historical payouts exist in the clean-start database. New transfers create
--- their first attempt through the application flow.\n\nCREATE UNIQUE INDEX "CouponPayoutTransferAttempt_idempotencyKey_key"
+-- their first attempt through the application flow.
+
+CREATE UNIQUE INDEX "CouponPayoutTransferAttempt_idempotencyKey_key"
     ON "CouponPayoutTransferAttempt"("idempotencyKey");
 CREATE UNIQUE INDEX "CouponPayoutTransferAttempt_providerTransferId_key"
     ON "CouponPayoutTransferAttempt"("providerTransferId");
