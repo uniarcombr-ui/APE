@@ -963,3 +963,28 @@ A falha por insuficiência de saldo da plataforma deve ser classificada a partir
 
 Nenhuma implementação de saque, alteração de schema ou integração Zabbix foi feita nesta etapa de auditoria. A geração/empacotamento do APK, merge e deploy permanecem suspensos.
 
+
+
+## 10.37. Implementação inicial — crédito digital e ciclo de saque Asaas (01/01/2027)
+
+### Alterações gravadas na branch
+
+- `src/modules/rounds/settle-numeric-round-prizes.ts`: prêmios de participações digitais com `Purchase.playerId` são lançados automaticamente como `PRIZE_CREDIT` na carteira do Jogador. A chave de idempotência é específica por linha premiada (`numeric-player-prize-credit:<lineId>`); o crédito também marca `prizeCreditedAt`. Participações emitidas pelo Vendedor/Cambista, sem `playerId`, não são creditadas nessa carteira e permanecem no fluxo de título físico.
+- `src/modules/rounds/round-lifecycle.postgres.integration.test.ts`: o teste de apuração simultânea foi atualizado para exigir um único crédito de carteira para o Jogador e conferir o valor e `prizeCreditedAt`.
+- `src/app/api/player/wallet/route.ts`: criada consulta autenticada de saldo, lançamentos e saques do Jogador; a rota PATCH registra a chave Pix do próprio Jogador de forma criptografada.
+- `prisma/schema.prisma` e migration `20270101030000_user_wallet_pix_key`: adicionados campos criptografados e mascarados para chave Pix de usuário e campo `withdrawalBlockedUntil`.
+- `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`: criada rota administrativa para cadastrar a chave Pix do Vendedor/Cambista sem expor o valor em texto puro.
+- `src/modules/wallet/request-withdrawal.ts`: criado serviço comum de reserva e solicitação de saque para `PLAYER` e `CASHIER`. O saldo é reservado antes da chamada externa; o saque usa referência externa própria, chave Pix criptografada e transferência Asaas. Resposta ambígua mantém reserva para reconciliação.
+- `src/app/api/cashier/wallet/route.ts`: POST passou a usar o serviço compartilhado e não recebe mais a chave Pix no pedido de saque.
+- `src/app/api/payments/asaas/transfers/authorize/route.ts`, `webhook/route.ts` e `src/app/api/internal/asaas/transfers/reconcile/route.ts`: `Withdrawal` passou a ser reconhecido na autorização, na confirmação canônica e na reconciliação. DONE marca PAID; FAILED/CANCELLED devolve a reserva por lançamento idempotente.
+- Recusa do Asaas explicitamente identificada como saldo insuficiente da conta da plataforma encerra a tentativa, devolve a reserva e aplica bloqueio individual de uma hora. Erros ambíguos não liberam o saldo.
+
+### Limitações ainda abertas — não declarar concluído
+
+- O mapeamento da insuficiência de saldo usa códigos/mensagens explícitos retornados pela API. É necessário validar os códigos efetivamente emitidos pela conta/ambiente Asaas antes de considerar esse classificador completo.
+- A integração Zabbix Hook e notificações entregues ao Jogador/Vendedor ainda não foram implementadas. Os eventos atuais ficam registrados em auditoria; isso não equivale a notificação operacional.
+- A interface do Jogador para carteira, cadastro de chave Pix e saque ainda precisa ser integrada à nova API. A API está disponível, mas não se deve afirmar que a experiência visual está pronta.
+- A interface do Vendedor ainda deve ser verificada no fluxo real com chave pré-cadastrada e mensagens de bloqueio.
+- Os testes de integração PostgreSQL e a suíte completa precisam executar após a geração do Prisma Client com o novo schema. Não há resultado de CI aprovado para o conjunto final de commits desta etapa.
+
+O APK continua sem empacotamento, merge ou deploy.
