@@ -173,6 +173,10 @@ model User {
   role                  UserRole      @default(PLAYER)
   status                AccountStatus @default(ACTIVE)
   mustChangePassword    Boolean       @default(false)
+  pixKeyEncrypted       String?
+  pixKeyType            String?
+  pixKeyMasked          String?
+  withdrawalBlockedUntil DateTime?
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
   sessions              Session[]
