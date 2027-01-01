@@ -883,7 +883,7 @@ model StoreBillingCoupon {
 model CouponPayout {
   id                    String             @id @default(cuid())
   couponId              String             @unique
-  storeId               String
+  storeId               String?
   requestedById         String?
   kind                  CouponPayoutKind
   method                CouponPayoutMethod?
@@ -904,7 +904,7 @@ model CouponPayout {
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
   coupon                Coupon             @relation(fields: [couponId], references: [id], onDelete: Restrict)
-  store                 Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  store                 Store?             @relation(fields: [storeId], references: [id], onDelete: SetNull)
   requestedBy           User?              @relation("CouponPayoutRequester", fields: [requestedById], references: [id], onDelete: Restrict)
   receipt               CouponPayoutReceipt?
   transferAttempts      CouponPayoutTransferAttempt[]
