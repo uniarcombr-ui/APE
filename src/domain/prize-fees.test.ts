@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePrizeFees, calculatePrizeFeeBatch } from "./prize-fees";
+import { calculatePrizeFees, calculatePrizeFeeBatch, resolvePrizeFeeSnapshot } from "./prize-fees";
 
 describe("calculatePrizeFees", () => {
   it("applies both 5% fees to every prize, including amounts below R$1,000.00", () => {
@@ -60,5 +60,50 @@ describe("calculatePrizeFeeBatch", () => {
     expect(() => calculatePrizeFeeBatch([])).toThrow();
     expect(() => calculatePrizeFeeBatch([{ id: "same", grossCents: 1 }, { id: "same", grossCents: 2 }])).toThrow();
     expect(() => calculatePrizeFeeBatch([{ id: "bad", grossCents: 0 }])).toThrow();
+  });
+});
+
+
+describe("resolvePrizeFeeSnapshot", () => {
+  const legacy = {
+    grossCents: 5_000,
+    feeRuleVersion: "LEGACY_NO_FEE_V1",
+    administrativeFeeCents: 0,
+    transactionFeeCents: 0,
+    netCents: 5_000,
+  };
+
+  it("preserves the no-fee snapshot for prizes already credited", () => {
+    expect(resolvePrizeFeeSnapshot({ ...legacy, credited: true })).toEqual({
+      administrativeFeeCents: 0,
+      transactionFeeCents: 0,
+      netCents: 5_000,
+      feeRuleVersion: "LEGACY_NO_FEE_V1",
+    });
+  });
+
+  it("applies the current fees to legacy prizes not yet credited", () => {
+    expect(resolvePrizeFeeSnapshot({ ...legacy, credited: false })).toEqual({
+      administrativeFeeCents: 250,
+      transactionFeeCents: 250,
+      netCents: 4_500,
+      feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
+    });
+  });
+
+  it("keeps an existing current-rule snapshot unchanged", () => {
+    const current = {
+      grossCents: 5_000,
+      feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
+      administrativeFeeCents: 250,
+      transactionFeeCents: 250,
+      netCents: 4_500,
+    };
+    expect(resolvePrizeFeeSnapshot({ ...current, credited: false })).toEqual({
+      administrativeFeeCents: 250,
+      transactionFeeCents: 250,
+      netCents: 4_500,
+      feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
+    });
   });
 });
