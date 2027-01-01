@@ -76,7 +76,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         tensCents: true, hundredsCents: true, milharCents: true, quinaCents: true, senaCents: true,
         ruleVersion: true, ruleSnapshot: true,
         participation: { select: { round: { select: { resultNumber: true, resultPublishedAt: true } } } },
-        prizePaymentRequest: { select: { id: true, requestedAt: true, status: true, providerTransferStatus: true, batchId: true, batch: { select: { status: true, providerTransferStatus: true } } } },
+        prizePaymentRequest: { select: { id: true, requestedAt: true, status: true, providerTransferStatus: true, batchId: true, grossCents: true, administrativeFeeCents: true, transactionFeeCents: true, netCents: true, feeRuleVersion: true, batch: { select: { status: true, providerTransferStatus: true } } } },
       }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
       // A timely request remains eligible for recovery after the public
       // seven-day window, but only the terminal-provider checks below can
@@ -115,14 +115,39 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
             review.calculatedPrizeCents !== grossCents) throw new Error("PRIZE_CALCULATION_MISMATCH");
         return { id: line.id, grossCents, oldRequestId: line.prizePaymentRequest?.id ?? null };
       });
-      const fees = calculatePrizeFeeBatch(feeLines);
+      const calculatedFees = calculatePrizeFeeBatch(feeLines);
+      // A retry must reuse each line's original immutable fee snapshot. Only
+      // first-time requests calculate a new snapshot under the current rule.
+      const allocationsList = calculatedFees.allocations.map(item => {
+        const previous = candidates.find(line => line.id === item.id)?.prizePaymentRequest;
+        if (!previous) return item;
+        if (previous.feeRuleVersion !== "physical-prize-fees-v2"
+          || previous.grossCents !== item.grossCents
+          || ![previous.administrativeFeeCents, previous.transactionFeeCents, previous.netCents].every(Number.isSafeInteger)
+          || previous.administrativeFeeCents < 0 || previous.transactionFeeCents < 0
+          || previous.netCents !== previous.grossCents - previous.administrativeFeeCents - previous.transactionFeeCents) {
+          throw new Error("PRIZE_FEE_SNAPSHOT_MISMATCH");
+        }
+        return {
+          id: item.id, grossCents: previous.grossCents,
+          administrativeFeeCents: previous.administrativeFeeCents,
+          transactionFeeCents: previous.transactionFeeCents, netCents: previous.netCents,
+        };
+      });
+      const fees = allocationsList.reduce((sum, item) => ({
+        grossCents: sum.grossCents + item.grossCents,
+        administrativeFeeCents: sum.administrativeFeeCents + item.administrativeFeeCents,
+        transactionFeeCents: sum.transactionFeeCents + item.transactionFeeCents,
+        netCents: sum.netCents + item.netCents,
+      }), { grossCents: 0, administrativeFeeCents: 0, transactionFeeCents: 0, netCents: 0 });
+      if (!Object.values(fees).every(Number.isSafeInteger)) throw new Error("PRIZE_FEE_SNAPSHOT_MISMATCH");
       // Persist the complete fee allocation before requesting the provider transfer.
 
       const batchId = "ppb_" + randomUUID().replace(/-/g, "");
       const now = new Date();
       const encryptedPixKey = encryptPixKey(input.pixKey);
       const paymentReference = "ape-numeric-prize-batch-" + batchId;
-      const allocations = new Map(fees.allocations.map(item => [item.id, item]));
+      const allocations = new Map(allocationsList.map(item => [item.id, item]));
       await tx.prizePaymentBatch.create({ data: {
         id: batchId, purchaseId: purchase.id,
         pixKey: null, pixKeyEncrypted: encryptedPixKey, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
@@ -242,6 +267,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
       PRIZE_NOT_AVAILABLE: ["Não há prêmios elegíveis para pagamento neste recibo.", 409],
       PRIZE_EXPIRED: ["Prazo encerrado: o prêmio não foi solicitado nos 7 dias corridos após a divulgação do resultado e está expirado.", 409],
       PRIZE_CALCULATION_MISMATCH: ["Um dos valores premiados diverge do recálculo oficial. O lote inteiro foi bloqueado para conferência.", 409],
+      PRIZE_FEE_SNAPSHOT_MISMATCH: ["O histórico de taxas de uma tentativa anterior está inconsistente. O lote foi bloqueado para conferência.", 409],
       REQUEST_ALREADY_EXISTS: ["Este recibo já possui uma solicitação em análise ou pagamento registrado.", 409],
       BATCH_ALREADY_EXISTS: ["Este recibo já possui uma solicitação em análise ou pagamento registrado. Consulte o andamento no próprio recibo.", 409],
     };
