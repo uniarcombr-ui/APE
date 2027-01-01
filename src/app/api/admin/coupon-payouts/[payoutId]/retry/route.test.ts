@@ -58,7 +58,7 @@ describe("ADMIN coupon payout retry route", () => {
     mocks.findPayout.mockResolvedValue(payout);
     mocks.getTransfer.mockResolvedValue({
       id: "transfer-old", status: "FAILED", externalReference: "stable-payout-reference",
-      operationType: "PIX", value: 25,
+      operationType: "PIX", value: 22.5,
       bankAccount: { pixAddressKey: "customer@example.test" },
     });
     mocks.createTransfer.mockResolvedValue({ id: "transfer-new", status: "PENDING" });
@@ -111,7 +111,7 @@ describe("ADMIN coupon payout retry route", () => {
   it("does not resend when Asaas has not confirmed a terminal failure", async () => {
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-old", status: "PENDING", externalReference: "stable-payout-reference",
-      operationType: "PIX", value: 25,
+      operationType: "PIX", value: 22.5,
       bankAccount: { pixAddressKey: "customer@example.test" },
     });
     const response = await POST(request({ reason: "Falha confirmada pelo suporte" }), {
