@@ -195,3 +195,59 @@ A tela principal pode identificar visualmente os dois produtos, mas o estado de 
 - Evitar explicações extensas, textos institucionais e informações que não sejam necessárias à decisão ou ação do cambista.
 - A disposição, cores, ícones, imagens, espaçamentos e acabamento visual poderão ser personalizados posteriormente em editor visual. Essa personalização não altera as regras funcionais, financeiras, de autorização ou de bloqueio aqui definidas.
 - Esta seção especifica conteúdo e comportamento mínimos; não fixa o desenho visual final nem declara a interface já implementada.
+
+## 14. Decisões consolidadas de carteira, premiação e saques (01/01/2027)
+
+Esta seção registra as decisões aprovadas para os fluxos financeiros comuns. Em caso de divergência com descrições históricas ou auditorias anteriores deste arquivo, prevalece esta seção, sem apagar o histórico. A regra funcional aprovada e o estado efetivamente implementado devem ser distinguidos.
+
+### 14.1 Dois tipos de titularidade de prêmio
+
+1. **Participação digital de Jogador cadastrado:** quando a compra/participação está vinculada a Purchase.playerId, a apuração válida credita automaticamente o prêmio na carteira digital do próprio Jogador. O Jogador não precisa apresentar título físico, iniciar resgate de prêmio ou informar chave Pix para receber o crédito interno. A chave Pix só é necessária quando ele solicitar transferência do saldo para fora da plataforma.
+2. **Título físico ao portador, vendido pelo Vendedor:** o título é ao portador. A pessoa que apresenta legitimamente o título e seu QR Code é a elegível ao resgate; não se exige que seja a pessoa que realizou a compra nem que exista playerId. A compra continua vinculada ao Vendedor e à origem da venda para rastreabilidade, comissão e auditoria. O prêmio físico não é creditado na carteira do comprador nem na carteira do Vendedor.
+3. A origem/modalidade deve ser identificada explicitamente no domínio: participação digital vinculada ao Jogador versus título físico ao portador. Não inferir titularidade somente de Purchase.playerId ou storeId quando a origem não estiver inequivocamente modelada.
+4. Títulos físicos continuam sujeitos à validação do título/QR único, estado de prêmio, prazo de resgate de até sete dias, proteção contra duplicidade e confirmação canônica da transferência Asaas. Não permitir dupla liquidação por carteira e resgate físico.
+
+### 14.2 Carteiras separadas
+
+- **Carteira do Jogador:** recebe créditos de prêmios de participações digitais e outros créditos próprios do Jogador. Seu ledger e saldo pertencem exclusivamente ao userId do Jogador. O Jogador pode solicitar saque de qualquer valor positivo até o saldo disponível, sem ultrapassar o saldo elegível. O saque é uma saída separada do crédito de prêmio.
+- **Carteira do Vendedor:** recebe comissões elegíveis dos produtos. É uma única carteira consolidada por usuário, somando as comissões de Pix Prêmio, Super Sena e produtos futuros. A origem por produto permanece em productCode para auditoria e relatórios; não criar carteiras nem saques por produto.
+- Nunca misturar saldo, finalidade, permissões ou lançamentos de prêmio de Jogador com comissão de Vendedor. Reutilizar infraestrutura técnica não significa compartilhar a titularidade financeira.
+- O saldo disponível é calculado pelo ledger, considerando availableAt; reservas reduzem imediatamente o saldo sacável. WITHDRAWAL_PAID é registro de conclusão de valor já reservado e não pode debitar o mesmo valor uma segunda vez. Falha definitiva gera WITHDRAWAL_RELEASE idempotente; ajuste manual deve ser compensatório e auditável.
+
+### 14.3 Chaves Pix
+
+- **Vendedor:** chave Pix é cadastrada pelo Administrador Geral no cadastro/perfil do Vendedor. O Vendedor não informa nem altera a chave no fluxo de saque da maquininha. A interface apresenta somente a chave mascarada.
+- **Jogador:** o próprio Jogador cadastra/atualiza sua chave Pix na área autenticada. A chave é usada para transferir saldo da carteira para fora da plataforma, não para habilitar o crédito automático de prêmio.
+- As chaves são armazenadas criptografadas em repouso com AES-256-GCM e segredo de ambiente STORE_PIX_KEY_ENCRYPTION_KEY. A interface e auditoria exibem apenas chave mascarada e tipo; nunca registrar chave em texto puro em logs, eventos ou metadados.
+- Antes de efetivar uma transferência, validar a chave descriptografada contra o destino informado/retornado pelo Asaas, além de conferir usuário, valor, referência externa e estado.
+
+### 14.4 Serviço e ciclo de vida comum de saque
+
+- O serviço de domínio é comum a PLAYER e CASHIER, mas valida papel, titular, chave Pix e carteira separadamente. A rota de carteira do Vendedor permanece restrita ao papel CASHIER; a rota do Jogador permanece restrita ao papel PLAYER.
+- Saques são automáticos, sem aprovação manual ordinária. A intervenção administrativa é excepcional para incidentes que não possam ser resolvidos por reconciliação segura.
+- A solicitação e reserva devem ser serializáveis, protegidas por bloqueio/controle de concorrência e idempotência. Uma solicitação ativa impede uma segunda reserva simultânea para o mesmo titular.
+- A sequência é: validar titular e saldo elegível; criar Withdrawal e WITHDRAWAL_RESERVE na mesma transação; chamar Asaas fora da transação; vincular a transferência pela referência externa; autorizar e consultar estado canônico; concluir por webhook/reconciliação.
+- DONE/estado canônico equivalente confirma PAID uma única vez e registra WITHDRAWAL_PAID de valor zero. FAILED ou CANCELLED canônico libera o saldo uma única vez por WITHDRAWAL_RELEASE. Eventos repetidos ou fora de ordem não podem reabrir nem reverter estado terminal.
+- Timeout ou resposta ambígua não prova falha. Manter reserva, procurar transferência pela referência externa e reconciliar antes de liberar ou iniciar outra transferência. Não criar uma segunda transferência para a mesma solicitação.
+- O saque do Jogador deve aceitar qualquer valor positivo até o saldo disponível, conforme esta decisão. **Limitação de implementação registrada:** a implementação atual do serviço compartilhado reserva todo o saldo disponível e a interface atual não oferece valor parcial; é necessário adequar serviço, validação e testes antes de declarar esse requisito atendido.
+
+### 14.5 Insuficiência de saldo da plataforma e Zabbix
+
+- Distinguir insuficiência de saldo na carteira do titular de insuficiência de saldo na conta da plataforma no Asaas. São situações diferentes e devem ter respostas, auditoria e tratamento diferentes.
+- Somente recusa definitiva e reconhecida do Asaas por saldo da plataforma insuficiente pode encerrar a tentativa, devolver a reserva, notificar o titular e definir withdrawalBlockedUntil por uma hora. O bloqueio é individual, aplicado no backend, e expira automaticamente pelo relógio do servidor.
+- Resultado ambíguo, timeout ou indisponibilidade do Asaas não pode acionar o bloqueio de uma hora nem devolver saldo antes de reconciliação canônica.
+- Após a decisão transacional de insuficiência, enviar evento de alerta ao Zabbix por hook configurado no ambiente (ZABBIX_WEBHOOK_URL, token opcional ZABBIX_WEBHOOK_TOKEN). O alerta é observabilidade, não fonte de verdade financeira; falha do Zabbix não pode impedir a devolução, o desbloqueio futuro ou a auditoria.
+- Validar em sandbox/conta de teste os códigos e mensagens reais do Asaas antes de considerar completo o classificador de insuficiência.
+
+### 14.6 Notificações e auditoria
+
+- O Jogador e o Vendedor recebem notificações autenticadas na plataforma para crédito de prêmio, saque confirmado, saque recusado/devolvido e bloqueio temporário por insuficiência de saldo da plataforma.
+- Notificações são persistentes, vinculadas ao usuário, possuem chave de idempotência e podem ser marcadas como lidas. Não incluir chave Pix em texto puro.
+- Eventos financeiros devem manter trilha de auditoria, referências do provedor, estado anterior/novo, valor, ator quando aplicável e motivo. A notificação não substitui ledger, histórico de saque ou auditoria.
+
+### 14.7 Provedores, limites e não autorização operacional
+
+- Mercado Pago permanece como provedor de entrada para pagamentos de títulos. Asaas permanece como provedor de saída para prêmios físicos e saques de Jogadores e Vendedores. Os adaptadores devem permitir futura substituição por provedor único sem acoplar regras de negócio ao SDK.
+- APE é uma única aplicação/servidor; os produtos não devem possuir implementações duplicadas de carteira, transferência, webhook, conciliação ou administração.
+- O título físico ao portador não deve ser tratado como prêmio de carteira digital do comprador. O crédito automático digital não substitui nem modifica o fluxo de título físico.
+- Nenhuma decisão desta seção autoriza pagamentos reais, alteração de credenciais, migração em produção, merge, deploy ou empacotamento do APK. Essas ações dependem de autorização operacional expressa e auditoria concluída.
