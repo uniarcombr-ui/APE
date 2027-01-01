@@ -151,14 +151,11 @@ export async function startCouponPixPayout(input: {
     const payoutAmountCents = coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents ?? 0;
     if (payoutAmountCents < 1) throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
 
-    let pixKey: string;
-    let pixKeyType: PixKeyType;
-    let destinationMasked: string;
     const parsed = parsePixKeyInput(input.customerPix);
     if (!parsed) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
-    pixKey = parsed.pixKey;
-    pixKeyType = parsed.pixKeyType;
-    destinationMasked = maskPixKey(pixKey);
+    const pixKey = parsed.pixKey;
+    const pixKeyType = parsed.pixKeyType;
+    const destinationMasked = maskPixKey(pixKey);
 
     const externalReference = payoutReference(coupon.id);
     const currentPayout = await tx.couponPayout.findUnique({
