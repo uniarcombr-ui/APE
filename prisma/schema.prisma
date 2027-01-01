@@ -784,7 +784,13 @@ model CouponPayout {
   kind                  CouponPayoutKind
   method                CouponPayoutMethod?
   status                CouponPayoutStatus @default(PENDING)
+  /// Net amount sent to Asaas; retained as the provider-transfer amount.
   amountCents           Int
+  grossAmountCents      Int
+  administrativeFeeCents Int
+  transactionFeeCents   Int
+  netAmountCents        Int
+  feeRuleVersion        String
   idempotencyKey        String             @unique
   externalReference     String             @unique
   provider              String?
@@ -823,7 +829,13 @@ model CouponPayoutTransferAttempt {
   providerStatus        String?
   providerReceiptUrl    String?
   providerFailureReason String?
+  /// Net amount sent to Asaas for this immutable attempt.
   amountCents           Int
+  grossAmountCents      Int
+  administrativeFeeCents Int
+  transactionFeeCents   Int
+  netAmountCents        Int
+  feeRuleVersion        String
   pixKeyCiphertext      String?
   pixKeyMasked          String?
   pixKeyType            String?
