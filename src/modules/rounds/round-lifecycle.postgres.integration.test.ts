@@ -140,7 +140,7 @@ suite("PostgreSQL numeric round lifecycle", () => {
     })).toBe(1);
   });
 
-  it("records a simultaneous prize obligation once using the saved prize rules", async () => {
+  it("credits a digital Player wallet once during simultaneous prize settlement", async () => {
     const round = await createRound(RoundStatus.COMPLETED, "123456");
     const { line } = await createLine(round.id, createNumericPrizeRuleSnapshot());
     const results = await Promise.all([
@@ -148,15 +148,17 @@ suite("PostgreSQL numeric round lifecycle", () => {
       settleNumericRoundPrizes(prisma, round.id),
     ]);
     expect(results.every((result) => result.status === "settled")).toBe(true);
-    // Settlement records the prize obligation; wallet credit is intentionally
-    // excluded and the actual payout is handled through the Pix redemption flow.
-    expect(await prisma.ledgerEntry.count({
-      where: { idempotencyKey: `numeric-prize-credit:${line.id}` },
-    })).toBe(0);
+    const credits = await prisma.ledgerEntry.findMany({
+      where: { idempotencyKey: `numeric-player-prize-credit:${line.id}` },
+    });
+    expect(credits).toHaveLength(1);
+    expect(credits[0].userId).toBe(playerId);
+    expect(credits[0].type).toBe("PRIZE_CREDIT");
+    expect(credits[0].amountCents).toBe(10_000_000);
     const saved = await prisma.numericParticipationLine.findUniqueOrThrow({ where: { id: line.id } });
     // The R$5.00 stake allocates R$1.00 to each category. An exact match pays only Sena: R$1.00 × 100,000.
     expect(saved.prizeCents).toBe(10_000_000);
-    expect(saved.prizeCreditedAt).toBeNull();
+    expect(saved.prizeCreditedAt).not.toBeNull();
     expect(await prisma.auditEvent.count({
       where: { entityType: "Round", entityId: round.id, action: "NUMERIC_ROUND_PRIZES_SETTLED_AUTOMATICALLY" },
     })).toBe(1);
