@@ -108,7 +108,51 @@ export async function requestWalletWithdrawal(userId: string, role: WalletOwnerR
       });
     }, { isolationLevel: "Serializable" });
     return { id: reserved.id, amountCents: reserved.amountCents, status: "PROCESSING" as const, pixKeyMasked: reserved.pixKeyMasked };
-  } catch {
+  } catch (error) {
+    const providerError = error as { providerCode?: unknown; providerMessage?: unknown };
+    const providerCode = typeof providerError?.providerCode === "string" ? providerError.providerCode.toUpperCase() : "";
+    const providerMessage = typeof providerError?.providerMessage === "string" ? providerError.providerMessage.toLowerCase() : "";
+    const insufficientPlatformBalance = providerCode.includes("INSUFFICIENT_BALANCE")
+      || /saldo insuficiente|insufficient balance|insufficient funds/.test(providerMessage);
+
+    if (insufficientPlatformBalance) {
+      await authPrisma.$transaction(async (tx) => {
+        const current = await tx.withdrawal.findUnique({
+          where: { id: reserved.id }, select: { status: true },
+        });
+        if (!current || current.status !== "PROCESSING") return;
+        const blockedUntil = new Date(Date.now() + 60 * 60 * 1000);
+        await tx.user.update({ where: { id: userId }, data: { withdrawalBlockedUntil: blockedUntil } });
+        await tx.withdrawal.update({
+          where: { id: reserved.id },
+          data: { status: "FAILED", providerTransferStatus: "REJECTED_INSUFFICIENT_BALANCE", providerTransferFailureReason: "Saldo da conta da plataforma insuficiente." },
+        });
+        await tx.ledgerEntry.createMany({
+          data: [{
+            userId, withdrawalId: reserved.id, type: "WITHDRAWAL_RELEASE",
+            amountCents: reserved.amountCents, currency: "BRL",
+            idempotencyKey: "wallet-withdrawal-release:" + reserved.id,
+            description: "Devolução de saldo após indisponibilidade temporária de saldo da plataforma",
+          }],
+          skipDuplicates: true,
+        });
+        await tx.withdrawalStatusHistory.create({
+          data: {
+            withdrawalId: reserved.id, fromStatus: "PROCESSING", toStatus: "FAILED",
+            note: "Asaas recusou a transferência por saldo insuficiente na conta da plataforma. Nova tentativa bloqueada por uma hora.",
+          },
+        });
+        await tx.auditEvent.create({
+          data: {
+            action: "WALLET_WITHDRAWAL_PLATFORM_BALANCE_INSUFFICIENT",
+            entityType: "Withdrawal", entityId: reserved.id,
+            metadata: { amountCents: reserved.amountCents, blockedUntil: blockedUntil.toISOString(), provider: "ASAAS" },
+          },
+        });
+      }, { isolationLevel: "Serializable" });
+      return { id: reserved.id, amountCents: reserved.amountCents, status: "FAILED" as const, pixKeyMasked: reserved.pixKeyMasked };
+    }
+
     // The provider may have accepted the request before the connection failed.
     // Keep the reserve and paymentReference for canonical reconciliation; never
     // release funds or issue a second transfer based on an ambiguous response.
