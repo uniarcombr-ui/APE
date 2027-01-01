@@ -4,12 +4,7 @@ ALTER TABLE "Store"
   ADD COLUMN "couponWinnersPerBatch" INTEGER NOT NULL DEFAULT 1,
   ADD COLUMN "couponDrawRuleVersion" INTEGER NOT NULL DEFAULT 1;
 
--- Existing stores inherit the current global defaults once; future edits are independent.
-UPDATE "Store"
-SET
-  "couponBatchSize" = COALESCE((SELECT "batchSize" FROM "CouponDrawConfig" WHERE "id" = 'global'), 100),
-  "couponWinnersPerBatch" = COALESCE((SELECT "winnersPerBatch" FROM "CouponDrawConfig" WHERE "id" = 'global'), 1),
-  "couponDrawRuleVersion" = COALESCE((SELECT "version" FROM "CouponDrawConfig" WHERE "id" = 'global'), 1);
+-- The Store domain is retired; no store rule records exist in the clean-start database.
 
 ALTER TABLE "Store"
   ADD CONSTRAINT "Store_couponBatchSize_check" CHECK ("couponBatchSize" BETWEEN 1 AND 100000),
