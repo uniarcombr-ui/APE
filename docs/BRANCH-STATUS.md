@@ -1180,3 +1180,14 @@ Esta seção substitui expressamente qualquer decisão anterior deste documento 
 - Commit: `f944cace63779751d8f41c8ebc6d0e79af5028cc`.
 - A validação da cadeia completa de migrations em PostgreSQL vazio deve confirmar a alteração. Não declarar CI aprovada antes da execução correspondente.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.49. Remoção de preenchimento artificial de idempotência para cupons antigos (01/01/2027)
+
+- A migração `prisma/migrations/20261127040000_coupon_idempotency/migration.sql` atribuía a registros preexistentes a chave artificial `legacy:<id>`.
+- Como a APE será instalada em banco novo e vazio, não há cupons anteriores que precisem receber chaves de compatibilidade.
+- A migração agora cria `idempotencyKey` como campo obrigatório desde a criação da tabela e mantém o índice único, sem UPDATE ou geração de identificadores para registros inexistentes.
+- O código de emissão continua responsável por fornecer a chave real de idempotência em cada novo título.
+- Commit: `1d8199a9d7a282ea9e484f075aad4139feb26620`.
+- A alteração precisa passar novamente pela cadeia completa de migrations e pelos testes PostgreSQL em banco vazio antes de ser considerada validada.
+- Não fazer merge, deploy ou empacotar APK.
