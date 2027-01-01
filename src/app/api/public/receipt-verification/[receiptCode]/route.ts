@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
 import { calculateNumberPrizeCents } from "@/modules/numbers/calculate-number-prize";
-import { calculatePrizeFees } from "@/domain/prize-fees";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
@@ -22,7 +21,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
             round: { select: { code: true, status: true, resultNumber: true, startsAt: true, resultAt: true, resultPublishedAt: true } },
             numericLines: {
               orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-              select: { id: true, numberValue: true, tensCents: true, hundredsCents: true, milharCents: true, quinaCents: true, senaCents: true, ruleVersion: true, ruleSnapshot: true, prizeCents: true, prizeCreditedAt: true, prizeExpiredAt: true, prizePayout: { select: { channel: true, paidAt: true } }, prizePaymentRequest: { select: { status: true, providerTransferStatus: true, grossCents: true, administrativeFeeCents: true, transactionFeeCents: true, netCents: true, pixKeyMasked: true, requestedAt: true, batch: { select: { id: true, status: true, providerTransferStatus: true, grossCents: true, administrativeFeeCents: true, transactionFeeCents: true, netCents: true } } } } },
+              select: { id: true, numberValue: true, tensCents: true, hundredsCents: true, milharCents: true, quinaCents: true, senaCents: true, ruleVersion: true, ruleSnapshot: true, prizeCents: true, prizeAdministrativeFeeCents: true, prizeTransactionFeeCents: true, prizeNetCents: true, prizeFeeRuleVersion: true, prizeCreditedAt: true, prizeExpiredAt: true, prizePayout: { select: { channel: true, paidAt: true } }, prizePaymentRequest: { select: { status: true, providerTransferStatus: true, grossCents: true, administrativeFeeCents: true, transactionFeeCents: true, netCents: true, pixKeyMasked: true, requestedAt: true, batch: { select: { id: true, status: true, providerTransferStatus: true, grossCents: true, administrativeFeeCents: true, transactionFeeCents: true, netCents: true } } } } },
             },
           },
         },
@@ -59,7 +58,15 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         const prizeExpired = Boolean(completed && prize !== null && prize > 0 && !line.prizeCreditedAt && !line.prizePayout && (line.prizeExpiredAt || (prizeExpiresAt && now >= prizeExpiresAt.getTime() && !requestedWithinDeadline)));
         return { participationLineId: line.id, numberValue: line.numberValue,
           resultStatus: prizeExpired ? "EXPIRADO" : !completed ? "AGUARDANDO" : prize !== null ? prize > 0 ? "PREMIADA" : "NAO_PREMIADA" : "AGUARDANDO_APURACAO",
-          prizeCents: completed && prize !== null && prize > 0 ? prize : null, prizeFeePreview: completed && prize !== null && prize > 0 ? calculatePrizeFees(prize) : null, prizeExpired, prizeExpiresAt: prizeExpiresAt?.toISOString() ?? null,
+          prizeCents: completed && prize !== null && prize > 0 ? prize : null, prizeFeePreview: completed && prize !== null && prize > 0 ? (line.prizeFeeRuleVersion === "LEGACY_NO_FEE_V1"
+            ? { grossCents: prize, administrativeFeeCents: 0, transactionFeeCents: 0, totalFeeCents: 0, netCents: prize }
+            : {
+                grossCents: prize,
+                administrativeFeeCents: line.prizeAdministrativeFeeCents,
+                transactionFeeCents: line.prizeTransactionFeeCents,
+                totalFeeCents: line.prizeAdministrativeFeeCents + line.prizeTransactionFeeCents,
+                netCents: line.prizeNetCents,
+              }) : null, prizeExpired, prizeExpiresAt: prizeExpiresAt?.toISOString() ?? null,
           prizePaid: Boolean(line.prizeCreditedAt || line.prizePayout), payoutChannel: line.prizePayout?.channel ?? null, paidAt: line.prizePayout?.paidAt.toISOString() ?? line.prizeCreditedAt?.toISOString() ?? null, paymentRequest: line.prizePaymentRequest ? { status: line.prizePaymentRequest.status, providerTransferStatus: line.prizePaymentRequest.providerTransferStatus, grossCents: line.prizePaymentRequest.grossCents, administrativeFeeCents: line.prizePaymentRequest.administrativeFeeCents, transactionFeeCents: line.prizePaymentRequest.transactionFeeCents, netCents: line.prizePaymentRequest.netCents, pixKeyMasked: line.prizePaymentRequest.pixKeyMasked, batch: line.prizePaymentRequest.batch ? { id: line.prizePaymentRequest.batch.id, status: line.prizePaymentRequest.batch.status, providerTransferStatus: line.prizePaymentRequest.batch.providerTransferStatus, grossCents: line.prizePaymentRequest.batch.grossCents, administrativeFeeCents: line.prizePaymentRequest.batch.administrativeFeeCents, transactionFeeCents: line.prizePaymentRequest.batch.transactionFeeCents, netCents: line.prizePaymentRequest.batch.netCents } : null } : null };
       });
       return { roundCode: round.code, status, startsAt: round.startsAt.toISOString(), resultAt: round.resultAt.toISOString(),
