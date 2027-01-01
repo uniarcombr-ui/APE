@@ -39,5 +39,4 @@ CREATE TABLE "CouponDrawConfig" (
   CONSTRAINT "CouponDrawConfig_version_check" CHECK ("version" >= 1)
 );
 
-INSERT INTO "CouponDrawConfig" ("id", "batchSize", "winnersPerBatch", "version")
-VALUES ('global', 100, 1, 1);
+-- Do not seed a fixed draw rule. The Administrator General must configure it.
