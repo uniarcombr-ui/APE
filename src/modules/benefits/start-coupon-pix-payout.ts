@@ -4,6 +4,9 @@ import { authPrisma } from "@/lib/auth/session";
 import { decryptPixKey, encryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { maskPixKey, normalizePixKeyForComparison, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { createAsaasPixTransfer, getAsaasTransfer } from "@/modules/payments/asaas";
+import { calculatePrizeFees } from "@/domain/prize-fees";
+
+const PRIZE_FEE_RULE_VERSION = "PRIZE_REDEMPTION_FEES_10_PERCENT_V1";
 
 type PayoutKind = "CUSTOMER_REDEMPTION";
 type PayoutMethod = "PIX";
@@ -148,8 +151,9 @@ export async function startCouponPixPayout(input: {
       }
     }
 
-    const payoutAmountCents = coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents ?? 0;
-    if (payoutAmountCents < 1) throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
+    const grossAmountCents = coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents ?? 0;
+    if (grossAmountCents < 1) throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
+    const calculatedFees = calculatePrizeFees(grossAmountCents);
 
     const parsed = parsePixKeyInput(input.customerPix);
     if (!parsed) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
@@ -203,7 +207,12 @@ export async function startCouponPixPayout(input: {
           kind: input.kind,
           method,
           status: "PROCESSING",
-          amountCents: payoutAmountCents,
+          amountCents: calculatedFees.netCents,
+          grossAmountCents: calculatedFees.grossCents,
+          administrativeFeeCents: calculatedFees.administrativeFeeCents,
+          transactionFeeCents: calculatedFees.transactionFeeCents,
+          netAmountCents: calculatedFees.netCents,
+          feeRuleVersion: PRIZE_FEE_RULE_VERSION,
           idempotencyKey: "coupon-payout:" + coupon.id,
           externalReference,
           provider: "ASAAS",
@@ -224,7 +233,12 @@ export async function startCouponPixPayout(input: {
         externalReference: payout.externalReference,
         provider: "ASAAS",
         status: "PROCESSING",
-        amountCents: payout.amountCents,
+        amountCents: payout.netAmountCents,
+        grossAmountCents: payout.grossAmountCents,
+        administrativeFeeCents: payout.administrativeFeeCents,
+        transactionFeeCents: payout.transactionFeeCents,
+        netAmountCents: payout.netAmountCents,
+        feeRuleVersion: payout.feeRuleVersion,
         pixKeyCiphertext: payout.pixKeyCiphertext,
         pixKeyMasked: destinationMasked,
         pixKeyType,
@@ -242,7 +256,11 @@ export async function startCouponPixPayout(input: {
           couponId: coupon.id,
           kind: input.kind,
           method,
-          amountCents: payoutAmountCents,
+          amountCents: payout.netAmountCents,
+          grossAmountCents: payout.grossAmountCents,
+          administrativeFeeCents: payout.administrativeFeeCents,
+          transactionFeeCents: payout.transactionFeeCents,
+          feeRuleVersion: payout.feeRuleVersion,
           destinationMasked,
           provider: "ASAAS",
           attemptNumber,
@@ -256,7 +274,7 @@ export async function startCouponPixPayout(input: {
   let transfer: Awaited<ReturnType<typeof createAsaasPixTransfer>>;
   try {
     transfer = await createAsaasPixTransfer({
-      amountCents: reserved.payout.amountCents,
+      amountCents: reserved.attempt.netAmountCents,
       pixKey: reserved.pixKey,
       pixKeyType: reserved.pixKeyType,
       externalReference: reserved.payout.externalReference,
