@@ -24,8 +24,8 @@ vi.mock("@/modules/payments/asaas", () => ({
   getAsaasTransfer: mocks.getTransfer,
   createAsaasPixTransfer: mocks.createTransfer,
 }));
-vi.mock("@/lib/wallet/store-pix-key", () => ({
-  decryptStorePixKey: () => "customer@example.test",
+vi.mock("@/lib/wallet/pix-key-encryption", () => ({
+  decryptPixKey: () => "customer@example.test",
 }));
 vi.mock("@/lib/wallet/pix-key", () => ({
   normalizePixKeyForComparison: (key: string) => key.trim().toLowerCase(),
