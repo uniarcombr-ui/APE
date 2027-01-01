@@ -1009,3 +1009,45 @@ O APK continua sem empacotamento, merge ou deploy.
 - A carteira do Vendedor também passou a apresentar notificações da conta. A chave Pix de saque continua mascarada na interface e cadastrada pelo Administrador Geral.
 
 A validação automática completa permanece pendente do CI final. O fluxo de prêmio físico ao portador não foi alterado por essas rotinas de crédito digital.
+
+## 10.40. Registro consolidado das decisões financeiras e de carteira (01/01/2027)
+
+Esta seção é a referência mais recente para decisões de produto e implementação dos fluxos de carteira, crédito e saque. As seções 10.34–10.36 preservam o retrato histórico da auditoria anterior e não descrevem mais o HEAD atual. Onde houver divergência, esta seção e a seção 14 de docs/INTEGRACAO_PRODUTOS_APE.md prevalecem.
+
+### Decisões funcionais aprovadas
+
+1. **Plataforma e produtos:** uma única aplicação APE no servidor para Pix Prêmio e Super Sena. Só emissão/numeração, modalidade de sorteio, apuração e cálculo/distribuição do prêmio são específicos de cada produto. Pagamento, carteira, saque, transferência, notificações, administração, auditoria e reconciliação são serviços comuns.
+2. **Provedores:** Mercado Pago para entrada de pagamentos de títulos; Asaas para todas as saídas Pix, incluindo resgate de títulos físicos e saques de Jogador e Vendedor. Adaptadores devem permitir futura substituição por um único provedor. Não alterar credenciais nem ativar produção sem autorização.
+3. **Prêmio digital:** prêmio de participação vinculada a Purchase.playerId é creditado automaticamente na carteira do Jogador após apuração válida. Crédito e notificação usam idempotência por prêmio. Não exigir QR Code, chave Pix ou ação de resgate para creditar a carteira.
+4. **Título físico:** título impresso é ao portador. Resgate pertence ao portador legítimo, não necessariamente ao comprador nem a usuário cadastrado. O título físico não é creditado na carteira do comprador ou do Vendedor. Validar título/QR, estado, prazo de sete dias, destino Pix e estado canônico Asaas; impedir dupla liquidação. A modalidade de origem deve ser explícita no domínio e não inferida exclusivamente de playerId/storeId.
+5. **Carteiras:** carteira do Jogador e carteira do Vendedor são distintas. A carteira do Jogador recebe prêmios digitais; a do Vendedor recebe comissão consolidada dos produtos. productCode identifica origem para relatório/auditoria, não carteiras separadas. Nunca misturar os saldos ou permissões.
+6. **Chaves Pix:** Administrador Geral cadastra chave do Vendedor; o Vendedor não a informa no saque. Jogador cadastra/atualiza sua própria chave autenticado. Ambas ficam criptografadas em repouso e somente a versão mascarada é exibida em interfaces/auditoria.
+7. **Saques:** automáticos via Asaas, sem aprovação administrativa ordinária. Reserva serializável/idempotente antes da chamada externa; reconciliação canônica antes de concluir. DONE registra PAID e WITHDRAWAL_PAID sem segundo débito; falha/cancelamento definitivo devolve reserva por WITHDRAWAL_RELEASE único. Timeout/estado desconhecido mantém reserva.
+8. **Valor do saque do Jogador:** regra aprovada é permitir qualquer valor positivo até o saldo disponível. A implementação atual ainda saca o saldo total; falta implementar o valor parcial e cobrir limites/concorrência antes de declarar requisito concluído.
+9. **Insuficiência da plataforma:** apenas recusa definitiva Asaas por saldo insuficiente da conta da plataforma devolve a reserva, notifica titular e aplica bloqueio individual de uma hora. Não confundir com saldo insuficiente do usuário. Erro ambíguo não libera reserva nem ativa bloqueio.
+10. **Notificações e Zabbix:** notificar Jogador/Vendedor sobre crédito e estados terminais do saque. O Zabbix recebe alerta best-effort de insuficiência de saldo por hook configurado; não decide estados financeiros e não pode bloquear a devolução.
+11. **Prazo:** resgate de título físico permanece limitado a sete dias; o crédito interno de prêmio digital é automático após apuração e não depende desse resgate.
+12. **Proteção e trilha:** ledger é a fonte do saldo; reservas e liberações são lançamentos compensatórios rastreáveis. Chaves Pix nunca aparecem em texto puro em logs/notificações. Eventos e transições são auditáveis.
+
+### Estado implementado no HEAD — não confundir com aceite integral
+
+- Crédito automático digital Super Sena e Pix Prêmio; separação do título físico por caminho de origem já presente no código.
+- API e interface da carteira do Jogador; cadastro criptografado de chave Pix.
+- Serviço compartilhado de saque PLAYER/CASHIER, integração de Withdrawal à autorização/webhook/reconciliação Asaas, reserva, confirmação e devolução idempotentes.
+- Cadastro administrativo de chave Pix do Vendedor por rota dedicada; interface de carteira do Vendedor usa chave mascarada.
+- Modelo/API de notificações e exibição nas interfaces; hook Zabbix best-effort configurável.
+
+### Lacunas e riscos ainda abertos
+
+- Saque parcial do Jogador ainda não implementado: o serviço atual reserva o saldo total disponível. Adequar a API/UX para aceitar valor em centavos validado no servidor, com 0 < amount <= available, e manter a decisão de produto acima.
+- A rota administrativa dedicada para chave Pix do Vendedor existe, mas a integração com o formulário/fluxo de cadastro e edição do Vendedor ainda precisa ser ligada e testada ponta a ponta.
+- Validar o contrato real da autorização Asaas, códigos canônicos de saldo insuficiente e destino Pix retornado no sandbox; não considerar heurística de mensagem como validação completa.
+- A classificação digital/físico precisa de campo de origem explícito e invariantes de banco, sem inferência frágil a partir de playerId/storeId.
+- Adicionar testes focados para serviço compartilhado, saque parcial, corrida entre saque/crédito, webhook duplicado e fora de ordem, reconciliação de criação ambígua, liberação única, lockout e Zabbix indisponível.
+- Confirmar migrations numa base PostgreSQL limpa e compatibilidade do schema com a cadeia completa de migrations.
+- CI mais recente observado: execução #576 para commit 37c1400d6bec5c623e6d340ce608c2d774d3eb82, ainda em andamento na última consulta. Execuções #568 e #575 foram canceladas. Nenhum resultado verde deve ser presumido.
+- O APK permanece sem empacotamento; não houve merge nem deploy.
+
+### Regra de manutenção documental
+
+Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACAO_PRODUTOS_APE.md e resumidas em docs/BRANCH-STATUS.md. Requisitos de segurança correspondentes também devem constar em docs/SECURITY_ARCHITECTURE.md. Documentos em docs/originais/ são fonte preservada e não devem ser sobrescritos. Cada decisão deve indicar claramente se é aprovada, implementada, parcialmente implementada, validada por testes ou ainda pendente.
