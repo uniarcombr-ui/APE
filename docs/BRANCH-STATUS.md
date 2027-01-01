@@ -872,3 +872,26 @@ Esta verificação complementa e corrige a descrição estrutural das seções 1
 5. Atualizar testes unitários, de rota e PostgreSQL para cobrir ambos os fluxos e provar que não há crédito e payout duplicados nem mistura entre carteira do Jogador e carteira do Vendedor.
 
 **Estado:** regra documental corrigida. Esta atualização não declara que o crédito automático na carteira do Jogador ou o saque integralmente validado já estejam implementados. Nenhuma rota, serviço, schema ou webhook de produção foi alterado nesta correção documental. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
+
+
+### 10.33 — Auditoria inicial do crédito em carteira e saque do Jogador (01/01/2027)
+
+A leitura do schema e dos serviços de liquidação na branch confirma que a distinção normativa da seção 10.32 ainda não está integralmente implementada:
+
+- User possui relação genérica com LedgerEntry e Withdrawal; isso permite registrar lançamentos e saques, mas não comprova por si só a existência de carteira do Jogador pronta e operacional.
+- LedgerEntry possui userId, purchaseId, participationId, withdrawalId, productCode, availableAt, tipo, valor e chave de idempotência única. É uma base potencial para o ledger, mas a auditoria precisa confirmar os tipos de lançamento, invariantes de saldo, reserva e regras de disponibilidade antes de utilizá-lo para prêmios.
+- Withdrawal possui proprietário, valor, chave Pix, referência de transferência, estado e histórico. A presença do modelo não comprova que o Jogador tenha uma API e uma experiência completas para informar chave Pix e sacar qualquer saldo disponível.
+- A árvore src/modules/wallet contém somente withdrawal-concurrency.postgres.integration.test.ts; não foi encontrado ali um serviço de domínio de carteira/crédito/saque do Jogador.
+- src/modules/rounds/settle-numeric-round-prizes.ts calcula e persiste a obrigação em NumericParticipationLine.prizeCents. O comentário e o fluxo dizem explicitamente que a apuração não credita carteira nem marca o prêmio como pago; todos os ganhadores seguem atualmente para um processo de resgate Pix separado.
+- A árvore src/app/api/player contém rotas de compra, inclusive pix-premio/purchases, mas não foi localizada uma rota de carteira/saque do Jogador na árvore verificada.
+
+**Conclusão desta auditoria:** não declarar como implementado o crédito automático de prêmio na carteira do Jogador nem o saque de qualquer saldo disponível. O modelo genérico de ledger e o modelo de saque são estruturas existentes, mas o serviço de crédito de prêmio, a carteira do Jogador, a consulta de saldo, a configuração/gestão de chave Pix e o saque completo precisam ser localizados ou implementados e testados. O fluxo de título físico ao portador continua sendo um caso separado e não deve ser alterado para simular a carteira do Jogador.
+
+**Próxima sequência técnica:**
+1. Auditar todos os usos de LedgerEntry e Withdrawal, incluindo enum de tipos, serviços, rotas e webhooks, para identificar se já existe saldo derivado confiável e quais operações são exclusivas do Vendedor.
+2. Definir ledger do Jogador com crédito automático idempotente após apuração, disponibilidade e saldo calculados no servidor; nunca aceitar saldo enviado pelo cliente.
+3. Criar/confirmar endpoints autenticados para saldo, chave Pix e saque, com limite inferior igual ao saldo disponível, reserva transacional, concorrência, idempotência e transferência Asaas confirmada canonicamente.
+4. Adaptar a liquidação de cada produto para creditar carteira somente quando o ganhador for Jogador cadastrado com prêmio de participação digital; manter o payout externo para título físico ao portador.
+5. Cobrir ambos os fluxos com testes unitários, de rota e PostgreSQL antes de habilitar a experiência ao Jogador.
+
+**Estado:** auditoria inicial registrada; nenhum serviço, rota, schema ou webhook de produção foi alterado. Nenhuma transferência, merge, deploy ou APK foi executado.
