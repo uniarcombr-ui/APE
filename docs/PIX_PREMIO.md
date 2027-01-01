@@ -72,7 +72,7 @@ O título impresso identifica **PIX PRÊMIO**, contém **Nº DO GRUPO** e **Nº 
 
 ### 5.1 Taxas extraordinárias no resgate
 
-O resgate dos prêmios Pix Prêmio segue a regra financeira comum da APE: para cada prêmio individual de R$ 1.000,00 ou mais, descontar 5% de taxa administrativa e 5% de taxa de transação bancária daquele prêmio. O limite é inclusivo e não há teto máximo: aplica-se também a R$ 1.001,00, R$ 1.002,00, R$ 2.000,00, R$ 10.000,00 e qualquer valor superior. Somente prêmios individuais abaixo de R$ 1.000,00 ficam sem esses descontos. A tela acessada pela leitura do QR Code deve informar, antes da confirmação, o valor bruto, cada taxa, o total descontado e o valor líquido a receber. O limite é verificado individualmente por ganhador/prêmio, conforme docs/INTEGRACAO_PRODUTOS_APE.md, seção 7.1. A regra não altera a distribuição comercial 50% ganhador, 30% plataforma e 20% cambista.
+O resgate de **todo prêmio individual**, independentemente do valor bruto, sofre desconto de 5% de taxa administrativa e 5% de taxa de transações bancárias, totalizando 10%. Não existe limite mínimo, faixa de isenção ou teto. O cálculo é feito individualmente por ganhador, em centavos inteiros, conforme `docs/INTEGRACAO_PRODUTOS_APE.md`, seção 7.1. Antes da confirmação, a tela do QR Code deve informar valor bruto, cada taxa, total descontado e valor líquido (90%). Exemplo: prêmio de R$ 5,00 gera R$ 0,25 de cada taxa e R$ 4,50 líquidos. As taxas incidem somente sobre o prêmio individual e não alteram a distribuição comercial 50% ganhador, 30% plataforma e 20% cambista.
 
 ## 6. Identificação e impressão do título
 
