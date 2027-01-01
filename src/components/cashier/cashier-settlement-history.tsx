@@ -48,7 +48,7 @@ export function CashierSettlementHistory() {
       <span className="player-collapsible-label">Financeiro</span>
       <span className="player-collapsible-title">Histórico de acertos</span>
     </summary>
-    <section className="cashier-compact-summary" aria-label="Histórico de acertos do cambista">
+    <section className="cashier-compact-summary" aria-label="Histórico de acertos do Vendedor">
       {loading && <p>Carregando histórico…</p>}
       {error && <p role="alert" className="note-inline">{error}</p>}
       {!loading && !error && items.length === 0 && <p>Nenhum acerto foi registrado até o momento.</p>}
