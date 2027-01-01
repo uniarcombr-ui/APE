@@ -15,6 +15,9 @@ export function AdminCashierManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingKey, setEditingKey] = useState("");
+  const [editingType, setEditingType] = useState("CPF");
 
   const load = useCallback(async () => {
     try {
@@ -29,6 +32,23 @@ export function AdminCashierManager() {
   }, []);
 
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
+
+  async function updatePixKey(cashierId: string) {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/admin/cashiers/${encodeURIComponent(cashierId)}/pix-key`, {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pixKey: editingKey, pixKeyType: editingType }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Não foi possível atualizar a chave Pix.");
+      setEditingId(null); setEditingKey("");
+      setNotice("Chave Pix do Vendedor atualizada e protegida.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao atualizar chave Pix.");
+    } finally { setSaving(false); }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
@@ -70,6 +90,12 @@ export function AdminCashierManager() {
         <p>Usuário: {cashier.username} · WhatsApp: {cashier.whatsapp || "—"}</p>
         <p>Chave Pix: {cashier.pixKeyMasked || "Não cadastrada"} · {cashier.pixKeyType || "—"}</p>
         <p>Status: {cashier.status === "ACTIVE" ? "Ativo" : cashier.status}</p>
+        {editingId === cashier.id ? <div className="round-actions">
+          <label>Nova chave Pix<input value={editingKey} onChange={(event) => setEditingKey(event.target.value)} maxLength={200} /></label>
+          <label>Tipo da chave<select value={editingType} onChange={(event) => setEditingType(event.target.value)}><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option></select></label>
+          <button type="button" disabled={saving || !editingKey.trim()} onClick={() => void updatePixKey(cashier.id)}>Salvar chave Pix</button>
+          <button type="button" disabled={saving} onClick={() => { setEditingId(null); setEditingKey(""); }}>Cancelar</button>
+        </div> : <button type="button" disabled={saving} onClick={() => { setEditingId(cashier.id); setEditingKey(""); setEditingType(cashier.pixKeyType || "CPF"); }}>Alterar chave Pix</button>}
       </article>)}
     </div>}
   </section>;
