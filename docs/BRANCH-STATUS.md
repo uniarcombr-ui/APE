@@ -790,3 +790,32 @@ Foi feita uma segunda varredura dos consumidores de `Coupon.storeId` e `Coupon.i
 **Sequência de entrega:** schema + migração SQL e relações Prisma; emissão ligada a `Purchase` e teste de idempotência; confirmação PIX para PLAYER e CASHIER; rotas autenticadas de histórico/resgate; compatibilidade das rotas públicas e administrativas; testes PostgreSQL e CI. A migração só será considerada completa quando todos os consumidores listados compilarem e os testes cobrirem compra direta, venda de Vendedor, resgate, retry e concorrência.
 
 **Estado:** esta etapa concluiu o mapa de dependências. Nenhuma alteração de schema ou fluxo financeiro foi feita neste commit; não se declara compra direta Pix Prêmio implementada. O cartão do produto permanece desabilitado até a entrega coordenada.
+
+
+### 10.30 — Verificação complementar do schema e da rota de resgate do Jogador (01/01/2027)
+
+Esta verificação complementa e corrige a descrição estrutural das seções 10.28 e 10.29 com base no estado atual da branch.
+
+**Estado real do schema Prisma consultado nesta data:**
+- `Coupon.storeId` já é opcional (`String?`), e `Coupon.purchaseId` já existe como opcional e único (`String? @unique`). Portanto, não é correto afirmar que o modelo atual de `Coupon` exige loja ou que não possui vínculo com `Purchase`.
+- A relação `Coupon.purchase` já existe. O modelo `Purchase` contém `playerId` opcional e relação `player`, de modo que o schema já consegue representar estruturalmente um título ligado a uma compra de Jogador. Isso, isoladamente, não prova que a emissão, confirmação de pagamento, histórico ou resgate implementem e validem essa titularidade.
+- `CouponPayout.storeId` continua obrigatório (`String`) e a relação com `Store` é obrigatória. `CouponPayoutReceipt.storeId` também continua obrigatório e relacionado a `Store`. Esses dois modelos ainda impedem a representação completa de um payout/recibo de compra direta sem loja.
+- `CouponPayoutTransferAttempt` guarda a tentativa e a referência do payout, mas não possui vínculo independente com `Store`; a origem precisa continuar rastreável no payout e nos eventos de auditoria.
+
+**Rotas de Jogador verificadas na árvore `src/app/api/player`:**
+- Foram encontrados `GET/POST /api/player/pix-premio/purchases` e `GET/POST /api/player/purchases`.
+- Não foi encontrada nessa árvore uma rota de payout/resgate de título Pix Prêmio autenticada para o Jogador.
+- `POST /api/public/coupons/[publicCode]/payout` continua sendo a rota pública existente. Ela rejeita explicitamente títulos com `coupon.storeId` nulo e informa que compra direta deve ser resgatada pela área autenticada do titular; porém, a rota autenticada indicada pela mensagem ainda não está presente na árvore de APIs do Jogador.
+- O serviço `startCouponPixPayout` continua exigindo `storeId` no input e compara o valor com `coupon.storeId`. A rota pública só o chama depois de confirmar que o título tem loja.
+- No webhook Asaas, a atualização do título vencedor usa também a condição `storeId: payout.storeId`, e a criação/atualização do recibo copia `payout.storeId`. Esses pontos precisam ser adaptados de forma coordenada caso o payout possa ter origem PLAYER sem loja; não basta alterar a rota pública ou tornar o input opcional.
+
+**Correção de escopo para a implementação:**
+1. Não criar uma segunda relação de titularidade redundante em `Coupon` sem necessidade: avaliar e consolidar o vínculo existente `Coupon.purchaseId` → `Purchase.playerId`, tornando-o obrigatório para títulos emitidos a partir de compras APE e preservando as regras de emissão que ainda precisem de compatibilidade.
+2. Manter `Coupon.storeId` nulo para compras diretas do Jogador e manter loja real para títulos vendidos pelo Vendedor. A autorização do Jogador deve ser verificada pela sessão ativa e pela igualdade `coupon.purchase.playerId === sessionUser.id`, dentro da transação de reserva do payout.
+3. Tornar `CouponPayout.storeId` e `CouponPayoutReceipt.storeId` opcionais somente após mapear e adaptar todos os consumidores, incluindo webhook, retry administrativo, recibo, relatórios e índices. A ausência de loja nunca poderá funcionar como autorização.
+4. No webhook, atualizar o cupom por `id` e pela origem/estado esperados, validando que o payout corresponde ao título; não exigir igualdade com uma loja inexistente para um payout PLAYER. Preservar a verificação canônica da transferência Asaas, valor, referência externa, destino Pix, idempotência e transição única de estado.
+5. Manter o fluxo público para títulos de Vendedor e adicionar endpoint autenticado separado para o Jogador. O endpoint deve validar titularidade, status `WINNER`, prazo de sete dias, valor de prêmio e inexistência de payout ativo antes de iniciar a transferência.
+6. A emissão e a confirmação de pagamento continuam sendo uma lacuna separada: o serviço de emissão e a ramificação `PIX_PREMIO` de `confirmPixPayment` precisam ser auditados/alterados para reconhecer compra PLAYER sem `cashierId`, sem gerar comissão de Vendedor e sem criar loja fictícia.
+7. Não liberar a compra/resgate Pix Prêmio na Área do Jogador até que emissão, confirmação, titularidade, resgate, webhook, recibo, testes de rota e PostgreSQL estejam implementados e validados pela CI.
+
+**Estado desta verificação:** foram confirmadas as nulabilidades reais de `Coupon.storeId` e `Coupon.purchaseId`, e as dependências ainda obrigatórias de loja em payout/recibo. A árvore de APIs do Jogador não contém endpoint autenticado de resgate. Nenhum schema, serviço de produção, webhook ou rota foi alterado nesta etapa. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
