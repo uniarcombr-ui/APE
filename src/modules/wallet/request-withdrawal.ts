@@ -142,6 +142,17 @@ export async function requestWalletWithdrawal(userId: string, role: WalletOwnerR
             note: "Asaas recusou a transferência por saldo insuficiente na conta da plataforma. Nova tentativa bloqueada por uma hora.",
           },
         });
+        await tx.userNotification.createMany({
+          data: [{
+            userId,
+            category: "WALLET_WITHDRAWAL",
+            title: "Saque temporariamente indisponível",
+            message: "A conta da plataforma está temporariamente sem saldo para concluir a transferência. O valor foi devolvido à sua carteira e um novo saque ficará disponível em uma hora.",
+            idempotencyKey: "wallet-withdrawal-notification:" + reserved.id + ":platform-balance",
+            metadata: { withdrawalId: reserved.id, amountCents: reserved.amountCents, blockedUntil: blockedUntil.toISOString() },
+          }],
+          skipDuplicates: true,
+        });
         await tx.auditEvent.create({
           data: {
             action: "WALLET_WITHDRAWAL_PLATFORM_BALANCE_INSUFFICIENT",
