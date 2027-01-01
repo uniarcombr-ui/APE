@@ -12,7 +12,7 @@ export interface SuperSenaPrinterBridge {
 
 declare global {
   interface Window {
-    AndroidPrinter?: { imprimir: (text: string) => void; status?: () => string; imprimirCupomJson?: (json: string, requestId: string) => void; imprimirTituloPixPremioJson?: (json: string, requestId: string) => void };
+    AndroidPrinter?: { imprimir: (text: string) => void; status?: () => string; imprimirCupomJson?: (json: string, requestId: string) => void; imprimirTituloPixPremioJson?: (json: string, requestId: string) => void; imprimirSuperSenaReciboJson?: (json: string, requestId: string) => void };
   }
 }
 
