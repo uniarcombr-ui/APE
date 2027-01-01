@@ -52,3 +52,12 @@ Estes princípios são requisitos de segurança e revisão. A presença de uma r
 - Bloqueio de uma hora aplica-se somente a recusa definitiva comprovada de insuficiência de saldo da conta da plataforma; nunca a saldo insuficiente do usuário ou erro ambíguo. Zabbix é canal de alerta e não participa da decisão contábil.
 - Notificações de crédito/saque devem ser vinculadas ao usuário autenticado, idempotentes e sem dados Pix em claro.
 - Não habilitar produção enquanto testes de concorrência, falha, evento duplicado/fora de ordem, reconciliação e migrations não estiverem aprovados. Não empacotar APK, fazer merge ou deploy sem autorização expressa.
+
+
+## Provisionamento administrativo de Vendedores
+
+- Somente ADMIN pode criar contas CASHIER e alterar sua chave Pix de destino. Validar sessão, papel e estado da conta no servidor; a interface não é controle de autorização.
+- A criação da conta, hash da senha inicial, chave Pix criptografada, tipo, máscara e evento de auditoria devem ser gravados de forma transacional. Exigir troca de senha no primeiro acesso.
+- Respostas de consulta e listagem podem expor somente chave mascarada e tipo. Nunca retornar chave em claro ou ciphertext.
+- A chave Pix deve ser alterável somente por ação autenticada do ADMIN, com auditoria da máscara anterior/nova e do tipo, sem persistir a chave em texto puro nos metadados.
+- O saque do Vendedor utiliza exclusivamente a chave pré-cadastrada; não aceitar chave Pix nem destino alternativo no POST de saque.
