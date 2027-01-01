@@ -23,6 +23,7 @@ export function PlayerWallet() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [now, setNow] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -43,7 +44,16 @@ export function PlayerWallet() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const task = Promise.resolve().then(() => load());
+    return () => { void task; };
+  }, [load]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 30_000);
+    setNow(Date.now());
+    return () => window.clearInterval(interval);
+  }, []);
 
   async function savePixKey(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +123,7 @@ export function PlayerWallet() {
     <button type="button" onClick={() => void withdraw()} disabled={busy || !wallet || wallet.availableCents <= 0 || !wallet.pixKeyMasked}>
       {busy ? "Processando…" : "Sacar saldo disponível"}
     </button>
-    {wallet?.withdrawalBlockedUntil && new Date(wallet.withdrawalBlockedUntil).getTime() > Date.now()
+    {wallet?.withdrawalBlockedUntil && new Date(wallet.withdrawalBlockedUntil).getTime() > now
       && <p role="status">Saques bloqueados até {new Date(wallet.withdrawalBlockedUntil).toLocaleString("pt-BR")}.</p>}
     <h3>Histórico de saques</h3>
     {wallet?.withdrawals.map((item) => <article className="cashier-settlement-history-item" key={item.id}>
