@@ -76,7 +76,7 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
     expect(body.rounds[0].numbers[1]).toMatchObject({ numberValue: "000007", resultStatus: "NAO_PREMIADA" });
   });
 
-  it("previews the current 10% fees for an unprocessed physical prize", async () => {
+  it("previews no fees below the R$1,000.00 threshold for an unprocessed physical prize", async () => {
     mocks.purchaseFindUnique.mockResolvedValue(purchase({
       cashierId: "cashier-1",
       playerId: null,
@@ -94,7 +94,7 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
     expect(body.physicalReceiptEligible).toBe(true);
     expect(body.playerPrizeAutoCredit).toBe(false);
     expect(body.rounds[0].numbers[0].prizeFeePreview).toEqual({
-      grossCents: 100, administrativeFeeCents: 5, transactionFeeCents: 5, totalFeeCents: 10, netCents: 90,
+      grossCents: 100, administrativeFeeCents: 0, transactionFeeCents: 0, totalFeeCents: 0, netCents: 100,
     });
   });
 
