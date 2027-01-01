@@ -128,10 +128,14 @@ describe("Asaas coupon transfer webhook", () => {
   it("creates a receipt for a customer prize redemption", async () => {
     mocks.findAttempt.mockResolvedValueOnce({
       id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
-      status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
+      status: "PROCESSING", amountCents: 2250, grossAmountCents: 2500,
+      administrativeFeeCents: 125, transactionFeeCents: 125, netAmountCents: 2250,
+      feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1", providerTransferId: "transfer-1",
       pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL", pixKeyMasked: "lo***@example.test",
       payout: { id: "payout-1", couponId: "coupon-1", requestedById: "cashier-1",
-        kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2500, method: "PIX",
+        kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2250,
+        grossAmountCents: 2500, administrativeFeeCents: 125, transactionFeeCents: 125,
+        netAmountCents: 2250, feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1", method: "PIX",
         coupon: { status: "WINNER", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } } },
     });
     mocks.getTransfer.mockResolvedValueOnce({
