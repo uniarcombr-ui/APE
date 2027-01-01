@@ -16,7 +16,6 @@ const schema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(6).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  storeId: z.string().trim().min(1).max(128),
   pixKey: z.string().trim().min(3).max(200),
   pixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
 }).strict();
@@ -42,21 +41,13 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if ("response" in auth) return auth.response;
   try {
-    const [cashiers, stores] = await Promise.all([
-      authPrisma.user.findMany({
-        where: { role: "CASHIER" },
-        select: { id: true, username: true, fullName: true, whatsapp: true, status: true, storeId: true, store: { select: { name: true } }, pixKeyMasked: true, pixKeyType: true, createdAt: true },
-        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      }),
-      authPrisma.store.findMany({
-        where: { status: "ACTIVE" },
-        select: { id: true, name: true },
-        orderBy: [{ name: "asc" }, { id: "asc" }],
-      }),
-    ]);
+    const cashiers = await authPrisma.user.findMany({
+      where: { role: "CASHIER" },
+      select: { id: true, username: true, fullName: true, whatsapp: true, status: true, pixKeyMasked: true, pixKeyType: true, createdAt: true },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    });
     return NextResponse.json({
       cashiers: cashiers.map((cashier) => ({ ...cashier, createdAt: cashier.createdAt.toISOString() })),
-      stores,
     }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível consultar os Vendedores." }, { status: 500, headers });
@@ -80,11 +71,9 @@ export async function POST(request: NextRequest) {
     const passwordHash = await hashPassword(parsed.data.password);
     const username = parsed.data.username.toLowerCase();
     const cashier = await authPrisma.$transaction(async (tx) => {
-      const store = await tx.store.findUnique({ where: { id: parsed.data.storeId }, select: { id: true, status: true } });
-      if (!store || store.status !== "ACTIVE") throw new Error("CASHIER_STORE_NOT_ACTIVE");
       const created = await tx.user.create({
         data: {
-          username, fullName: parsed.data.fullName, whatsapp, passwordHash, storeId: store.id,
+          username, fullName: parsed.data.fullName, whatsapp, passwordHash,
           role: "CASHIER", status: "ACTIVE", mustChangePassword: true,
           pixKeyEncrypted: encryptStorePixKey(pix.pixKey),
           pixKeyType: pix.pixKeyType,
@@ -95,7 +84,7 @@ export async function POST(request: NextRequest) {
       await tx.auditEvent.create({
         data: {
           actorId: auth.user.id, action: "CASHIER_CREATED", entityType: "User", entityId: created.id,
-          metadata: { username: created.username, fullName: created.fullName, whatsapp: created.whatsapp, storeId: store.id, pixKeyMasked: created.pixKeyMasked, pixKeyType: created.pixKeyType },
+          metadata: { username: created.username, fullName: created.fullName, whatsapp: created.whatsapp, pixKeyMasked: created.pixKeyMasked, pixKeyType: created.pixKeyType },
         },
       });
       return created;
@@ -103,9 +92,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ cashier: { ...cashier, createdAt: cashier.createdAt.toISOString() } }, { status: 201, headers });
   } catch (error) {
     const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
-    if (error instanceof Error && error.message === "CASHIER_STORE_NOT_ACTIVE") {
-      return NextResponse.json({ error: "Selecione uma loja ativa para vincular o Vendedor." }, { status: 400, headers });
-    }
     if (code === "P2002") return NextResponse.json({ error: "Esse nome de usuário já está em uso." }, { status: 409, headers });
     const requestId = randomUUID();
     console.error("[admin-cashier-create] failed", { requestId, errorName: error instanceof Error ? error.name : "UnknownError" });
