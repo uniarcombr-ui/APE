@@ -76,6 +76,14 @@ describe("createCashPixPremioPurchase", () => {
     expect(tx.cashierCommission.create).not.toHaveBeenCalled();
   });
 
+  it("rejects cash title prices below the R$ 5.00 minimum before opening a transaction", async () => {
+    const { prisma } = fixture();
+    await expect(createCashPixPremioPurchase(prisma as never, {
+      cashierId: "cashier-1", idempotencyKey: "cash-pix-premio-0001", purchaseAmountCents: 499,
+    })).rejects.toThrow("PIX_PREMIO_CASH_PURCHASE_INPUT_INVALID");
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it("blocks the cashier when a consolidated remittance is pending", async () => {
     const { tx, prisma } = fixture();
     tx.cashierRemittanceCharge.findFirst.mockResolvedValue({ id: "charge-1" });
