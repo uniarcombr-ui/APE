@@ -39,7 +39,7 @@ async function requireAdmin(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
-  if (auth.response) return auth.response;
+  if ("response" in auth) return auth.response;
   try {
     const cashiers = await authPrisma.user.findMany({
       where: { role: "CASHIER" },
