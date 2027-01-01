@@ -25,7 +25,7 @@ describe("Pix key encryption", () => {
     const secret = Buffer.alloc(32, 7).toString("base64");
     vi.stubEnv("PIX_KEY_ENCRYPTION_KEY", secret);
     const ciphertext = encryptPixKey("jogador@example.com");
-    expect(decryptPixKey(ciphertext)).toBe("loja@example.com");
+    expect(decryptPixKey(ciphertext)).toBe("jogador@example.com");
   });
 
   it("uses a fresh nonce for every encryption", () => {
