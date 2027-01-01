@@ -37,7 +37,7 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 
 ## 3. Grupo global e sorteio
 
-- Existe **uma única fila global** de títulos do Pix Prêmio, alimentada por todas as lojas/cambistas habilitados.
+- Existe **uma única fila global** de títulos do Pix Prêmio, alimentada por todas as vendas elegíveis dos Vendedores habilitados.
 - Existe somente **um grupo global em formação por vez** para o Pix Prêmio.
 - Cada grupo contém a quantidade de títulos confirmados registrada no snapshot `batchSize` do próprio grupo. O default inicial/histórico é **200 títulos**, mas o Administrador Geral pode configurar o tamanho global para os próximos grupos.
 - O preço do título é o valor global vigente no momento da compra. A arrecadação-alvo depende do preço e do tamanho gravados no grupo; não há meta fixa de R$ 1.000,00.
@@ -48,11 +48,11 @@ Cada título confirmado usa o preço global vigente no momento da criação da c
 - A seleção deve ser executada no servidor, sem escolha manual de número ou intervenção do operador, com registro auditável do grupo, conjunto elegível, método/versão do mecanismo aleatório, instante da execução, número sorteado e resultado.
 - O fundo de premiação do grupo completo corresponde a 50% da soma do valor efetivamente registrado em cada título. Esse fundo é dividido igualmente entre os ganhadores definidos no snapshot do grupo; por exemplo, com dois ganhadores, cada um recebe 25% da arrecadação total do grupo. O valor total do fundo continua sendo 50% da arrecadação, independentemente da quantidade de ganhadores. Exemplo com título de R$ 5,00: um grupo de 200 títulos arrecada R$ 1.000,00 e gera prêmio total de R$ 500,00 para um ganhador; um grupo de 400 títulos arrecada R$ 2.000,00 e gera prêmio total de R$ 1.000,00, dividido em R$ 500,00 para cada um dos dois ganhadores. Assim, o valor individual permanece igual nesse exemplo; apenas o total distribuído dobra porque a arrecadação do grupo dobrou. O valor não é fixo: depende do preço de cada título e da quantidade `batchSize` gravada no snapshot do grupo.
 - Depois do fechamento e sorteio, o sistema cria automaticamente o próximo grupo global, inicialmente vazio, para receber novas emissões.
-- A fila e o grupo são globais: não criar filas ou grupos independentes por loja, cambista ou modalidade de pagamento.
-- Cada título preserva sua loja, cambista/operador, modalidade de pagamento, sequência, grupo e dados de auditoria.
+- A fila e o grupo são globais: não criar filas ou grupos independentes por Vendedor, maquininha ou modalidade de pagamento.
+- Cada título preserva o Vendedor responsável pela venda, modalidade de pagamento, sequência, grupo e dados de auditoria. A origem é vinculada ao usuário Vendedor, nunca a loja ou maquininha.
 - A reserva de vagas e a vinculação de títulos devem ser atômicas e protegidas contra concorrência. Duas emissões simultâneas não podem ocupar a mesma posição, exceder o `batchSize` gravado no grupo ou perder/duplicar títulos.
 - O fechamento, a apuração do fundo de premiação, a seleção e gravação de todos os ganhadores distintos e a criação do grupo seguinte devem ocorrer de forma transacional, consistente e idempotente.
-- O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por loja. A quantidade de ganhadores é configurável por grupo, entre 1 e o tamanho do grupo.
+- O tamanho do grupo é uma configuração global do Administrador Geral, aplicada somente a grupos futuros; não é configurável por Vendedor ou maquininha. A quantidade de ganhadores é configurável por grupo, entre 1 e o tamanho do grupo.
 - Os números da sorte serão sequenciais, únicos dentro do grupo e formatados com zeros à esquerda, mantendo largura fixa. A quantidade de dígitos deve comportar o tamanho configurado do grupo sem perda de zeros à esquerda.
 
 ## 4. Compra, pagamento e emissão do título
@@ -138,3 +138,8 @@ No bloco do Pix Prêmio, exibir somente:
 A comissão exibida durante a pendência é informativa e não reduz o valor integral a repassar. Após a confirmação efetiva da quitação pelo servidor, o crédito de comissão já lançado no fechamento é liberado na carteira única e fica imediatamente disponível para saque, sem gerar novo crédito.
 
 Não misturar esses valores com os do Super Sena. O bloqueio e a cobrança permanecem próprios do Pix Prêmio.
+
+
+## Identidade operacional do Vendedor — regra comum da plataforma
+
+O Pix Prêmio não possui lojas, estabelecimentos, unidades ou cadastro de dispositivos. O Administrador Geral cria a conta do Vendedor. O mesmo login pode ser utilizado em várias maquininhas simultaneamente; todas as vendas e informações financeiras são atribuídas ao usuário Vendedor. Em qualquer maquininha autenticada, ele pode operar e consultar o próprio menu administrativo. A conta e seus dados não pertencem ao aparelho.
