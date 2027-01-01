@@ -417,8 +417,8 @@ model CashierSettlement {
   cashierId             String
   adminId               String?
   productCode           String   @default("SUPER_SENA")
-  periodStartAt         DateTime @default("1970-01-01T00:00:00.000Z")
-  businessDate          DateTime @db.Date @default("1970-01-01T00:00:00.000Z")
+  periodStartAt         DateTime
+  businessDate          DateTime @db.Date
   idempotencyKey        String   @unique
   settledAt             DateTime @default(now())
   cashSalesCents        Int
