@@ -20,13 +20,8 @@ describe("cashier coupon payout route", () => {
     });
   });
 
-  it("does not create a payout for legacy goods redemption requests", async () => {
-    const response = await POST(request({ method: "GOODS" }));
-    expect(response.status).toBe(410);
-  });
-
-  it("does not create a payout for abandoned-prize store claims", async () => {
-    const response = await POST(request({ kind: "STORE_EXPIRED_CLAIM" }));
+  it("keeps prize redemption outside the maquininha for any request payload", async () => {
+    const response = await POST(request({ method: "PIX", kind: "CUSTOMER_REDEMPTION" }));
     expect(response.status).toBe(410);
   });
 });
