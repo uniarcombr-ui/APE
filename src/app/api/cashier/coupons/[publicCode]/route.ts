@@ -9,18 +9,18 @@ type RouteContext = { params: Promise<{ publicCode: string }> };
 export async function GET(request: NextRequest, context: RouteContext) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
-  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword || !user.storeId) {
+  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword) {
     return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
   }
 
   const { publicCode } = await context.params;
   if (!/^[A-Za-z0-9_-]{24}$/.test(publicCode)) {
-    return NextResponse.json({ error: "Cupom não encontrado nesta loja." }, { status: 404, headers });
+    return NextResponse.json({ error: "Título não encontrado para este Vendedor." }, { status: 404, headers });
   }
 
   try {
     const coupon = await authPrisma.coupon.findFirst({
-      where: { publicCode, storeId: user.storeId },
+      where: { publicCode, issuedById: user.id },
       select: {
         id: true,
         publicCode: true,
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         drawnAt: true,
         customerRedemptionDeadline: true,
         redeemedAt: true,
-        batch: { select: { sequenceNumber: true, batchSize: true, status: true, completedAt: true, storeId: true, prizePerWinnerCents: true } },
+        batch: { select: { sequenceNumber: true, batchSize: true, status: true, completedAt: true, prizePerWinnerCents: true } },
         payout: {
           select: {
             kind: true,
@@ -57,19 +57,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const withinCustomerWindow = coupon.status === "WINNER"
       && Boolean(coupon.customerRedemptionDeadline)
       && coupon.customerRedemptionDeadline! > now;
-    const storePixKey = withinCustomerWindow
-      ? await authPrisma.storePixKey.findUnique({
-          where: { storeId: user.storeId },
-          select: { keyMasked: true, keyType: true, validatedAt: true },
-        })
-      : null;
+
 
     return NextResponse.json({
       coupon: {
         code: coupon.publicCode,
         purchaseAmountCents: coupon.purchaseAmountCents,
         prizeAmountCents: coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents
-          ?? (coupon.batch.storeId === null && coupon.batch.status === "DRAWN" ? coupon.purchaseAmountCents : null),
+          ?? (coupon.batch.status === "DRAWN" ? coupon.purchaseAmountCents : null),
         status: coupon.status,
         issuedAt: coupon.issuedAt.toISOString(),
         drawnAt: coupon.drawnAt?.toISOString() ?? null,
@@ -83,11 +78,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
       },
       redemption: {
         available: false, // Prize redemption is exclusively requested by the winner on the public mobile page.
-        storePix: {
-          available: Boolean(storePixKey?.validatedAt),
-          destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null,
-          pixKeyType: storePixKey?.validatedAt ? storePixKey.keyType : null,
-        },
         customerPix: { available: withinCustomerWindow },
         payout: coupon.payout ? {
           kind: coupon.payout.kind,
