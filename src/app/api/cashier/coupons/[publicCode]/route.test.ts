@@ -3,14 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   couponFindFirst: vi.fn(),
-  storePixFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
   authPrisma: {
     coupon: { findFirst: mocks.couponFindFirst },
-    storePixKey: { findUnique: mocks.storePixFindUnique },
   },
   SESSION_COOKIE: "session",
 }));
@@ -22,7 +20,7 @@ describe("cashier coupon lookup route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getSessionUser.mockResolvedValue({
-      id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
+      id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false,
     });
     mocks.couponFindFirst.mockResolvedValue({
       id: "coupon-1",
@@ -33,10 +31,10 @@ describe("cashier coupon lookup route", () => {
       drawnAt: new Date("2026-11-28T13:00:00.000Z"),
       customerRedemptionDeadline: new Date("2026-12-28T13:00:00.000Z"),
       redeemedAt: new Date("2026-11-28T14:00:00.000Z"),
-      batch: { sequenceNumber: 7, status: "DRAWN", completedAt: new Date("2026-11-28T13:00:00.000Z"), storeId: null, prizePerWinnerCents: 5000 },
+      batch: { sequenceNumber: 7, batchSize: 200, status: "DRAWN", completedAt: new Date("2026-11-28T13:00:00.000Z"), prizePerWinnerCents: 5000 },
       payout: {
         kind: "CUSTOMER_REDEMPTION",
-        method: "GOODS",
+        method: "PIX",
         status: "PAID",
         amountCents: 5000,
         pixKeyMasked: "••••••1234",
@@ -50,7 +48,6 @@ describe("cashier coupon lookup route", () => {
           version: 1,
           snapshot: {
             status: "PAID",
-            storeName: "Loja Teste",
             couponCode: "abcdefghijklmnopqrstuvwx",
             amountCents: 5000,
             operationKind: "CUSTOMER_REDEMPTION",
@@ -61,16 +58,15 @@ describe("cashier coupon lookup route", () => {
         },
       },
     });
-    mocks.storePixFindUnique.mockResolvedValue(null);
   });
 
-  it("returns the persisted receipt only with the coupon of the authenticated store", async () => {
+  it("returns the persisted receipt only with a coupon issued by the authenticated seller", async () => {
     const request = new NextRequest("https://app.example.test/api/cashier/coupons/abcdefghijklmnopqrstuvwx");
     const response = await GET(request, { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
 
     expect(response.status).toBe(200);
     expect(mocks.couponFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { publicCode: "abcdefghijklmnopqrstuvwx", storeId: "store-1" },
+      where: { publicCode: "abcdefghijklmnopqrstuvwx", issuedById: "cashier-1" },
     }));
     expect(await response.json()).toMatchObject({
       coupon: { prizeAmountCents: 5000 },
@@ -80,14 +76,14 @@ describe("cashier coupon lookup route", () => {
           receipt: {
             receiptCode: "MVP-12345678901234567890",
             version: 1,
-            snapshot: { status: "PAID", method: "GOODS", digitalOnly: false },
+            snapshot: { status: "PAID", method: "PIX", digitalOnly: true },
           },
         },
       },
     });
   });
 
-  it("does not disclose a coupon outside the authenticated store", async () => {
+  it("does not disclose a coupon issued by another seller", async () => {
     mocks.couponFindFirst.mockResolvedValueOnce(null);
     const request = new NextRequest("https://app.example.test/api/cashier/coupons/abcdefghijklmnopqrstuvwx");
     const response = await GET(request, { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
@@ -96,7 +92,7 @@ describe("cashier coupon lookup route", () => {
 
   it("rejects non-cashier users", async () => {
     mocks.getSessionUser.mockResolvedValueOnce({
-      id: "store-admin-1", role: "STORE_ADMIN", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
+      id: "admin-1", role: "ADMIN", status: "ACTIVE", mustChangePassword: false,
     });
     const request = new NextRequest("https://app.example.test/api/cashier/coupons/abcdefghijklmnopqrstuvwx");
     const response = await GET(request, { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
