@@ -80,9 +80,9 @@ export async function POST(request: NextRequest) {
       let priceCents = DEFAULT_PRODUCT_PRICING.pixPremioTitleCents;
       if (pricingSetting) { let raw: unknown; try { raw = JSON.parse(pricingSetting.value); } catch { throw new Error("PIX_PREMIO_PRICING_INVALID"); } const pricing = parseProductPricing(raw); if (!pricing) throw new Error("PIX_PREMIO_PRICING_INVALID"); priceCents = pricing.pixPremioTitleCents; }
       const cashier = await tx.user.findUnique({
-        where: { id: user.id }, select: { id: true, role: true, status: true, storeId: true },
+        where: { id: user.id }, select: { id: true, role: true, status: true },
       });
-      if (!cashier || cashier.role !== "CASHIER" || cashier.status !== "ACTIVE" || !cashier.storeId) {
+      if (!cashier || cashier.role !== "CASHIER" || cashier.status !== "ACTIVE") {
         throw new Error("PIX_PREMIO_CASHIER_NOT_ELIGIBLE");
       }
       return tx.purchase.create({
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "PIX_PREMIO_PURCHASE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave de idempotência já foi usada em outra operação.", code }, { status: 409, headers });
-    if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do cambista está bloqueada até a quitação integral do repasse.", code }, { status: 409, headers });
+    if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do Vendedor está bloqueada até a quitação integral do repasse.", code }, { status: 409, headers });
     if (code === "PIX_PREMIO_CASHIER_NOT_ELIGIBLE") return NextResponse.json({ error: "O operador não está habilitado para emitir títulos.", code }, { status: 403, headers });
     return NextResponse.json({ error: "Não foi possível preparar a cobrança Pix agora. Tente novamente com a mesma chave de idempotência." }, { status: 502, headers });
   }
