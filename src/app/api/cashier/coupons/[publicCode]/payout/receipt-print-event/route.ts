@@ -27,12 +27,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
-  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword || !user.storeId) {
-    return NextResponse.json({ error: "Somente a maquininha ativa da loja pode registrar a impressão." }, { status: 403, headers });
+  if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword) {
+    return NextResponse.json({ error: "Somente o Vendedor que emitiu o título pode registrar a impressão." }, { status: 403, headers });
   }
 
   const { publicCode } = await context.params;
-  if (!/^[A-Za-z0-9_-]{24}$/.test(publicCode)) return NextResponse.json({ error: "Cupom não encontrado nesta loja." }, { status: 404, headers });
+  if (!/^[A-Za-z0-9_-]{24}$/.test(publicCode)) return NextResponse.json({ error: "Título não encontrado para este Vendedor." }, { status: 404, headers });
   let raw: unknown;
   try { raw = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(raw);
@@ -42,11 +42,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const receipt = await authPrisma.couponPayoutReceipt.findFirst({
       where: {
         receiptCode: parsed.data.receiptCode,
-        storeId: user.storeId,
         payout: {
           kind: "CUSTOMER_REDEMPTION",
           status: "PAID",
-          coupon: { publicCode, storeId: user.storeId },
+          coupon: { publicCode, issuedById: user.id },
         },
       },
       select: { id: true, snapshot: true },
