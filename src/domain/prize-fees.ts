@@ -17,55 +17,6 @@ export function calculatePrizeFees(grossCents: number) {
 }
 
 
-export const LEGACY_NO_FEE_RULE_VERSION = "LEGACY_NO_FEE_V1";
-export const CURRENT_PRIZE_FEE_RULE_VERSION = "PRIZE_REDEMPTION_FEES_10_PERCENT_V1";
-
-export type StoredPrizeFeeSnapshot = {
-  administrativeFeeCents: number;
-  transactionFeeCents: number;
-  netCents: number;
-  feeRuleVersion: string;
-};
-
-/**
- * Preserve the immutable snapshot of prizes already credited before fees
- * were introduced. Uncredited legacy prizes receive the current fee rule
- * when their settlement is first completed.
- */
-export function resolvePrizeFeeSnapshot(input: {
-  grossCents: number;
-  feeRuleVersion: string | null;
-  administrativeFeeCents: number;
-  transactionFeeCents: number;
-  netCents: number;
-  credited: boolean;
-}): StoredPrizeFeeSnapshot {
-  const isLegacy = !input.feeRuleVersion || input.feeRuleVersion === LEGACY_NO_FEE_RULE_VERSION;
-  if (!isLegacy) {
-    return {
-      administrativeFeeCents: input.administrativeFeeCents,
-      transactionFeeCents: input.transactionFeeCents,
-      netCents: input.netCents,
-      feeRuleVersion: input.feeRuleVersion,
-    };
-  }
-  if (input.credited) {
-    return {
-      administrativeFeeCents: input.administrativeFeeCents,
-      transactionFeeCents: input.transactionFeeCents,
-      netCents: input.netCents,
-      feeRuleVersion: LEGACY_NO_FEE_RULE_VERSION,
-    };
-  }
-  const fees = calculatePrizeFees(input.grossCents);
-  return {
-    administrativeFeeCents: fees.administrativeFeeCents,
-    transactionFeeCents: fees.transactionFeeCents,
-    netCents: fees.netCents,
-    feeRuleVersion: CURRENT_PRIZE_FEE_RULE_VERSION,
-  };
-}
-
 export type PrizeFeeBatchLine = {
   id: string;
   grossCents: number;
