@@ -7,19 +7,19 @@
 
 ## 1. Objetivo
 
-Integrar Pix Prêmio e Super Sena como dois produtos de uma única plataforma APE. **A única diferença entre eles está nas regras próprias do produto: emissão/numeração, modalidade de sorteio e cálculo/distribuição dos prêmios.** Todo o restante é infraestrutura e regra comum: pagamentos de títulos, resgate de prêmios, transferências, carteira e comissões dos cambistas, fechamento financeiro, cobranças, bloqueios, administração, autenticação, segurança, auditoria, conciliação e integrações. Não criar implementações paralelas nem regras financeiras diferentes por produto quando a regra comum já atende aos dois. Cada lançamento pode manter `productCode` como identificação de origem e relatório, sem duplicar serviços, carteiras ou fluxos.
+Integrar Pix Prêmio e Super Sena como dois produtos de uma única plataforma APE. **A única diferença entre eles está nas regras próprias do produto: emissão/numeração, modalidade de sorteio e cálculo/distribuição dos prêmios.** Todo o restante é infraestrutura e regra comum: pagamentos de títulos, resgate de prêmios, transferências, carteira e comissões dos vendedores, fechamento financeiro, cobranças, bloqueios, administração, autenticação, segurança, auditoria, conciliação e integrações. Não criar implementações paralelas nem regras financeiras diferentes por produto quando a regra comum já atende aos dois. Cada lançamento pode manter `productCode` como identificação de origem e relatório, sem duplicar serviços, carteiras ou fluxos.
 
 Os documentos funcionais que definem cada produto são:
 - docs/PIX_PREMIO.md
 - docs/SUPER_SENA.md
 
-Em caso de conflito sobre regras próprias do produto, prevalece seu documento funcional atualizado. As regras comuns de acesso, cambista e operação financeira deste documento aplicam-se aos dois.
+Em caso de conflito sobre regras próprias do produto, prevalece seu documento funcional atualizado. As regras comuns de acesso, vendedor e operação financeira deste documento aplicam-se aos dois.
 
 ## 2. Maquininha/APK como acesso operacional único
 
-- A maquininha/APK é o acesso operacional único do cambista aos dois produtos.
+- A maquininha/APK é o acesso operacional único do vendedor aos dois produtos.
 - A página principal do aplicativo apresenta Pix Prêmio e Super Sena, cada um com sua interface de operação/jogo.
-- O aplicativo contém menu do Cambista e, conforme perfil e permissões, menu de Administração.
+- O aplicativo contém menu do Vendedor e, conforme perfil e permissões, menu de Administração.
 - O APK existente deve ser auditado e adaptado para os dois produtos, incluindo autenticação, emissão, consulta, impressão, resgate e menu financeiro pertinente.
 - As interfaces web também devem ser adaptadas à estrutura unificada.
 - O Super Sena continua oferecendo jogo online pelo jogador, utilizando/adaptando a área de jogador existente. A maquininha unificada não elimina o canal online.
@@ -35,41 +35,41 @@ Em caso de conflito sobre regras próprias do produto, prevalece seu documento f
 - O Administrador Geral mantém a administração global e o controle das contas dos Vendedores.
 - Não existe entidade operacional ou cadastral de loja/estabelecimento/unidade na arquitetura APE. Não criar nem exigir `storeId`, vínculo com loja ou cadastro de loja para autenticação, venda, fechamento, comissão, cobrança ou carteira.
 
-## 4. Menu comum do Cambista
+## 4. Menu comum do Vendedor
 
 O menu comum deverá oferecer, conforme permissões:
 - consulta de movimentos operacionais e financeiros;
 - demonstrativo e histórico de caixa/fechamento;
 - comissão acumulada de todos os produtos, com identificação da origem de cada lançamento;
-- uma única carteira digital consolidada por cambista, exibindo o total disponível e o total bloqueado;
+- uma única carteira digital consolidada por vendedor, exibindo o total disponível e o total bloqueado;
 - uma única solicitação de saque via Pix sobre o saldo disponível acumulado de todos os produtos;
 - consulta e pagamento das cobranças de repasse geradas pela plataforma, via QR Code;
 - consulta e registro de despesas nos fluxos autorizados.
 
-A interface, a carteira e as regras de comissão do cambista são comuns aos dois produtos. A comissão do cambista é de 20% em ambos. O `productCode` identifica a origem dos lançamentos e permite relatórios, mas não justifica criar carteiras, rotinas de comissão ou fluxos de saque distintos. Regras de distribuição do prêmio podem variar somente quando fizerem parte da modalidade de premiação própria do produto.
+A interface, a carteira e as regras de comissão do vendedor são comuns aos dois produtos. A comissão do vendedor é de 20% em ambos. O `productCode` identifica a origem dos lançamentos e permite relatórios, mas não justifica criar carteiras, rotinas de comissão ou fluxos de saque distintos. Regras de distribuição do prêmio podem variar somente quando fizerem parte da modalidade de premiação própria do produto.
 
-## 5. Fechamento único do cambista
+## 5. Fechamento único do vendedor
 
-- Existe **um único fechamento financeiro diário por cambista/login**, a cada 24 horas, às **18h**, no horário de Brasília (`America/Sao_Paulo`). O fechamento consolida as vendas dos dois produtos no mesmo período.
+- Existe **um único fechamento financeiro diário por vendedor/login**, a cada 24 horas, às **18h**, no horário de Brasília (`America/Sao_Paulo`). O fechamento consolida as vendas dos dois produtos no mesmo período.
 - O fechamento não é por maquininha, produto, loja, grupo ou rodada. A origem de cada venda e lançamento permanece identificada por `productCode` para consulta e auditoria, mas não cria fechamentos financeiros paralelos.
-- A apuração soma as vendas confirmadas dos dois produtos, separando somente os totais necessários por modalidade (`PIX` e `CASH`) e por produto para relatórios. A comissão do cambista é **20%** sobre a arrecadação bruta elegível consolidada dos dois produtos.
-- O valor recebido em dinheiro pelo cambista deve ser repassado integralmente à APE; a cobrança corresponde ao total bruto de vendas `CASH` do período, sem desconto da comissão.
-- A comissão de 20% é lançada uma única vez na carteira consolidada do cambista, no fechamento. O crédito fica bloqueado até a quitação integral da cobrança daquele fechamento.
-- O sistema gera **uma única cobrança de repasse por cambista e por fechamento**, com valor exato, identificador único e QR Code. Não criar cobrança, worker, serviço ou regra de fechamento separada por produto.
+- A apuração soma as vendas confirmadas dos dois produtos, separando somente os totais necessários por modalidade (`PIX` e `CASH`) e por produto para relatórios. A comissão do vendedor é **20%** sobre a arrecadação bruta elegível consolidada dos dois produtos.
+- O valor recebido em dinheiro pelo vendedor deve ser repassado integralmente à APE; a cobrança corresponde ao total bruto de vendas `CASH` do período, sem desconto da comissão.
+- A comissão de 20% é lançada uma única vez na carteira consolidada do vendedor, no fechamento. O crédito fica bloqueado até a quitação integral da cobrança daquele fechamento.
+- O sistema gera **uma única cobrança de repasse por vendedor e por fechamento**, com valor exato, identificador único e QR Code. Não criar cobrança, worker, serviço ou regra de fechamento separada por produto.
 - O fechamento, a cobrança e o lançamento da comissão devem ser transacionais, idempotentes, concorrentes de forma segura e recuperáveis após indisponibilidade/reinicialização.
 
 ## 6. Quitação e desbloqueio únicos
 
-- O cambista quita a cobrança integral do fechamento por Pix, usando o fluxo de entrada atualmente integrado ao Mercado Pago, ou por recebimento presencial em dinheiro confirmado pelo Administrador Geral.
+- O vendedor quita a cobrança integral do fechamento por Pix, usando o fluxo de entrada atualmente integrado ao Mercado Pago, ou por recebimento presencial em dinheiro confirmado pelo Administrador Geral.
 - A confirmação Pix exige webhook validado e/ou consulta canônica ao provedor, conferência de referência, valor e moeda e reconciliação. QR Code exibido ou gerado não confirma pagamento.
-- A confirmação presencial exige registro do valor integral, cambista, fechamento, administrador responsável, data/hora e referência/observação quando aplicável. Não permitir baixa parcial.
-- As duas modalidades convergem para uma única rotina central de quitação. Após confirmação efetiva, o servidor marca o fechamento como quitado, libera a comissão já lançada e remove o bloqueio financeiro do cambista para **os dois produtos**.
-- O bloqueio é por cambista/login e afeta a emissão de novos títulos nos dois produtos até a quitação. Não há bloqueio, fechamento ou liberação financeira separado por produto.
+- A confirmação presencial exige registro do valor integral, vendedor, fechamento, administrador responsável, data/hora e referência/observação quando aplicável. Não permitir baixa parcial.
+- As duas modalidades convergem para uma única rotina central de quitação. Após confirmação efetiva, o servidor marca o fechamento como quitado, libera a comissão já lançada e remove o bloqueio financeiro do vendedor para **os dois produtos**.
+- O bloqueio é por vendedor/login e afeta a emissão de novos títulos nos dois produtos até a quitação. Não há bloqueio, fechamento ou liberação financeira separado por produto.
 - Repetições, concorrência, timeout ou reprocessamento não podem duplicar cobrança, quitação, comissão ou desbloqueio.
 
 ## 7. Carteira consolidada e saque
 
-- Cada cambista possui uma única carteira digital para os dois produtos e uma única solicitação de saque via Pix.
+- Cada vendedor possui uma única carteira digital para os dois produtos e uma única solicitação de saque via Pix.
 - A carteira soma as comissões disponíveis dos dois produtos; valores bloqueados não integram o saldo sacável.
 - A comissão é de 20% nos dois produtos. Cada lançamento conserva a origem do produto e do fechamento apenas para rastreabilidade, sem criar carteiras ou saques separados.
 - Todo saque da carteira é uma transferência de saída processada atualmente pelo Asaas. A futura substituição dos provedores deve ocorrer por adaptador, sem alterar o caso de uso da carteira.
@@ -82,26 +82,26 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 - Cada ganhador recebe um único prêmio elegível para esse cálculo. No Super Sena, embora o acerto da categoria de maior precisão também corresponda aos algarismos das categorias inferiores, a plataforma paga exclusivamente a categoria de maior precisão; portanto, existe apenas um valor bruto de prêmio e o limite é aplicado uma única vez a esse valor. Se vários ganhadores tiverem prêmios no mesmo recibo/lote, o limite é avaliado separadamente para cada ganhador: por exemplo, dez prêmios individuais de R$ 1.000,00 geram a incidência das duas taxas em cada um dos dez prêmios. O total do lote é apenas a soma dos valores já calculados individualmente; não se distribui taxa de um ganhador para outro.
 - Antes de o ganhador confirmar o resgate, a tela pública aberta pela leitura do QR Code deve apresentar de forma clara: **valor bruto**, **taxa administrativa (5%)**, **taxa de transação bancária (5%)**, **total de descontos** e **valor líquido a receber**. Os valores devem ser calculados pelo servidor em centavos inteiros; a interface apenas apresenta os valores retornados pelo cálculo canônico.
 - O valor líquido é o valor enviado na transferência Pix ao ganhador. O servidor deve persistir a versão da regra e os valores bruto, taxas e líquido no registro imutável da solicitação, usar o mesmo valor líquido na criação/reconciliação da transferência e impedir divergência entre o que foi exibido, solicitado e efetivamente transferido.
-- As taxas extraordinárias são descontos do resgate do prêmio e não alteram a distribuição comercial de 50%/30%/20% do Pix Prêmio, nem a comissão de 20% do cambista, nem as regras de cálculo dos prêmios do Super Sena.
-- Não aplicar essas taxas ao saque da carteira do cambista; a regra trata exclusivamente de resgate de prêmio por ganhador.
+- As taxas extraordinárias são descontos do resgate do prêmio e não alteram a distribuição comercial de 50%/30%/20% do Pix Prêmio, nem a comissão de 20% do vendedor, nem as regras de cálculo dos prêmios do Super Sena.
+- Não aplicar essas taxas ao saque da carteira do vendedor; a regra trata exclusivamente de resgate de prêmio por ganhador.
 
 ## 8. Provedores financeiros — configuração provisória e arquitetura substituível
 
 
-- **Configuração provisória — entrada:** Mercado Pago para pagamentos/compra de títulos dos dois produtos. **Configuração provisória — saída:** Asaas para todos os saques e transferências para fora da APE. Esta divisão é temporária e permanece válida até que seja escolhido um único provedor que atenda adequadamente aos dois fluxos. Toda compra de Título de Capitalização, Pix Prêmio ou Super Sena, paga via Pix, usa a API do Mercado Pago. O backend cria a cobrança e somente confirma a compra/emite ou aloca o título após confirmação efetiva, validada e idempotente do pagamento. A venda recebida em dinheiro pelo cambista continua registrada como modalidade CASH, não como transferência de saída.
-- **Objetivo futuro:** substituir os dois provedores por um único provedor, caso seja encontrado um que atenda aos requisitos de recebimento e de saída. Essa substituição dependerá de decisão expressa e não deve ser presumida nem iniciada automaticamente. Todas as transferências de saída são executadas pelas APIs do Asaas, sem exceção, incluindo o pagamento de prêmios Pix do Pix Prêmio e do Super Sena e o saque via Pix da carteira digital consolidada do cambista.
+- **Configuração provisória — entrada:** Mercado Pago para pagamentos/compra de títulos dos dois produtos. **Configuração provisória — saída:** Asaas para todos os saques e transferências para fora da APE. Esta divisão é temporária e permanece válida até que seja escolhido um único provedor que atenda adequadamente aos dois fluxos. Toda compra de Título de Capitalização, Pix Prêmio ou Super Sena, paga via Pix, usa a API do Mercado Pago. O backend cria a cobrança e somente confirma a compra/emite ou aloca o título após confirmação efetiva, validada e idempotente do pagamento. A venda recebida em dinheiro pelo vendedor continua registrada como modalidade CASH, não como transferência de saída.
+- **Objetivo futuro:** substituir os dois provedores por um único provedor, caso seja encontrado um que atenda aos requisitos de recebimento e de saída. Essa substituição dependerá de decisão expressa e não deve ser presumida nem iniciada automaticamente. Todas as transferências de saída são executadas pelas APIs do Asaas, sem exceção, incluindo o pagamento de prêmios Pix do Pix Prêmio e do Super Sena e o saque via Pix da carteira digital consolidada do vendedor.
 - **Resgate de prêmio:** todo prêmio dos dois produtos é pago exclusivamente por transferência Pix ao ganhador, dentro da plataforma APE. O ganhador lê o QR Code do Título de Capitalização, informa sua chave Pix e solicita o resgate; o backend valida título, resultado, elegibilidade, prazo, valor e chave, registra a solicitação de forma transacional/idempotente e só conclui o pagamento após confirmação canônica do Asaas.
-- **Saque da carteira do cambista:** a carteira é única e consolidada entre os produtos; toda solicitação de saque usa a API do Asaas e somente pode utilizar o saldo disponível, excluindo valores bloqueados.
-- Não existe prêmio em dinheiro físico, mercadoria, retirada presencial, entrega externa ou pagamento direto por cambista/loja. CASH refere-se somente à modalidade de venda em dinheiro recebida pelo cambista, nunca à modalidade de pagamento de prêmio.
+- **Saque da carteira do vendedor:** a carteira é única e consolidada entre os produtos; toda solicitação de saque usa a API do Asaas e somente pode utilizar o saldo disponível, excluindo valores bloqueados.
+- Não existe prêmio em dinheiro físico, mercadoria, retirada presencial, entrega externa ou pagamento direto por vendedor/loja. CASH refere-se somente à modalidade de venda em dinheiro recebida pelo vendedor, nunca à modalidade de pagamento de prêmio.
 - **Dois mecanismos, um resultado interno:** webhook e consulta periódica são mecanismos independentes de detecção; nenhum deles é, por si só, a confirmação financeira. Ambos devem obter/validar o estado canônico no provedor e convergir para o mesmo caso de uso interno, com transição de estado condicional, idempotência, registro financeiro e auditoria. Repetições, notificações fora de ordem e concorrência entre os dois mecanismos não podem duplicar emissão, crédito, reserva ou pagamento.
 - **Pagamentos Mercado Pago:** o webhook e a reconciliação periódica devem convergir para `confirmPixPayment` para aprovação e `cancelPendingPixPurchase` para estado terminal negativo. A reconciliação consulta a ordem canônica e confere ID, referência externa, moeda, valor total e modalidade Pix antes de alterar o estado. Uma aprovação tardia sem título/rodada elegível permanece como incidente de conciliação; não emite título retroativamente.
 - **Transferências Asaas:** webhook e consulta periódica devem convergir para o mesmo processador canônico de transferência. A consulta periódica apenas recupera/consulta transferências já solicitadas e nunca cria ou reenvia uma transferência. A conclusão exige estado canônico de sucesso e conferência do ID, referência, valor e chave Pix de destino. Saque de carteira e resgate de prêmio devem manter a mesma disciplina de confirmação.
-- **Cobranças Asaas de repasse:** são uma operação de entrada distinta das compras de títulos e das transferências de saída. Webhook e polling também devem compartilhar um único caso de uso de quitação da cobrança, sem duplicar liberação de comissão ou desbloqueio do cambista.
+- **Cobranças Asaas de repasse:** são uma operação de entrada distinta das compras de títulos e das transferências de saída. Webhook e polling também devem compartilhar um único caso de uso de quitação da cobrança, sem duplicar liberação de comissão ou desbloqueio do vendedor.
 - **Falha de consulta ou divergência:** manter a operação pendente/ambígua e tentar reconciliar novamente; nunca presumir sucesso, escolher arbitrariamente entre múltiplas correspondências ou criar uma nova transferência para resolver um timeout.
 - **Diretriz arquitetural:** manter os provedores atrás de adaptadores/contratos de integração separados por capacidade (recebimento e transferência de saída). As regras de negócio, compras, prêmios e carteira não devem depender diretamente de SDKs, nomes de provedores, formatos de webhook ou identificadores específicos do Mercado Pago/Asaas. Preservar referências externas, idempotência, webhooks e reconciliação por operação. Não compartilhar cobrança de compra com transferência de prêmio. A arquitetura deve permitir trocar os adaptadores ou apontar ambos os fluxos para um único provedor futuramente, sem reescrever os domínios financeiros.
 - Não ativar pagamentos ou transferências reais em produção, não alterar credenciais e não realizar deploy sem autorização operacional expressa.
 
-- **Regra transversal obrigatória de premiação:** os únicos prêmios disponíveis na APE são prêmios pagos via Pix. Todo resgate acontece exclusivamente pela plataforma, mediante leitura do QR Code do Título de Capitalização e informação da chave Pix pelo ganhador. Nenhum operador, cambista ou loja pode entregar, pagar ou liquidar prêmio por fora da plataforma.
+- **Regra transversal obrigatória de premiação:** os únicos prêmios disponíveis na APE são prêmios pagos via Pix. Todo resgate acontece exclusivamente pela plataforma, mediante leitura do QR Code do Título de Capitalização e informação da chave Pix pelo ganhador. Nenhum operador, vendedor ou loja pode entregar, pagar ou liquidar prêmio por fora da plataforma.
 
 ## 9. Fronteiras de domínio, nomenclatura e dados
 
@@ -114,7 +114,7 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 - Super Sena usa números da sorte de seis algarismos e sorteios numéricos que podem contemplar vários ganhadores no mesmo sorteio, nas categorias dezena, centena, milhar, quina e sena. A frequência e os critérios do sorteio pertencem à regra específica do produto.
 - Fechamento financeiro e sorteios são processos independentes: não compartilhar gatilhos, estados de conclusão ou dependências. O fechamento de caixa não fecha nem altera grupos ou rodadas.
 - Identidade e acesso podem ser compartilhados, mas operações e permissões são contextualizadas por produto.
-- Os registros operacionais e resultados identificam o produto de origem, mas os serviços de pagamento, resgate, comissão, fechamento, cobrança e saque são comuns. Cada cambista possui uma única carteira e um único fluxo de saque consolidado.
+- Os registros operacionais e resultados identificam o produto de origem, mas os serviços de pagamento, resgate, comissão, fechamento, cobrança e saque são comuns. Cada vendedor possui uma única carteira e um único fluxo de saque consolidado.
 - A APE será instalada com banco de dados novo e vazio. Não importar usuários, lojas, produtos, mercadorias, títulos, vendas, sorteios, resultados, prêmios, saldos, comissões, cobranças ou qualquer histórico de sistemas anteriores. As migrations devem definir o schema inicial limpo da plataforma; não há obrigação de preservar dados operacionais que nunca serão importados.
 
 ## 10. Resultado da auditoria técnica — 29/12/2026
@@ -130,14 +130,14 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 
 ### 10.2 Lacunas confirmadas — Pix Prêmio
 - A emissão em dinheiro usa `issueCoupon` diretamente e persiste `Coupon`, mas `Coupon` não possui campo de modalidade de pagamento nem vínculo com `Purchase`. Assim, o fluxo atual não oferece base inequívoca para apurar vendas CASH por período e separá-las de títulos pagos via Pix.
-- A confirmação Pix Prêmio não cria `CashierCommission` nem `LedgerEntry`; isso evita duplicar o rateio na confirmação, mas não existe serviço posterior que agregue os 20% do cambista no fechamento das 18h.
-- Não existe fechamento Pix Prêmio, `CashierRemittanceCharge` com `productCode=PIX_PREMIO`, reconciliação de cobrança, liberação de comissão ou filtro de cobrança no menu do cambista/admin para essa modalidade.
+- A confirmação Pix Prêmio não cria `CashierCommission` nem `LedgerEntry`; isso evita duplicar o rateio na confirmação, mas não existe serviço posterior que agregue os 20% do vendedor no fechamento das 18h.
+- Não existe fechamento Pix Prêmio, `CashierRemittanceCharge` com `productCode=PIX_PREMIO`, reconciliação de cobrança, liberação de comissão ou filtro de cobrança no menu do vendedor/admin para essa modalidade.
 - Portanto, não está implementado o bloqueio/desbloqueio independente do Pix Prêmio por quitação diária do repasse. A carteira única, por si só, não supre esse fluxo.
 
 ### 10.3 Correção necessária antes de ativação
 
-1. Unificar a origem de toda venda em uma compra canônica (`Purchase`) para Pix Prêmio e Super Sena, com produto, modalidade de pagamento, valor, cambista, estado e vínculo ao título/participação. Não manter emissão paralela fora do fluxo de compra.
-2. Fazer o fechamento diário consolidar as vendas dos dois produtos em um único fechamento por cambista, com comissão de 20% sobre a base elegível total, uma única cobrança do valor bruto CASH e um único bloqueio financeiro por login.
+1. Unificar a origem de toda venda em uma compra canônica (`Purchase`) para Pix Prêmio e Super Sena, com produto, modalidade de pagamento, valor, vendedor, estado e vínculo ao título/participação. Não manter emissão paralela fora do fluxo de compra.
+2. Fazer o fechamento diário consolidar as vendas dos dois produtos em um único fechamento por vendedor, com comissão de 20% sobre a base elegível total, uma única cobrança do valor bruto CASH e um único bloqueio financeiro por login.
 3. Integrar os dois produtos ao mesmo serviço de comissão e à mesma carteira consolidada. `productCode` permanece apenas como origem para relatório e auditoria, não como chave para duplicar rotinas financeiras.
 4. Unificar a confirmação de pagamento de títulos e a confirmação da cobrança de repasse no fluxo de entrada atual; unificar resgate de prêmios e saque da carteira no fluxo de transferência de saída.
 5. Remover caminhos legados de emissão, resgate, pagamento manual de prêmio, carteira/fechamento por produto e compatibilidade com entidades de sistemas anteriores quando não forem necessários às regras atuais. Como o banco será novo e vazio, não criar migrações de dados históricos nem manter código exclusivamente para preservá-los.
@@ -147,54 +147,54 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 
 - Uma única aplicação APE no servidor hospeda os dois produtos.
 - A maquininha oferece ambos os produtos e menus operacionais comuns.
-- Um único login de cambista funciona nos dois produtos e em várias maquininhas.
+- Um único login de vendedor funciona nos dois produtos e em várias maquininhas.
 - Todas as sessões refletem o mesmo estado da conta.
-- O Administrador Geral cria cambistas e acompanha o financeiro.
-- Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por cambista/login, com a mesma rotina para os dois produtos.
-- Comissão de 20% dos dois produtos fica visível na carteira única e bloqueada para saque até a quitação da cobrança única do fechamento do cambista.
-- Pagamento Pix confirmado pelo servidor quita a cobrança única, libera os créditos já lançados e desbloqueia os dois produtos para aquele cambista.
-- O cambista possui um único saldo disponível consolidado e realiza um único saque, sem separar valores por produto.
+- O Administrador Geral cria vendedores e acompanha o financeiro.
+- Fechamento, apuração, cobrança e lançamento da comissão ocorrem automaticamente às 18h, a cada 24 horas, por vendedor/login, com a mesma rotina para os dois produtos.
+- Comissão de 20% dos dois produtos fica visível na carteira única e bloqueada para saque até a quitação da cobrança única do fechamento do vendedor.
+- Pagamento Pix confirmado pelo servidor quita a cobrança única, libera os créditos já lançados e desbloqueia os dois produtos para aquele vendedor.
+- O vendedor possui um único saldo disponível consolidado e realiza um único saque, sem separar valores por produto.
 - Pagamento presencial exige somente confirmação manual do Administrador Geral; o restante é automático.
 - A situação financeira e os bloqueios seguem uma única regra comum para os dois produtos; a origem dos movimentos é mantida apenas para relatório e auditoria.
 - Super Sena mantém o jogo online do jogador.
 - APK e interfaces web são testados nos fluxos dos dois produtos.
-- Na configuração provisória atual, Mercado Pago é o provedor de entrada para pagamentos de títulos e Asaas é o provedor de saída para todos os saques e transferências, incluindo prêmios e saque da carteira consolidada do cambista. A escolha é substituível e não constitui decisão definitiva de fornecedor.
+- Na configuração provisória atual, Mercado Pago é o provedor de entrada para pagamentos de títulos e Asaas é o provedor de saída para todos os saques e transferências, incluindo prêmios e saque da carteira consolidada do vendedor. A escolha é substituível e não constitui decisão definitiva de fornecedor.
 - Como o banco será novo e não haverá carga de dados anteriores, código de produtos/mercadorias, resgates externos e fluxos financeiros revogados deve ser removido após verificar dependências internas; não manter caminhos de compatibilidade apenas para preservar registros que não serão migrados.
 
 ## 12. Limites e autorização
 
 Este documento distingue requisitos aprovados de implementação efetivamente verificada. A auditoria de 29/12/2026 confirma a integração parcial descrita na seção 10; não considerar o fechamento diário do Pix Prêmio implementado até que código, migrations e testes sejam concluídos e aprovados pela CI. Não ativar pagamentos reais nem realizar deploy sem autorização operacional expressa.
 
-## 13. Interface compacta do cambista e situação dos produtos
+## 13. Interface compacta do vendedor e situação dos produtos
 
-A área administrativa do cambista deve ser simples, compacta e predominantemente visual. Não apresentar textos explicativos longos nem painéis excessivamente detalhados. Os dois produtos devem caber, preferencialmente, em uma única tela, em blocos pequenos e separados.
+A área administrativa do vendedor deve ser simples, compacta e predominantemente visual. Não apresentar textos explicativos longos nem painéis excessivamente detalhados. Os dois produtos devem caber, preferencialmente, em uma única tela, em blocos pequenos e separados.
 
 ### 13.1 Carteira no topo
 
-- No topo da tela administrativa, apresentar a carteira digital única consolidada do cambista.
+- No topo da tela administrativa, apresentar a carteira digital única consolidada do vendedor.
 - Destacar o valor total **disponível para saque**, sem somar valores bloqueados.
 - Disponibilizar o botão **Sacar via Pix** para solicitar um único saque consolidado, utilizando todo ou parte do saldo disponível conforme as regras de saque aprovadas.
 - Abaixo ou em detalhe secundário, pode ser consultado o total bloqueado, sem confundi-lo com o saldo sacável.
 
 ### 13.2 Resumo de vendas dos produtos
 
-A tela pode mostrar Pix Prêmio e Super Sena em blocos visuais separados para o cambista acompanhar suas vendas. Essa separação é somente informativa: comissão, fechamento, cobrança, bloqueio, carteira e saque são consolidados em um único fluxo por cambista.
+A tela pode mostrar Pix Prêmio e Super Sena em blocos visuais separados para o vendedor acompanhar suas vendas. Essa separação é somente informativa: comissão, fechamento, cobrança, bloqueio, carteira e saque são consolidados em um único fluxo por vendedor.
 
 ### 13.3 Fechamento e cobrança únicos
 
 - Exibir um único total consolidado do fechamento, incluindo vendas dos dois produtos, com detalhamento por produto apenas quando necessário.
 - Exibir comissão total de 20%, valor bruto CASH a repassar e estado da única cobrança do período.
-- Disponibilizar um único QR Code de cobrança para o fechamento do cambista. Não gerar cobranças ou ações de pagamento separadas por produto.
+- Disponibilizar um único QR Code de cobrança para o fechamento do vendedor. Não gerar cobranças ou ações de pagamento separadas por produto.
 - Após a quitação integral, liberar a comissão consolidada e os dois produtos para aquele login.
 
 ### 13.4 Situação visível na tela principal da maquininha
 
-A tela principal pode identificar visualmente os dois produtos, mas o estado de bloqueio financeiro é único por cambista/login. Se a cobrança consolidada estiver pendente, ambos os produtos ficam bloqueados para novas emissões e a tela oferece uma única ação **Pagar e liberar**. Após confirmação do servidor, os dois acessos são liberados em todas as maquininhas vinculadas ao login.
+A tela principal pode identificar visualmente os dois produtos, mas o estado de bloqueio financeiro é único por vendedor/login. Se a cobrança consolidada estiver pendente, ambos os produtos ficam bloqueados para novas emissões e a tela oferece uma única ação **Pagar e liberar**. Após confirmação do servidor, os dois acessos são liberados em todas as maquininhas vinculadas ao login.
 
 ### 13.5 Diretriz visual e limite desta especificação
 
 - Priorizar números, rótulos curtos, estados visuais e botões de ação.
-- Evitar explicações extensas, textos institucionais e informações que não sejam necessárias à decisão ou ação do cambista.
+- Evitar explicações extensas, textos institucionais e informações que não sejam necessárias à decisão ou ação do vendedor.
 - A disposição, cores, ícones, imagens, espaçamentos e acabamento visual poderão ser personalizados posteriormente em editor visual. Essa personalização não altera as regras funcionais, financeiras, de autorização ou de bloqueio aqui definidas.
 - Esta seção especifica conteúdo e comportamento mínimos; não fixa o desenho visual final nem declara a interface já implementada.
 
