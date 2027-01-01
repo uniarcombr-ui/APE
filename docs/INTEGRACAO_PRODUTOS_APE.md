@@ -24,15 +24,16 @@ Em caso de conflito sobre regras próprias do produto, prevalece seu documento f
 - As interfaces web também devem ser adaptadas à estrutura unificada.
 - O Super Sena continua oferecendo jogo online pelo jogador, utilizando/adaptando a área de jogador existente. A maquininha unificada não elimina o canal online.
 
-## 3. Identidade e cadastro do cambista
+## 3. Identidade e cadastro do Vendedor
 
-- O Administrador Geral cria cada cambista.
-- O cambista possui uma única conta/login para os dois produtos.
-- O cambista pode autenticar-se em quantas maquininhas tiverem o aplicativo instalado.
-- A conta é vinculada ao usuário, não ao dispositivo. Todas as maquininhas autenticadas com o mesmo login refletem os mesmos movimentos, caixa, cobranças, carteira, comissão, bloqueios e disponibilidade para saque.
-- A antiga área de administrador da loja do Pix Prêmio deve ser enquadrada como área de cambista quando corresponder à função operacional. Não manter perfis ou áreas paralelas por produto para a mesma função.
-- A padronização não concede privilégios automáticos: permissões contextuais por produto, função e escopo são validadas pelo servidor.
-- O Administrador Geral mantém controle global.
+- Somente o Administrador Geral cria a conta do Vendedor.
+- Cada Vendedor possui uma única conta/login para operar os dois produtos da APE.
+- O Vendedor pode autenticar-se simultaneamente em quantas maquininhas forem necessárias. Não há limite de dispositivos nem cadastro, associação, pareamento ou identidade administrativa de maquininha.
+- A conta, as permissões, as vendas, os fechamentos, as cobranças, a comissão e a carteira pertencem ao usuário Vendedor, nunca ao aparelho.
+- Qualquer maquininha autenticada com o login do Vendedor pode realizar vendas normalmente e acessar o menu administrativo/financeiro daquele mesmo Vendedor.
+- O menu administrativo disponível na maquininha é a área do próprio Vendedor: permite acompanhar seus dados financeiros e operacionais. Não existe área de loja, administrador de loja ou estrutura intermediária.
+- O Administrador Geral mantém a administração global e o controle das contas dos Vendedores.
+- Não existe entidade operacional ou cadastral de loja/estabelecimento/unidade na arquitetura APE. Não criar nem exigir `storeId`, vínculo com loja ou cadastro de loja para autenticação, venda, fechamento, comissão, cobrança ou carteira.
 
 ## 4. Menu comum do Cambista
 
@@ -257,19 +258,12 @@ Esta seção registra as decisões aprovadas para os fluxos financeiros comuns. 
 
 ### 14.8 Cadastro administrativo do Vendedor e chave Pix (01/01/2027)
 
-- O Administrador Geral possui fluxo próprio para criar uma conta com papel `CASHIER`, registrar nome, usuário, senha inicial, WhatsApp e selecionar uma loja ativa à qual o Vendedor ficará vinculado. O vínculo é obrigatório porque as permissões operacionais, a emissão, os fechamentos e a autenticação existentes da maquininha são escopados à loja.
-- O mesmo login CASHIER pode ser usado em várias maquininhas; a associação à loja é feita na conta no servidor e não por dispositivo.
+- O Administrador Geral cria diretamente a conta do Vendedor com papel operacional `CASHIER`, registrando nome, usuário/login, senha inicial, WhatsApp e chave Pix de destino.
+- Não existe cadastro de loja, seleção de loja, vínculo `storeId`, perfil STORE_ADMIN ou qualquer entidade intermediária. A conta do Vendedor é autônoma e pertence ao usuário.
+- A conta deve exigir troca de senha no primeiro acesso.
 - A chave Pix é validada pelo tipo, criptografada antes de persistir e exibida somente de forma mascarada. O Vendedor não envia nem escolhe chave no momento do saque.
 - O Administrador Geral pode consultar a lista de Vendedores e alterar a chave Pix por ação autenticada separada, com trilha de auditoria.
-- A criação exige troca de senha no primeiro acesso. A API limita a leitura e a criação ao papel ADMIN e valida a origem nas operações de escrita.
-- **Estado:** rota `src/app/api/admin/cashiers/route.ts`, componente `src/components/admin/admin-cashier-manager.tsx` e integração no painel `src/app/admin/page.tsx` foram adicionados. O GET administrativo fornece as lojas ativas; o POST valida a loja selecionada dentro da transação e persiste `User.storeId`. A alteração da chave existente foi conectada à rota `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`.
-- **Validação pendente:** executar TypeScript, lint, testes de rota, teste de criação com username duplicado, validação de chave por tipo, autorização ADMIN, troca de chave e verificação de que texto puro/ciphertext não aparecem em respostas ou logs. Não considerar o fluxo testado até CI concluir.
+- O mesmo login do Vendedor pode ser utilizado simultaneamente em várias maquininhas. Todas as sessões compartilham a identidade e os mesmos dados financeiros e operacionais do usuário.
+- Em cada maquininha autenticada, o Vendedor pode vender normalmente e abrir seu menu administrativo para consultar a própria movimentação, comissão, cobranças e carteira. Nenhum desses dados pertence à maquininha.
+- A criação, autenticação e operação não dependem de loja, estabelecimento, unidade ou cadastro de dispositivo.
 
-
-### 14.9 Vínculo obrigatório do Vendedor a uma loja ativa (01/01/2027)
-
-- A conta CASHIER deve ser vinculada a uma loja existente e ativa no momento do cadastro. O vínculo é validado no servidor dentro da transação de criação; não confiar somente na opção enviada pela interface.
-- A listagem administrativa fornece somente lojas ativas para seleção e identifica a loja vinculada a cada Vendedor.
-- O vínculo mantém compatibilidade com as rotas operacionais atuais, que usam `storeId` para escopo de emissão, resgate, impressão, fechamento e acesso. O mesmo usuário CASHIER pode autenticar-se em várias maquininhas; a associação pertence à conta e é compartilhada entre sessões/dispositivos.
-- Não criar loja automaticamente por Vendedor nem atribuir uma loja arbitrária. Se não houver loja ativa, o cadastro deve ser impedido e o Administrador Geral deve primeiro provisionar/ativar a loja correspondente.
-- **Estado:** implementação e testes de rota foram atualizados na branch; execução de TypeScript, lint e Vitest ainda pendente.
