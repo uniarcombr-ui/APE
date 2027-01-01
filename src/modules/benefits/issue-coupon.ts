@@ -281,7 +281,6 @@ async function issueSharedCoupon(
     if (!nextRule) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
     const nextBatch = await tx.couponBatch.create({
       data: {
-        storeId: null,
         sequenceNumber: nextBatchSequence,
         batchSize: nextRule.batchSize,
         winnersPerBatch: nextRule.winnersPerBatch,
@@ -336,8 +335,8 @@ export async function updateGlobalCouponDrawConfig(input: {
     await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR UPDATE`;
     await tx.$executeRaw`
       INSERT INTO "CouponQueueState"
-        ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
-      VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, NULL, 1, 0, 1, NOW())
+        ("id", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+      VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, 1, 0, 1, NOW())
       ON CONFLICT ("id") DO NOTHING
     `;
     const queues = await tx.$queryRaw<Array<{
@@ -400,7 +399,7 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
       where: { id: queue.currentBatchId },
       select: { id: true, status: true, batchSize: true },
     });
-    if (!batch || batch.storeId !== null || batch.status !== "OPEN") {
+    if (!batch || batch.status !== "OPEN") {
       throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     }
     const actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
