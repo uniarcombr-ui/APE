@@ -37,11 +37,16 @@ describe("ADMIN coupon payout retry route", () => {
   const previousAttempt = {
     id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, status: "FAILED",
     providerTransferId: "transfer-old", externalReference: "stable-payout-reference",
-    amountCents: 2500, pixKeyCiphertext: "ciphertext", pixKeyMasked: "cu***@example.test",
+    amountCents: 2250, grossAmountCents: 2500,
+    administrativeFeeCents: 125, transactionFeeCents: 125, netAmountCents: 2250,
+    feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
+    pixKeyCiphertext: "ciphertext", pixKeyMasked: "cu***@example.test",
     pixKeyType: "EMAIL", providerStatus: "FAILED",
   };
   const payout = {
-    id: "payout-1", status: "FAILED", amountCents: 2500,
+    id: "payout-1", status: "FAILED", amountCents: 2250,
+    grossAmountCents: 2500, administrativeFeeCents: 125, transactionFeeCents: 125,
+    netAmountCents: 2250, feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
     externalReference: "stable-payout-reference", transferAttempts: [previousAttempt],
   };
 
@@ -60,7 +65,9 @@ describe("ADMIN coupon payout retry route", () => {
     mocks.userFind.mockResolvedValue({ id: "admin-1", role: "ADMIN", status: "ACTIVE" });
     mocks.payoutFindInTx.mockResolvedValue({ ...payout, transferAttempts: [previousAttempt] });
     mocks.attemptCreate.mockResolvedValue({
-      id: "attempt-2", attemptNumber: 2, amountCents: 2500,
+      id: "attempt-2", attemptNumber: 2, amountCents: 2250,
+      grossAmountCents: 2500, administrativeFeeCents: 125, transactionFeeCents: 125,
+      netAmountCents: 2250, feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
       externalReference: "stable-payout-reference", pixKeyCiphertext: "ciphertext",
       pixKeyType: "EMAIL", status: "PROCESSING",
     });
@@ -131,7 +138,7 @@ describe("ADMIN coupon payout retry route", () => {
       }),
     }));
     expect(mocks.createTransfer).toHaveBeenCalledWith(expect.objectContaining({
-      amountCents: 2500,
+      amountCents: 2250,
       externalReference: "stable-payout-reference",
     }));
     expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
