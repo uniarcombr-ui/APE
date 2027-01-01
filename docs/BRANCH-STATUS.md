@@ -1218,3 +1218,19 @@ A revisão da cadeia de migrations identificou operações de compatibilidade qu
 Commits: `42fc6c6`, `68c3139`, `903e410`, `4a1edb6` e `5a0f008`.
 
 A cadeia completa deve ser validada novamente em PostgreSQL limpo. A remoção desses backfills é válida sob a premissa de instalação inicial vazia; não deve ser reaproveitada como procedimento de upgrade de uma instalação que contenha dados operacionais antigos. Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.52. Remoção de backfills adicionais de histórico inexistente (01/01/2027)
+
+A segunda varredura da cadeia de migrations encontrou mais transformações destinadas a preservar registros de versões anteriores. Como o banco da APE começa vazio, os backfills foram retirados e as mudanças estruturais necessárias foram mantidas:
+
+- `20261121010000_remove_unit_five_prize_categories`: removeu redistribuição de valores em participações/intents e reescrita de configurações antigas; mantém a remoção da coluna de categoria unitária aposentada.
+- `20261122010000_prize_expiration_after_seven_days`: removeu tentativa de reconstruir data de publicação de sorteios anteriores; o fluxo atual registra a data quando o sorteio acontece.
+- `20261201010000_coupon_prize_pool_bank_reserve`: removeu cópia de valores médios de lotes antigos para prêmios por ganhador; os novos sorteios gravam a alocação calculada na regra atual.
+- `20261227010000_super_sena_cashier_remittance_wallet`: removeu geração de chaves `legacy:settlement:<id>`; a chave de idempotência passa a ser obrigatória desde a criação de cada novo fechamento.
+- `20261231010000_coupon_winner_prize_amount`: removeu cópia de prêmio por ganhador a partir de lotes antigos inexistentes.
+- `20261231020000_coupon_lucky_number`: o número do título passa a ser obrigatório desde a criação, sem ranqueamento artificial de cupons antigos.
+
+Commits: `e839bad`, `ad119cc`, `693b3a7`, `5811e54`, `4dd9bfe` e `c5c619a`.
+
+A cadeia completa precisa passar novamente em PostgreSQL vazio e nos testes de integração. Essas migrations deixam de servir como atualização de bases com histórico anterior; refletem exclusivamente a instalação limpa aprovada para a APE. Não fazer merge, deploy ou empacotar APK.
