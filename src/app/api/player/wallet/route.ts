@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,5 +62,54 @@ export async function GET(request: NextRequest) {
     }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível consultar a carteira do Jogador." }, { status: 500, headers });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host")?.trim().toLowerCase();
+  if (!origin || !host) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  try {
+    const parsedOrigin = new URL(origin);
+    if (!["http:", "https:"].includes(parsedOrigin.protocol) || parsedOrigin.host.toLowerCase() !== host) {
+      return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+    }
+  } catch {
+    return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  }
+
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
+  if (user.role !== "PLAYER" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
+  const input = parsePixKeyInput(body);
+  if (!input) return NextResponse.json({ error: "Informe uma chave Pix e um tipo válidos." }, { status: 400, headers });
+
+  try {
+    const pixKeyMasked = maskPixKey(input.pixKey);
+    await authPrisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          pixKeyEncrypted: encryptStorePixKey(input.pixKey),
+          pixKeyType: input.pixKeyType,
+          pixKeyMasked,
+        },
+      });
+      await tx.auditEvent.create({
+        data: {
+          actorId: user.id,
+          action: "PLAYER_PIX_KEY_UPDATED",
+          entityType: "User",
+          entityId: user.id,
+          metadata: { pixKeyMasked, pixKeyType: input.pixKeyType },
+        },
+      });
+    });
+    return NextResponse.json({ success: true, pixKeyMasked, pixKeyType: input.pixKeyType }, { headers });
+  } catch {
+    return NextResponse.json({ error: "Não foi possível salvar a chave Pix." }, { status: 500, headers });
   }
 }
