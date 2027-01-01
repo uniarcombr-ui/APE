@@ -999,3 +999,13 @@ O APK continua sem empacotamento, merge ou deploy.
 - A interface `CashierWallet` deixou de solicitar a chave a cada saque e passou a usar a chave cadastrada pelo Administrador Geral, exibindo somente a versão mascarada. A API de carteira do Jogador expõe a própria chave mascarada e permite seu cadastro/atualização.
 
 **Pendências restantes:** integrar uma interface visual de carteira/saque e notificações na área do Jogador; verificar a interface do Vendedor com os novos estados; validar os códigos reais de saldo insuficiente emitidos pelo Asaas; adicionar testes automatizados específicos do serviço compartilhado, webhook Withdrawal, reconciliação, lockout e entrega de alertas. A integração Zabbix depende de configurar um endpoint compatível no ambiente. Nenhum teste é considerado aprovado até o CI concluir.
+
+
+## 10.39. Crédito automático Pix Prêmio e interfaces de carteira (01/01/2027)
+
+- O fechamento do grupo Pix Prêmio agora verifica o `purchaseId` de cada título vencedor. Se a compra pertence a um Jogador (`Purchase.playerId`), cria `PRIZE_CREDIT` idempotente, registra notificação e marca o título como `REDEEMED` no mesmo commit transacional. Assim o crédito digital não aguarda QR Code ou chave Pix para recebimento.
+- Títulos emitidos por Vendedor/Cambista sem `playerId` permanecem `WINNER` e seguem no fluxo de resgate do título físico ao portador. O saldo do Vendedor não recebe o prêmio do portador.
+- A interface `PlayerWallet` foi criada e integrada ao painel do Jogador: consulta saldo, cadastro de chave Pix, saque, histórico e notificações.
+- A carteira do Vendedor também passou a apresentar notificações da conta. A chave Pix de saque continua mascarada na interface e cadastrada pelo Administrador Geral.
+
+A validação automática completa permanece pendente do CI final. O fluxo de prêmio físico ao portador não foi alterado por essas rotinas de crédito digital.
