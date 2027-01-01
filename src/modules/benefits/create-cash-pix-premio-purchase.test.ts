@@ -56,6 +56,7 @@ describe("createCashPixPremioPurchase", () => {
     }) });
     expect(issueCoupon).toHaveBeenCalledWith(expect.anything(), {
       issuedById: "cashier-1", idempotencyKey: "cash-pix-premio-0001", purchaseAmountCents: 500,
+      purchaseId: "purchase-1",
     });
     expect(tx.cashierCommission.create).toHaveBeenCalledWith({ data: {
       purchaseId: "purchase-1", cashierId: "cashier-1", rateBasisPoints: 2000, amountCents: 100,
