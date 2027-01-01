@@ -24,8 +24,6 @@ enum CouponStatus {
   WINNER
   REDEEMED
   EXPIRED
-  STORE_CLAIMABLE
-  STORE_REDEEMED
 }
 
 enum CouponBatchStatus {
@@ -113,11 +111,9 @@ enum WithdrawalStatus {
 
 enum CouponPayoutKind {
   CUSTOMER_REDEMPTION
-  STORE_EXPIRED_CLAIM
 }
 
 enum CouponPayoutMethod {
-  GOODS
   PIX
 }
 
