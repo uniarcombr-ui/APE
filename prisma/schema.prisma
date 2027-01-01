@@ -303,6 +303,7 @@ model Purchase {
   printJobs         PrintJob[]
   prizePaymentRequests PrizePaymentRequest[]
   prizePaymentBatches PrizePaymentBatch[]
+  coupon                 Coupon?
 
   @@index([playerId, createdAt])
   @@index([cashierId, createdAt])
@@ -785,6 +786,7 @@ model Coupon {
   id                         String       @id @default(cuid())
   publicCode                 String       @unique
   idempotencyKey             String       @unique
+  purchaseId                 String?      @unique
   storeId                    String
   issuedById                 String
   batchId                    String
@@ -806,6 +808,7 @@ model Coupon {
   issuedBy                   User         @relation("CouponIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
   storeClaimedBy             User?        @relation("CouponStoreClaimer", fields: [storeClaimedById], references: [id], onDelete: Restrict)
   batch                      CouponBatch  @relation("CouponBatchMembers", fields: [batchId], references: [id], onDelete: Restrict)
+  purchase                   Purchase?    @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   payout                      CouponPayout?
   billingLinks                StoreBillingCoupon[]
 
