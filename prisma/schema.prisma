@@ -307,7 +307,12 @@ model NumericParticipationLine {
   senaCents        Int
   ruleVersion      String
   ruleSnapshot     Json
+  /// Gross prize calculated by the product rules.
   prizeCents       Int?
+  prizeAdministrativeFeeCents Int?
+  prizeTransactionFeeCents Int?
+  prizeNetCents    Int?
+  prizeFeeRuleVersion String?
   prizeCreditedAt  DateTime?
   prizeExpiredAt   DateTime?
   prizeExpiryReviewedAt DateTime?
