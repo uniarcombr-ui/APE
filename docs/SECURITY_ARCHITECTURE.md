@@ -61,3 +61,11 @@ Estes princípios são requisitos de segurança e revisão. A presença de uma r
 - Respostas de consulta e listagem podem expor somente chave mascarada e tipo. Nunca retornar chave em claro ou ciphertext.
 - A chave Pix deve ser alterável somente por ação autenticada do ADMIN, com auditoria da máscara anterior/nova e do tipo, sem persistir a chave em texto puro nos metadados.
 - O saque do Vendedor utiliza exclusivamente a chave pré-cadastrada; não aceitar chave Pix nem destino alternativo no POST de saque.
+
+
+### Vínculo de contas CASHIER a lojas
+
+- Toda conta CASHIER provisionada pelo Administrador Geral deve possuir `storeId` válido associado a uma loja ACTIVE. O backend deve validar a existência e o estado da loja dentro da transação de criação, rejeitando lojas inexistentes, bloqueadas ou pendentes.
+- O formulário administrativo deve listar apenas lojas ativas; a lista da interface não substitui a validação no servidor.
+- A autenticação CASHIER e os endpoints operacionais existentes verificam o estado da loja vinculada. Não criar contas CASHIER órfãs nem remover essa validação sem redesenhar e auditar os escopos de autorização das rotas operacionais.
+- Um login CASHIER pode manter sessões simultâneas em múltiplas maquininhas. O vínculo com a loja é da conta e permanece consistente entre dispositivos.
