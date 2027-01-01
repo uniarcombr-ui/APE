@@ -32,7 +32,7 @@ describe("Asaas coupon transfer webhook", () => {
     vi.stubEnv("ASAAS_PIX_EXIT_WEBHOOK_TOKEN", "t".repeat(40));
     mocks.getTransfer.mockResolvedValue({
       id: "transfer-1", status: "PENDING", externalReference: "coupon-payout-1",
-      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+      operationType: "PIX", value: 22.5, bankAccount: { pixAddressKey: "customer@example.test" },
     });
     mocks.findAttempt.mockResolvedValue({
       id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
@@ -93,7 +93,7 @@ describe("Asaas coupon transfer webhook", () => {
   it("marks the coupon and payout paid only after canonical DONE and matching Pix destination", async () => {
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
-      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+      operationType: "PIX", value: 22.5, bankAccount: { pixAddressKey: "customer@example.test" },
       transactionReceiptUrl: "https://receipt.example.test/1",
     });
     const response = await POST(request(notification("TRANSFER_DONE")));
@@ -136,7 +136,7 @@ describe("Asaas coupon transfer webhook", () => {
     });
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
-      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+      operationType: "PIX", value: 22.5, bankAccount: { pixAddressKey: "customer@example.test" },
     });
     const response = await POST(request(notification("TRANSFER_DONE")));
     expect(response.status).toBe(200);
@@ -157,7 +157,7 @@ describe("Asaas coupon transfer webhook", () => {
   it("does not mark paid when the provider destination differs", async () => {
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
-      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "wrong@example.test" },
+      operationType: "PIX", value: 22.5, bankAccount: { pixAddressKey: "wrong@example.test" },
     });
     const response = await POST(request(notification("TRANSFER_DONE")));
     expect(response.status).toBe(409);
@@ -196,7 +196,7 @@ describe("Asaas coupon transfer webhook", () => {
   it("does not let a delayed failure from an older attempt downgrade a newer attempt", async () => {
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "FAILED", externalReference: "coupon-payout-1",
-      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+      operationType: "PIX", value: 22.5, bankAccount: { pixAddressKey: "customer@example.test" },
       failReason: "Rejected",
     });
     mocks.attemptFindFirst.mockResolvedValueOnce({ id: "attempt-2", attemptNumber: 2 });
