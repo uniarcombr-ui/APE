@@ -44,7 +44,6 @@ function payoutReference(couponId: string) {
  */
 export async function startCouponPixPayout(input: {
   couponId: string;
-  storeId: string;
   actorId?: string;
   publicCustomerRequest?: boolean;
   publicCode?: string;
@@ -135,13 +134,11 @@ export async function startCouponPixPayout(input: {
 
     const actor = input.actorId ? await tx.user.findUnique({
       where: { id: input.actorId },
-      select: { id: true, role: true, status: true, storeId: true, administeredStore: { select: { id: true } } },
+      select: { id: true, role: true, status: true },
     }) : null;
     const roleAllowed = input.publicCustomerRequest
       ? input.kind === "CUSTOMER_REDEMPTION" && method === "PIX"
-      : input.kind === "STORE_EXPIRED_CLAIM"
-        ? actor?.role === "STORE_ADMIN" && actor.administeredStore?.id === input.storeId
-        : actor?.role === "CASHIER" && actor.storeId === input.storeId;
+      : actor?.role === "CASHIER";
     if ((!input.publicCustomerRequest && (!actor || actor.status !== "ACTIVE" || !roleAllowed))
       || (input.publicCustomerRequest && !roleAllowed)) {
       throw new Error("COUPON_PAYOUT_ACTOR_FORBIDDEN");
@@ -150,12 +147,12 @@ export async function startCouponPixPayout(input: {
     const coupon = await tx.coupon.findUnique({
       where: { id: input.couponId },
       select: {
-        id: true, publicCode: true, storeId: true, purchaseAmountCents: true, prizeAmountCents: true, status: true,
+        id: true, publicCode: true, storeId: true, issuedById: true, purchaseAmountCents: true, prizeAmountCents: true, status: true,
         customerRedemptionDeadline: true,
         batch: { select: { prizePerWinnerCents: true, prizeRuleVersion: true } },
       },
     });
-    if (!coupon || coupon.storeId !== input.storeId || (input.publicCustomerRequest && coupon.publicCode !== input.publicCode)) throw new Error("COUPON_PAYOUT_NOT_FOUND");
+    if (!coupon || (!input.publicCustomerRequest && coupon.issuedById !== actor?.id) || (input.publicCustomerRequest && coupon.publicCode !== input.publicCode)) throw new Error("COUPON_PAYOUT_NOT_FOUND");
     if (input.publicCustomerRequest && (!(coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents) || (coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents)! < 1)) {
       throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
     }
@@ -280,8 +277,6 @@ export async function startCouponPixPayout(input: {
         entityId: payout.id,
         metadata: {
           couponId: coupon.id,
-          storeId: coupon.storeId,
-          originStoreId: coupon.storeId,
           kind: input.kind,
           method,
           amountCents: payoutAmountCents,
@@ -302,7 +297,7 @@ export async function startCouponPixPayout(input: {
       pixKey: reserved.pixKey,
       pixKeyType: reserved.pixKeyType,
       externalReference: reserved.payout.externalReference,
-      description: "MEU VALE PIX - prêmio de cupom",
+      description: "APE - prêmio Pix Prêmio",
     });
   } catch (error) {
     const status = error && typeof error === "object" && "status" in error
