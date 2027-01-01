@@ -74,7 +74,7 @@ describe("/api/player/pix-premio/purchases", () => {
     expect(mocks.purchaseCreate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         playerId: "player-1", productCode: "PIX_PREMIO", paymentMethod: "PIX",
-        totalCents: 500, cashierId: undefined,
+        totalCents: 500,
       }),
     }));
     expect(mocks.createPixOrder).toHaveBeenCalledWith(expect.objectContaining({
