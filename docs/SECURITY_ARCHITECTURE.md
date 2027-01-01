@@ -63,9 +63,10 @@ Estes princípios são requisitos de segurança e revisão. A presença de uma r
 - O saque do Vendedor utiliza exclusivamente a chave pré-cadastrada; não aceitar chave Pix nem destino alternativo no POST de saque.
 
 
-### Vínculo de contas CASHIER a lojas
+## Identidade e sessões do Vendedor — sem lojas
 
-- Toda conta CASHIER provisionada pelo Administrador Geral deve possuir `storeId` válido associado a uma loja ACTIVE. O backend deve validar a existência e o estado da loja dentro da transação de criação, rejeitando lojas inexistentes, bloqueadas ou pendentes.
-- O formulário administrativo deve listar apenas lojas ativas; a lista da interface não substitui a validação no servidor.
-- A autenticação CASHIER e os endpoints operacionais existentes verificam o estado da loja vinculada. Não criar contas CASHIER órfãs nem remover essa validação sem redesenhar e auditar os escopos de autorização das rotas operacionais.
-- Um login CASHIER pode manter sessões simultâneas em múltiplas maquininhas. O vínculo com a loja é da conta e permanece consistente entre dispositivos.
+- A conta CASHIER é criada diretamente pelo Administrador Geral e pertence ao usuário Vendedor. Não existe entidade Store/loja, perfil STORE_ADMIN, vínculo storeId ou cadastro de estabelecimento na arquitetura APE.
+- O login do Vendedor pode manter sessões simultâneas em várias maquininhas, sem cadastro, pareamento ou identidade individual de dispositivo.
+- A autorização e o escopo dos dados devem ser vinculados ao userId autenticado. Vendas, comissão, fechamentos, cobranças, carteira e menu administrativo acompanham o usuário em qualquer maquininha.
+- Qualquer maquininha autenticada pode executar as vendas permitidas e apresentar ao Vendedor o menu administrativo/financeiro da própria conta. Uma sessão não pode acessar dados de outro Vendedor.
+- Não adicionar dependência de loja/Store/storeId em autenticação, autorização, emissão, fechamento, comissão, cobrança, carteira ou interfaces do Vendedor.
