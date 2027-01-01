@@ -1051,3 +1051,22 @@ Esta seção é a referência mais recente para decisões de produto e implement
 ### Regra de manutenção documental
 
 Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACAO_PRODUTOS_APE.md e resumidas em docs/BRANCH-STATUS.md. Requisitos de segurança correspondentes também devem constar em docs/SECURITY_ARCHITECTURE.md. Documentos em docs/originais/ são fonte preservada e não devem ser sobrescritos. Cada decisão deve indicar claramente se é aprovada, implementada, parcialmente implementada, validada por testes ou ainda pendente.
+
+
+## 10.41. Cadastro de Vendedores pelo Administrador Geral (01/01/2027)
+
+### Implementação registrada na branch
+
+- Criada a API `src/app/api/admin/cashiers/route.ts`: GET lista contas CASHIER com chave somente mascarada; POST cria conta CASHIER com nome, usuário, senha inicial, WhatsApp e chave Pix.
+- A senha é armazenada por `hashPassword`; a conta inicia com `mustChangePassword=true`.
+- A chave Pix é validada por tipo e armazenada criptografada via `encryptStorePixKey`; somente máscara e tipo são retornados e registrados em auditoria.
+- Criado `src/components/admin/admin-cashier-manager.tsx` e integrado ao painel `src/app/admin/page.tsx`, com cadastro, listagem e edição da chave Pix.
+- A edição utiliza a rota dedicada `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`, protegida por sessão ADMIN e com auditoria.
+- A conta CASHIER é criada diretamente no papel operacional de Vendedor, sem depender do cadastro de loja/STORE_ADMIN.
+
+### Validação e pendências
+
+- Implementação gravada, mas ainda sem execução confirmada de TypeScript, lint, testes de rota ou CI para este conjunto de commits.
+- Adicionar testes para criação autorizada, acesso negado, username duplicado, chave Pix inválida, atualização de chave e ausência de dados Pix em claro nas respostas/logs.
+- Confirmar que o login exige a troca da senha inicial e que o saque usa a chave Pix cadastrada pelo ADMIN sem aceitar destino no corpo da requisição.
+- Não fazer merge, deploy ou empacotar APK.
