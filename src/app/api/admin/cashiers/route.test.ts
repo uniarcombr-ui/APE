@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   findMany: vi.fn(),
+  storeFindMany: vi.fn(),
+  storeFindUnique: vi.fn(),
   transaction: vi.fn(),
   create: vi.fn(),
   auditCreate: vi.fn(),
@@ -16,6 +18,7 @@ vi.mock("@/lib/auth/session", () => ({
   SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: {
     user: { findMany: mocks.findMany },
+    store: { findMany: mocks.storeFindMany },
     $transaction: mocks.transaction,
   },
 }));
@@ -45,6 +48,7 @@ const validInput = {
   username: "vendedor.01",
   password: "senha-inicial-123",
   whatsapp: "(77) 99999-0000",
+  storeId: "store-1",
   pixKey: "52998224725",
   pixKeyType: "CPF",
 };
@@ -54,6 +58,8 @@ describe("admin cashiers API", () => {
     vi.clearAllMocks();
     mocks.getSessionUser.mockResolvedValue({ id: "admin-1", role: "ADMIN", mustChangePassword: false });
     mocks.findMany.mockResolvedValue([]);
+    mocks.storeFindMany.mockResolvedValue([{ id: "store-1", name: "Loja Central" }]);
+    mocks.storeFindUnique.mockResolvedValue({ id: "store-1", status: "ACTIVE" });
     mocks.hashPassword.mockResolvedValue("password-hash");
     mocks.encryptStorePixKey.mockReturnValue("encrypted-pix-key");
     mocks.create.mockResolvedValue({
@@ -64,6 +70,7 @@ describe("admin cashiers API", () => {
     mocks.auditCreate.mockResolvedValue({});
     mocks.transaction.mockImplementation(async (callback) => callback({
       user: { create: mocks.create },
+      store: { findUnique: mocks.storeFindUnique },
       auditEvent: { create: mocks.auditCreate },
     }));
   });
