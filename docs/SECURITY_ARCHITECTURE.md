@@ -40,3 +40,15 @@
 ## Limite deste documento
 
 Estes princípios são requisitos de segurança e revisão. A presença de uma regra aqui não é evidência de que a funcionalidade esteja concluída. O estado real deve ser reportado com base no código e nos testes da branch validada.
+
+## Carteiras, chaves Pix e transferências Asaas — decisões obrigatórias
+
+- Segregar a carteira de PLAYER (créditos de prêmios digitais) da carteira consolidada de CASHIER (comissões dos produtos). A autorização deve validar papel e titular no servidor; não usar somente o identificador de usuário recebido no corpo.
+- Chaves Pix do Vendedor são cadastradas pelo Administrador Geral; chaves Pix do Jogador são cadastradas pelo próprio Jogador autenticado. Armazenar ambas criptografadas com AES-256-GCM e segredo de ambiente STORE_PIX_KEY_ENCRYPTION_KEY; persistir tipo e versão mascarada separadamente. Não expor texto puro em API de consulta, logs, notificações ou auditoria.
+- A origem do prêmio deve distinguir participação digital do Jogador e título físico ao portador. A posse legítima do título físico permite resgate sem exigir que o portador seja o comprador cadastrado. Não creditar título físico na carteira do comprador ou Vendedor.
+- Reservar saldo em transação serializável e com idempotência antes de chamar o provedor. A chamada externa ocorre fora da transação. Resultado ambíguo mantém reserva para reconciliação; nunca repetir criação de transferência sem pesquisar primeiro a referência externa.
+- Só o estado canônico consultado no Asaas pode confirmar PAID ou falha definitiva. Verificar ID, referência externa, valor, operação, destino Pix e vínculo com Withdrawal. Webhook é aviso e deve tolerar repetição e ordenação adversa.
+- WITHDRAWAL_PAID não debita saldo novamente. WITHDRAWAL_RELEASE devolve exatamente uma vez reserva de saque definitivamente falho/cancelado. Toda transição terminal deve ser idempotente e auditável.
+- Bloqueio de uma hora aplica-se somente a recusa definitiva comprovada de insuficiência de saldo da conta da plataforma; nunca a saldo insuficiente do usuário ou erro ambíguo. Zabbix é canal de alerta e não participa da decisão contábil.
+- Notificações de crédito/saque devem ser vinculadas ao usuário autenticado, idempotentes e sem dados Pix em claro.
+- Não habilitar produção enquanto testes de concorrência, falha, evento duplicado/fora de ordem, reconciliação e migrations não estiverem aprovados. Não empacotar APK, fazer merge ou deploy sem autorização expressa.
