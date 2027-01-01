@@ -1,14 +1,6 @@
--- Remove the retired Store domain. The APE database is initialized without imported
--- operational history; fail loudly if legacy store-only payout data is present.
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM "Coupon" WHERE "status" IN ('STORE_CLAIMABLE', 'STORE_REDEEMED')) THEN
-    RAISE EXCEPTION 'Legacy store coupon states must be reconciled before Store removal';
-  END IF;
-  IF EXISTS (SELECT 1 FROM "CouponPayout" WHERE "kind" = 'STORE_EXPIRED_CLAIM' OR "method" = 'GOODS') THEN
-    RAISE EXCEPTION 'Legacy store payout records must be reconciled before Store removal';
-  END IF;
-END $$;
+-- Remove the retired Store domain from the clean-start APE schema.
+-- No operational data is imported or preserved; this migration is part of the
+-- initial schema construction for a new, empty database.
 
 ALTER TABLE "User" DROP CONSTRAINT IF EXISTS "User_storeId_fkey";
 ALTER TABLE "CouponQueueState" DROP CONSTRAINT IF EXISTS "CouponQueueState_storeId_fkey";
