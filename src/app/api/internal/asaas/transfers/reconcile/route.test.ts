@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   numericBatchFindMany: vi.fn(),
   numericBatchUpdateMany: vi.fn(),
   numericRequestUpdateMany: vi.fn(),
+  withdrawalFindMany: vi.fn(),
+  withdrawalUpdateMany: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -27,6 +29,7 @@ vi.mock("@/lib/auth/session", () => ({
       updateMany: mocks.numericBatchUpdateMany,
     },
     prizePaymentRequest: { updateMany: mocks.numericRequestUpdateMany },
+    withdrawal: { findMany: mocks.withdrawalFindMany, updateMany: mocks.withdrawalUpdateMany },
     auditEvent: { create: mocks.auditCreate },
     $transaction: mocks.transaction,
   },
@@ -76,6 +79,7 @@ describe("Asaas transfer reconciliation", () => {
     vi.stubEnv("ASAAS_PIX_EXIT_WEBHOOK_TOKEN", webhookToken);
     mocks.findMany.mockResolvedValue([attempt()]);
     mocks.numericBatchFindMany.mockResolvedValue([]);
+    mocks.withdrawalFindMany.mockResolvedValue([]);
     mocks.numericBatchUpdateMany.mockResolvedValue({ count: 1 });
     mocks.numericRequestUpdateMany.mockResolvedValue({ count: 1 });
     mocks.findTransfers.mockResolvedValue([{ id: "provider-transfer-1" }]);
