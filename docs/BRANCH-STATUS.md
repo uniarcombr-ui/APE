@@ -1111,3 +1111,14 @@ A primeira versão da API criava contas `CASHIER` sem `storeId`. A autenticaçã
 - A ferramenta de consulta de Actions não retornou execuções nem checks para os commits desta etapa. Não há evidência de CI verde.
 - Não remover a verificação de loja ativa dos fluxos CASHIER existentes sem uma revisão separada de todos os escopos de autorização.
 - APK sem empacotamento; sem merge ou deploy.
+
+
+## 10.45. Falha de TypeScript no CI #603 e correção (01/01/2027)
+
+- A execução #603, no commit `3bc0352620d2779e22a250547bfcebb359f7c1a5`, concluiu com falha no passo **Check TypeScript**. O erro reportado foi `src/modules/wallet/request-withdrawal.ts(5,29): error TS1005: ',' expected`.
+- A causa identificada foi uma declaração de import inválida: `import { decryptStorePixKey from ...`, com a chave de fechamento ausente.
+- Correção aplicada no commit `d5d3be82879d0cd0e8b530349b1b53114eb82ac6`: import nomeado corrigido para `import { decryptStorePixKey } from "@/lib/wallet/store-pix-key";`.
+- No momento do registro, ainda não havia execução de CI nem checks associados ao commit corretivo. A correção não é considerada validada até nova execução de TypeScript e dos passos subsequentes.
+- Na execução #603, Prisma validate e Prisma generate passaram; testes, lint, migrações, testes PostgreSQL e build foram ignorados porque o typecheck falhou.
+- O log de `npm ci` também reportou 16 vulnerabilidades de dependências (9 moderadas, 5 altas e 2 críticas). É necessário executar `npm audit` e avaliar correções compatíveis, sem aplicar atualização forçada ou breaking changes automaticamente.
+- Não fazer merge, deploy nem empacotar APK.
