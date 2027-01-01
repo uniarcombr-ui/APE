@@ -1234,3 +1234,16 @@ A segunda varredura da cadeia de migrations encontrou mais transformações dest
 Commits: `e839bad`, `ad119cc`, `693b3a7`, `5811e54`, `4dd9bfe` e `c5c619a`.
 
 A cadeia completa precisa passar novamente em PostgreSQL vazio e nos testes de integração. Essas migrations deixam de servir como atualização de bases com histórico anterior; refletem exclusivamente a instalação limpa aprovada para a APE. Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.53. Remoção de configurações fixas e cópias de transferências históricas (01/01/2027)
+
+A revisão adicional identificou três operações que criavam valores padrão ou cópias artificiais de registros antigos em domínios posteriormente retirados:
+
+- `20261128010000_configurable_coupon_draw`: removida a inserção automática de configuração global 100/1. O sistema não deve começar com uma regra de sorteio fixa; o Administrador Geral precisa salvar explicitamente tamanho e ganhadores por lote.
+- `20261129193000_per_store_coupon_rules`: removida a cópia dos parâmetros globais para registros Store. A entidade Store foi aposentada e não há lojas no banco inicial.
+- `20261129210000_coupon_payout_transfer_attempts`: removida a cópia de cada pagamento antigo para uma tentativa de transferência artificial. Não existem pagamentos antigos; cada nova tentativa é criada pelo fluxo atual.
+
+Commits: `3a2d390`, `b6fcada` e `422d9ca`.
+
+A configuração de sorteio permanece ausente até ação explícita do Administrador Geral. A emissão deve continuar recusando operação enquanto a configuração global não existir. A cadeia de migrations precisa passar integralmente em PostgreSQL vazio antes de considerar esta etapa validada. Não fazer merge, deploy ou empacotar APK.
