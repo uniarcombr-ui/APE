@@ -69,6 +69,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
       issuedById: "cashier-1",
       idempotencyKey: "pix-premio-payment-purchase-pix-premio",
       purchaseAmountCents: 500,
+      purchaseId: "purchase-pix-premio",
     });
     expect(mocks.paymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: "payment-pix-premio" },

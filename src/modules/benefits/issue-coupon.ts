@@ -60,7 +60,7 @@ const GLOBAL_DRAW_CONFIG_ID = "global";
 
 async function issueSharedCoupon(
   tx: Prisma.TransactionClient,
-  input: { idempotencyKey: string; purchaseAmountCents: number },
+  input: { idempotencyKey: string; purchaseAmountCents: number; purchaseId?: string },
   actor: { id: string },
   store: { id: string },
   commissionRateBasisPoints: number,
@@ -160,6 +160,7 @@ async function issueSharedCoupon(
     data: {
       publicCode: makePublicCode(),
       idempotencyKey: input.idempotencyKey,
+      purchaseId: input.purchaseId,
       storeId: store.id,
       issuedById: actor.id,
       batchId: currentBatch.id,
@@ -383,7 +384,7 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
  */
 export async function issueCouponInTransaction(
   tx: Prisma.TransactionClient,
-  input: { issuedById: string; idempotencyKey: string; purchaseAmountCents: number },
+  input: { issuedById: string; idempotencyKey: string; purchaseAmountCents: number; purchaseId?: string },
 ) {
   if (!input.issuedById.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200
     ) throw new Error("COUPON_ISSUE_INPUT_INVALID");
@@ -405,7 +406,7 @@ export async function issueCouponInTransaction(
 
   const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
   if (existing) {
-    if (existing.storeId !== store.id || existing.issuedById !== actor.id) throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
+    if (existing.storeId !== store.id || existing.issuedById !== actor.id || (input.purchaseId && existing.purchaseId !== input.purchaseId)) throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
     const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
     return { coupon: existing, batch, replayed: true };
   }

@@ -47,6 +47,7 @@ export async function confirmPixPayment(
             issuedById: paymentRow.purchase.cashierId,
             idempotencyKey: "pix-premio-payment-" + paymentRow.purchaseId,
             purchaseAmountCents: paymentRow.amountCents,
+            purchaseId: paymentRow.purchaseId,
           });
           const receiptCode = issued.coupon.publicCode;
           await tx.payment.update({
