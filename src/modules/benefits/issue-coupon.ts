@@ -197,7 +197,7 @@ async function issueSharedCoupon(
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, purchaseAmountCents: true, platformFeeCents: true },
+      select: { id: true, purchaseId: true, purchaseAmountCents: true, platformFeeCents: true },
     });
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
     const allocation = calculatePrizeAllocationCents(members, currentBatch.winnersPerBatch);
@@ -214,7 +214,39 @@ async function issueSharedCoupon(
     // are assigned one each to the first winners in the random draw order.
     for (const [index, winner] of winners.entries()) {
       const amountCents = allocation.prizePerWinnerCents + (index < allocation.remainderCents ? 1 : 0);
-      await tx.coupon.update({ where: { id: winner.id }, data: { prizeAmountCents: amountCents } });
+      const savedWinner = await tx.coupon.update({
+        where: { id: winner.id },
+        data: { prizeAmountCents: amountCents },
+        select: { id: true, purchaseId: true },
+      });
+      if (savedWinner.purchaseId) {
+        const purchase = await tx.purchase.findUnique({
+          where: { id: savedWinner.purchaseId },
+          select: { id: true, playerId: true, productCode: true },
+        });
+        // Online Player purchases are wallet prizes, not bearer-title payouts.
+        // Cashier-issued physical titles have no playerId and remain redeemable
+        // by their legitimate bearer through the existing QR-code flow.
+        if (purchase?.playerId) {
+          await tx.ledgerEntry.createMany({
+            data: [{
+              userId: purchase.playerId,
+              purchaseId: purchase.id,
+              productCode: purchase.productCode,
+              type: "PRIZE_CREDIT",
+              amountCents,
+              currency: "BRL",
+              idempotencyKey: "pix-premio-player-prize-credit:" + winner.id,
+              description: "Crédito automático de prêmio Pix Prêmio",
+            }],
+            skipDuplicates: true,
+          });
+          await tx.coupon.update({
+            where: { id: winner.id },
+            data: { status: "REDEEMED", redeemedAt: now },
+          });
+        }
+      }
     }
     if (winnerIds.includes(coupon.id)) savedCoupon = await tx.coupon.findUniqueOrThrow({ where: { id: coupon.id } });
 
