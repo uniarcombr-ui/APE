@@ -59,8 +59,8 @@ export async function PATCH(request: NextRequest, context: Context) {
     }, { isolationLevel: "Serializable" });
     return NextResponse.json({ success: true, ...saved }, { headers });
   } catch (error) {
-    if (error instanceof Error && error.message === "CASHIER_NOT_FOUND") return NextResponse.json({ error: "Cambista não encontrado." }, { status: 404, headers });
-    if (error instanceof Error && error.message === "CASHIER_INACTIVE") return NextResponse.json({ error: "O cadastro do Cambista está inativo." }, { status: 409, headers });
-    return NextResponse.json({ error: "Não foi possível cadastrar a chave Pix do Cambista." }, { status: 500, headers });
+    if (error instanceof Error && error.message === "CASHIER_NOT_FOUND") return NextResponse.json({ error: "Vendedor não encontrado." }, { status: 404, headers });
+    if (error instanceof Error && error.message === "CASHIER_INACTIVE") return NextResponse.json({ error: "O cadastro do Vendedor está inativo." }, { status: 409, headers });
+    return NextResponse.json({ error: "Não foi possível cadastrar a chave Pix do Vendedor." }, { status: 500, headers });
   }
 }
