@@ -9,7 +9,7 @@ export const maxDuration = 120;
 
 function authorized(request: NextRequest) {
   const expected = process.env.MERCADOPAGO_RECONCILIATION_TOKEN?.trim();
-  const received = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const received = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!expected || expected.length < 32 || !received) return false;
   const left = Buffer.from(received), right = Buffer.from(expected);
   return left.length === right.length && timingSafeEqual(left, right);
