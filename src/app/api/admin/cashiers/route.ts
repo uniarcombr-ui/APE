@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
-import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { encryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 
 export const runtime = "nodejs";
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
         data: {
           username, fullName: parsed.data.fullName, whatsapp, passwordHash,
           role: "CASHIER", status: "ACTIVE", mustChangePassword: true,
-          pixKeyEncrypted: encryptStorePixKey(pix.pixKey),
+          pixKeyEncrypted: encryptPixKey(pix.pixKey),
           pixKeyType: pix.pixKeyType,
           pixKeyMasked: maskPixKey(pix.pixKey),
         },
