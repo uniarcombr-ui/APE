@@ -79,6 +79,36 @@ export async function POST(request: NextRequest) {
     });
 
     if (!attempt) {
+      const withdrawal = await authPrisma.withdrawal.findUnique({
+        where: { providerTransferId: transferId },
+        select: {
+          id: true, status: true, amountCents: true,
+          pixKeyEncrypted: true, pixKeyType: true,
+        },
+      });
+      if (withdrawal) {
+        if (withdrawal.status !== "PROCESSING" || withdrawal.amountCents !== Math.round(amount * 100)) {
+          return result("REFUSED", "Saque não localizado ou valor divergente do registro.");
+        }
+        const receivedPixKey = payload.transfer.bankAccount?.pixAddressKey?.trim();
+        if (receivedPixKey) {
+          if (!withdrawal.pixKeyEncrypted || !withdrawal.pixKeyType) return result("REFUSED", "Chave Pix do saque não encontrada.");
+          const savedPixKey = decryptStorePixKey(withdrawal.pixKeyEncrypted);
+          const keyType = withdrawal.pixKeyType as PixKeyType;
+          if (normalizePixKeyForComparison(receivedPixKey, keyType) !== normalizePixKeyForComparison(savedPixKey, keyType)) {
+            return result("REFUSED", "Chave Pix de destino divergente do saque registrado.");
+          }
+        }
+        await authPrisma.auditEvent.create({
+          data: {
+            action: "WALLET_WITHDRAWAL_PROVIDER_AUTHORIZED",
+            entityType: "Withdrawal", entityId: withdrawal.id,
+            metadata: { transferId, amountCents: withdrawal.amountCents, provider: "ASAAS", authorization: "APPROVED" },
+          },
+        });
+        return result("APPROVED");
+      }
+
       const batch = await authPrisma.prizePaymentBatch.findUnique({
         where: { providerTransferId: transferId },
         select: { status: true, netCents: true, pixKeyEncrypted: true, pixKeyType: true },
