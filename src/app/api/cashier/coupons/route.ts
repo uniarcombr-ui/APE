@@ -64,10 +64,10 @@ export async function POST(request: NextRequest) {
     if (!result.batch || !Number.isSafeInteger(result.coupon.numberInBatch)) {
       return NextResponse.json({ error: "O título foi registrado, mas seus dados de numeração precisam de reconciliação administrativa." }, { status: 503, headers });
     }
-    const store = await authPrisma.store.findUnique({
+    const store = result.coupon.storeId ? await authPrisma.store.findUnique({
       where: { id: result.coupon.storeId },
       select: { name: true },
-    });
+    }) : null;
     return NextResponse.json({
       coupon: {
         code: result.coupon.publicCode,
