@@ -1062,7 +1062,7 @@ Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACA
 - A chave Pix é validada por tipo e armazenada criptografada via `encryptStorePixKey`; somente máscara e tipo são retornados e registrados em auditoria.
 - Criado `src/components/admin/admin-cashier-manager.tsx` e integrado ao painel `src/app/admin/page.tsx`, com cadastro, listagem e edição da chave Pix.
 - A edição utiliza a rota dedicada `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`, protegida por sessão ADMIN e com auditoria.
-- A conta CASHIER é criada diretamente no papel operacional de Vendedor, sem depender do cadastro de loja/STORE_ADMIN.
+- A conta CASHIER é criada diretamente no papel operacional de Vendedor, mas deve ser vinculada a uma loja ativa já provisionada; a conta não depende de credencial STORE_ADMIN própria.
 
 ### Validação e pendências
 
@@ -1076,7 +1076,7 @@ Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACA
 
 - Commit `aa143edeb53cbac6709b21a8f970c197fc9b8278` adiciona `src/app/api/admin/cashiers/route.test.ts`.
 - A suíte cobre GET administrativo, sessão ausente, papel não autorizado, origem inválida no POST, chave Pix incompatível com o tipo, criação transacional, hash de senha, criptografia da chave, evento `CASHIER_CREATED`, resposta sem chave em claro e conflito de username duplicado. O teste PATCH específico da chave Pix é registrado na seção 10.43.
-- O arquivo é uma cobertura automatizada proposta; **não foi executado nesta etapa**. Não afirmar aprovação de testes, TypeScript, lint ou CI.
+- O arquivo é uma cobertura automatizada proposta; **não foi executado nesta etapa**. A cobertura agora também exige loja ativa no cadastro e verifica a rejeição de loja bloqueada. Não afirmar aprovação de testes, TypeScript, lint ou CI.
 - A consulta de GitHub Actions para este commit não retornou workflow runs e o status combinado não contém checks. Portanto, o estado de CI é **sem execução/status reportado**, não aprovado.
 - Próxima validação: executar a suíte Vitest e os checks de qualidade em ambiente de desenvolvimento; ampliar cobertura para a rota PATCH de atualização da chave Pix e para os fluxos de autenticação/troca de senha e saque.
 - O APK continua sem empacotamento, merge ou deploy.
@@ -1089,3 +1089,25 @@ Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACA
 - A suíte foi escrita, mas **não foi executada**. A consulta de Actions para o commit retornou zero execuções; o status combinado também retornou zero checks. Isso não representa aprovação.
 - Próximo passo de validação continua sendo executar `npm test`, `npm run typecheck` e `npm run lint` num checkout preparado com dependências e Prisma Client; corrigir qualquer falha observada antes de considerar os testes aceitos.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.44. Correção do vínculo de loja no cadastro de Vendedores (01/01/2027)
+
+### Problema identificado na revisão de integração
+
+A primeira versão da API criava contas `CASHIER` sem `storeId`. A autenticação compartilhada rejeita CASHIER sem loja ativa, e as rotas de emissão/fechamento operacional também usam `storeId` para delimitar o acesso. Portanto, a criação isolada poderia retornar sucesso, mas a conta não conseguiria operar.
+
+### Correção gravada na branch
+
+- Commit `b1ab70115eb2c4055dfa4af667bc03bf394a0cf6`: a API GET lista lojas ativas; o POST exige `storeId`, valida a loja como ACTIVE dentro da transação e grava o vínculo no usuário e na auditoria.
+- Commit `6937f3e13dac3daea42d393a37e2360ee89ab3bd`: o formulário administrativo carrega lojas ativas, exige seleção e mostra a loja associada na listagem.
+- Commits `154a94568e59ab906a711b136bc2e3c41d5b716a` e `d31387a303102fed9d63769a553e738da781c7fb`: os testes de criação foram adaptados para simular a loja e verificar a rejeição de loja inativa.
+- A regra foi registrada em `docs/INTEGRACAO_PRODUTOS_APE.md` seção 14.9 e em `docs/SECURITY_ARCHITECTURE.md`.
+
+### Estado e validação
+
+- Correção de código e documentação gravada; **não executar nem considerar aprovados** TypeScript, lint ou testes até rodarem em ambiente preparado.
+- O ambiente desta sessão não conseguiu clonar o repositório para executar os comandos localmente; a conexão de rede do container não resolveu o host GitHub. Não foi possível executar `npm ci`, `npm test`, `npm run typecheck` ou `npm run lint`.
+- A ferramenta de consulta de Actions não retornou execuções nem checks para os commits desta etapa. Não há evidência de CI verde.
+- Não remover a verificação de loja ativa dos fluxos CASHIER existentes sem uma revisão separada de todos os escopos de autorização.
+- APK sem empacotamento; sem merge ou deploy.
