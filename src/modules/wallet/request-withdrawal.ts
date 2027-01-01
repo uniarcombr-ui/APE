@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
-import { decryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { decryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { createAsaasPixTransfer } from "@/modules/payments/asaas";
 import { sendZabbixWithdrawalAlert } from "@/modules/wallet/zabbix-alert";
 
@@ -76,7 +76,7 @@ export async function requestWalletWithdrawal(userId: string, role: WalletOwnerR
     });
     return {
       id: withdrawal.id, amountCents, paymentReference,
-      pixKey: decryptStorePixKey(owner.pixKeyEncrypted),
+      pixKey: decryptPixKey(owner.pixKeyEncrypted),
       pixKeyType: owner.pixKeyType as "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP",
       pixKeyMasked: owner.pixKeyMasked,
     };
