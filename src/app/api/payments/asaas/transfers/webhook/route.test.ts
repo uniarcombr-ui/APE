@@ -115,7 +115,7 @@ describe("Asaas coupon transfer webhook", () => {
     }));
   });
 
-  it("creates a digital-only receipt for a customer prize redemption", async () => {
+  it("creates a receipt for a customer prize redemption", async () => {
     mocks.findAttempt.mockResolvedValueOnce({
       id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
       status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
@@ -138,7 +138,6 @@ describe("Asaas coupon transfer webhook", () => {
       create: expect.objectContaining({
         snapshot: expect.objectContaining({
           operationKind: "CUSTOMER_REDEMPTION",
-          digitalOnly: true,
           description: "Valor integral do prêmio transferido ao ganhador por Pix.",
         }),
       }),
