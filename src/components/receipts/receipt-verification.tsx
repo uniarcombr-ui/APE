@@ -22,6 +22,7 @@ type VerifiedReceipt = {
   currency?: string;
   confirmedAt?: string | null;
   physicalReceiptEligible?: boolean;
+  playerPrizeAutoCredit?: boolean;
   rounds?: VerifiedRound[];
   message: string;
 };
@@ -225,7 +226,8 @@ export function ReceiptVerification({ receiptCode }: { receiptCode: string }) {
           )) : <p style={{ color: "#374151" }}>Nenhuma rodada confirmada para este recibo.</p>}
         </>
       )}
-      {hasAvailablePrize && <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #d1d5db" }}>
+      {hasAvailablePrize && data.playerPrizeAutoCredit && <p role="status" style={{ marginTop: 18, padding: 12, border: "1px solid #9ca3af", borderRadius: 7, background: "#f9fafb", color: "#374151" }}>Este prêmio pertence a uma participação digital. O valor líquido, já com a taxa administrativa de 5% e a taxa de transações bancárias de 5%, é creditado automaticamente na carteira do Jogador. Não é necessário solicitar transferência por esta página.</p>}
+      {hasAvailablePrize && data.physicalReceiptEligible && <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #d1d5db" }}>
         {(() => {
           const eligible = rounds.flatMap(round => round.numbers.filter(number => number.resultStatus === "PREMIADA" && !number.prizePaid));
           const first = eligible[0];
