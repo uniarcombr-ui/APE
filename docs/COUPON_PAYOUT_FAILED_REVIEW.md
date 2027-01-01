@@ -73,7 +73,7 @@ A tela deve distinguir claramente:
 - Busca com zero ou múltiplas correspondências nunca libera reenvio automaticamente.
 - Referências externas e chaves de idempotência são distintas em tentativas diferentes.
 - Webhook atrasado da tentativa anterior não altera a tentativa nova nem rebaixa prêmio já pago.
-- Apenas o ADMIN autorizado pode solicitar reprocessamento; CASHIER e STORE_ADMIN não podem.
+- Apenas o ADMIN autorizado pode solicitar reprocessamento; CASHIER não pode. O perfil STORE_ADMIN pertence ao modelo legado e não existe na arquitetura APE aprovada.
 - Duas requisições administrativas simultâneas criam no máximo uma tentativa seguinte.
 - Valor e destino da nova tentativa correspondem ao snapshot aprovado; nenhuma chave Pix é trocada silenciosamente.
 - A confirmação `DONE` exige correspondência de valor e destino e gera um único recibo.
