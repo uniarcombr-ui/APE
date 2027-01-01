@@ -107,7 +107,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
           externalReference: current.externalReference,
           provider: "ASAAS",
           status: "PROCESSING",
-          amountCents: latest.amountCents,
+          amountCents: latest.netAmountCents,
+          grossAmountCents: latest.grossAmountCents,
+          administrativeFeeCents: latest.administrativeFeeCents,
+          transactionFeeCents: latest.transactionFeeCents,
+          netAmountCents: latest.netAmountCents,
+          feeRuleVersion: latest.feeRuleVersion,
           pixKeyCiphertext: latest.pixKeyCiphertext,
           pixKeyMasked: latest.pixKeyMasked,
           pixKeyType: latest.pixKeyType,
@@ -148,7 +153,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // The prior transfer was canonically confirmed terminal before this new POST.
     // A timeout here remains PROCESSING and must be reconciled, never blindly resent.
     const transfer = await createAsaasPixTransfer({
-      amountCents: reserved.attempt.amountCents,
+      amountCents: reserved.attempt.netAmountCents,
       pixKey: decryptPixKey(reserved.attempt.pixKeyCiphertext!),
       pixKeyType: reserved.attempt.pixKeyType as PixKeyType,
       externalReference: reserved.attempt.externalReference,
