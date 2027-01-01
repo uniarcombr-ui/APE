@@ -50,9 +50,12 @@ export function PlayerWallet() {
   }, [load]);
 
   useEffect(() => {
+    const initialUpdate = window.setTimeout(() => setNow(Date.now()), 0);
     const interval = window.setInterval(() => setNow(Date.now()), 30_000);
-    setNow(Date.now());
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialUpdate);
+      window.clearInterval(interval);
+    };
   }, []);
 
   async function savePixKey(event: React.FormEvent<HTMLFormElement>) {
