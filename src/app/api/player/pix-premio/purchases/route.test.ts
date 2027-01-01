@@ -59,7 +59,7 @@ describe("/api/player/pix-premio/purchases", () => {
     mocks.purchaseFindUnique.mockResolvedValue(null);
     mocks.purchaseCreate.mockResolvedValue({
       id: "purchase-player", status: "PENDING_PAYMENT", totalCents: 500,
-      payment: { id: "payment-player", provider: "MERCADO_PAGO", providerPaymentId: null, idempotencyKey: "mp-key" },
+      payment: { id: "payment-player", provider: "MERCADO_PAGO", amountCents: 500, providerPaymentId: null, idempotencyKey: "mp-key" },
     });
     mocks.createPixOrder.mockResolvedValue({
       orderId: "mp-order", qrCode: "pix-copy-paste", qrCodeBase64: "cXJjb2Rl",
