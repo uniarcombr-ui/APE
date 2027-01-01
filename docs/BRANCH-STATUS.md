@@ -1247,3 +1247,11 @@ A revisão adicional identificou três operações que criavam valores padrão o
 Commits: `3a2d390`, `b6fcada` e `422d9ca`.
 
 A configuração de sorteio permanece ausente até ação explícita do Administrador Geral. A emissão deve continuar recusando operação enquanto a configuração global não existir. A cadeia de migrations precisa passar integralmente em PostgreSQL vazio antes de considerar esta etapa validada. Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.54. Snapshot de taxas de resgate sem dados legados artificiais (01/01/2027)
+
+- A migration `20270101050000_coupon_payout_prize_fees` preenchia pagamentos e tentativas antigos com valores brutos iguais ao líquido e a versão artificial `LEGACY_NO_FEE_V1`.
+- Como não existem resgates anteriores na APE, removi os dois UPDATEs. As cinco colunas do snapshot agora são obrigatórias desde a criação das tabelas/colunas, e cada novo pagamento/tentativa deve gravar os valores reais da regra vigente.
+- Commit: `ef7b3f4`.
+- A cadeia completa e os fluxos de criação de pagamentos devem ser validados pela CI em PostgreSQL vazio. Não fazer merge, deploy ou empacotar APK.
