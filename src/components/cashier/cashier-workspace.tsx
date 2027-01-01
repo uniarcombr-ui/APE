@@ -200,7 +200,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
               {product}
             </h1>
             {product === "SUPER SENA" ? (
-              <CashierSaleForm />
+              <CashierSaleForm appMode={appMode} />
             ) : (
               <CashierPixPremioWorkspace appMode={appMode} />
             )}
