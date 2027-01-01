@@ -178,6 +178,58 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const withdrawals = await authPrisma.withdrawal.findMany({
+    where: { status: "PROCESSING", paymentReference: { not: null } },
+    select: { id: true, paymentReference: true, providerTransferId: true, transferRequestedAt: true },
+    orderBy: [{ transferRequestedAt: "asc" }, { id: "asc" }],
+    take: 100,
+  });
+  for (const withdrawal of withdrawals) {
+    checked++;
+    try {
+      let transferId = withdrawal.providerTransferId;
+      if (!transferId) {
+        if (!withdrawal.paymentReference || !withdrawal.transferRequestedAt) { errors++; continue; }
+        const matches = await findAsaasTransfersByExternalReference({
+          externalReference: withdrawal.paymentReference,
+          requestedAt: withdrawal.transferRequestedAt,
+        });
+        if (matches.length > 1) {
+          ambiguous++;
+          await authPrisma.auditEvent.create({ data: {
+            action: "WALLET_WITHDRAWAL_PROVIDER_MATCH_AMBIGUOUS",
+            entityType: "Withdrawal", entityId: withdrawal.id,
+            metadata: { matchCount: matches.length, provider: "ASAAS" },
+          } });
+          continue;
+        }
+        transferId = matches[0]?.id ?? null;
+        if (!transferId) continue;
+        const attached = await authPrisma.withdrawal.updateMany({
+          where: { id: withdrawal.id, providerTransferId: null, status: "PROCESSING" },
+          data: { providerTransferId: transferId, providerTransferStatus: matches[0]?.status ?? "PENDING", providerRef: transferId },
+        });
+        if (attached.count !== 1) continue;
+        recovered++;
+      }
+      const webhook = new NextRequest("https://internal.invalid/api/payments/asaas/transfers/webhook", {
+        method: "POST",
+        headers: { "content-type": "application/json", "asaas-access-token": token },
+        body: JSON.stringify({
+          id: "platform_poll_withdrawal_" + randomUUID(),
+          event: "TRANSFER_PENDING",
+          transfer: { id: transferId, externalReference: withdrawal.paymentReference },
+        }),
+      });
+      const response = await processTransferWebhook(webhook);
+      const body = await response.json().catch(() => ({})) as { outcome?: string };
+      if (!response.ok) { errors++; continue; }
+      if (body.outcome === "PAID") confirmed++;
+    } catch {
+      errors++;
+    }
+  }
+
   return NextResponse.json({ success: errors === 0 && ambiguous === 0, checked, recovered, confirmed, ambiguous, errors }, {
     headers: { "Cache-Control": "no-store" },
   });
