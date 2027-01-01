@@ -376,7 +376,7 @@ export async function POST(request: NextRequest) {
 
         const receiptCode = "MVP-" + randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
         const confirmedAt = new Date();
-        const receiptDescription = "Valor integral do prêmio transferido ao ganhador por Pix.";
+        const receiptDescription = "Valor líquido do prêmio transferido ao ganhador por Pix, após os descontos informados no resgate.";
         const receiptSnapshot = {
           version: 1,
           receiptCode,
@@ -384,7 +384,13 @@ export async function POST(request: NextRequest) {
           couponCode: payout.coupon.publicCode,
           purchaseAmountCents: payout.coupon.purchaseAmountCents,
           batchNumber: payout.coupon.batch.sequenceNumber,
-          amountCents: attempt.amountCents,
+          amountCents: attempt.netAmountCents,
+          grossAmountCents: attempt.grossAmountCents,
+          administrativeFeeCents: attempt.administrativeFeeCents,
+          transactionFeeCents: attempt.transactionFeeCents,
+          totalFeeCents: attempt.administrativeFeeCents + attempt.transactionFeeCents,
+          netAmountCents: attempt.netAmountCents,
+          feeRuleVersion: attempt.feeRuleVersion,
           operationKind: payout.kind,
           method: payout.method,
           description: receiptDescription,
