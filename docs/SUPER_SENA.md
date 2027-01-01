@@ -123,7 +123,7 @@ A comissão do cambista é **20%** nos dois produtos. Fechamento diário às 18h
 - Cada título pode receber somente a premiação da categoria de maior precisão acertada, sem acumulação com categorias inferiores.
 - O valor de cada prêmio é calculado pelos critérios, parcelas e multiplicadores próprios do Super Sena definidos nas seções 3 e 4 deste documento.
 - O resgate é comum aos dois produtos: o ganhador lê o QR Code do Título de Capitalização, informa a chave Pix e solicita o pagamento na plataforma. O servidor valida o resultado, elegibilidade, prazo, valor e chave e solicita a transferência ao provedor de saída vigente, confirmando o prêmio somente após a confirmação canônica da transferência.
-- As taxas extraordinárias de resgate (5% administrativa + 5% de transação bancária, quando cada prêmio individual for de R$ 1.000,00 ou mais, sem teto máximo (inclusive R$ 1.001,00, R$ 2.000,00, R$ 10.000,00 e qualquer valor superior)) são regra comum aos dois produtos e devem ser calculadas e exibidas discriminadamente na tela de resgate antes da confirmação, conforme docs/INTEGRACAO_PRODUTOS_APE.md, seção 7.1.
+- Sobre **todo prêmio individual**, independentemente do valor, incidem 5% de taxa administrativa e 5% de taxa de transações bancárias, totalizando 10%, sem limite mínimo, faixa de isenção ou teto. As taxas são calculadas separadamente para cada ganhador, em centavos inteiros, e exibidas discriminadamente na tela de resgate antes da confirmação, conforme `docs/INTEGRACAO_PRODUTOS_APE.md`, seção 7.1. O valor líquido corresponde a 90% do prêmio bruto.
 - Não existe pagamento de prêmio em espécie, mercadoria ou por fora da plataforma.
 
 ## 10. Segurança e integridade
