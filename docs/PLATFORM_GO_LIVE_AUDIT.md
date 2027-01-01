@@ -1,5 +1,8 @@
 # Auditoria de prontidão para operação — Meu Vale Pix
 
+> **AUDITORIA HISTÓRICA / NÃO NORMATIVA (01/01/2027):** este relatório descreve uma arquitetura anterior com lojas e não deve orientar a reformulação da APE. A plataforma nova não possui loja, STORE_ADMIN ou storeId; a conta e o escopo operacional pertencem ao usuário Vendedor. Requisitos atuais em `docs/INTEGRACAO_PRODUTOS_APE.md` e `docs/SECURITY_ARCHITECTURE.md`.
+
+
 Atualizado em 2026-11-30. Documento de acompanhamento da branch `work/benefits-platform-cleanup`.
 
 ## Estado comprovado nesta revisão
