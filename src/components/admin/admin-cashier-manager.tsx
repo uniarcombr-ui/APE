@@ -4,15 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 
 type Cashier = {
   id: string; username: string; fullName: string | null; whatsapp: string | null;
-  status: string; storeId: string | null; store: { name: string } | null;
+  status: string;
   pixKeyMasked: string | null; pixKeyType: string | null; createdAt: string;
 };
-type StoreOption = { id: string; name: string };
-const empty = { fullName: "", username: "", password: "", whatsapp: "", storeId: "", pixKey: "", pixKeyType: "CPF" };
+const empty = { fullName: "", username: "", password: "", whatsapp: "", pixKey: "", pixKeyType: "CPF" };
 
 export function AdminCashierManager() {
   const [cashiers, setCashiers] = useState<Cashier[]>([]);
-  const [stores, setStores] = useState<StoreOption[]>([]);
   const [form, setForm] = useState(empty);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,7 +26,6 @@ export function AdminCashierManager() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível carregar os Vendedores.");
       setCashiers(body.cashiers as Cashier[]);
-      setStores(body.stores as StoreOption[]);
       setError("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar Vendedores.");
@@ -81,16 +78,9 @@ export function AdminCashierManager() {
       <label>Usuário de acesso<input autoComplete="username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} minLength={3} maxLength={24} pattern="[A-Za-z0-9_.-]+" required /></label>
       <label>Senha inicial<input type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} minLength={6} maxLength={1024} required /></label>
       <label>WhatsApp<input type="tel" value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} minLength={10} maxLength={24} required /></label>
-      <label>Loja vinculada
-        <select value={form.storeId} onChange={(event) => setForm({ ...form, storeId: event.target.value })} required>
-          <option value="">Selecione uma loja ativa</option>
-          {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
-        </select>
-      </label>
-      {stores.length === 0 ? <p role="status" className="note-inline">Cadastre uma loja ativa antes de criar um Vendedor.</p> : null}
       <label>Tipo da chave Pix<select value={form.pixKeyType} onChange={(event) => setForm({ ...form, pixKeyType: event.target.value })}><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option></select></label>
       <label>Chave Pix<input value={form.pixKey} onChange={(event) => setForm({ ...form, pixKey: event.target.value })} maxLength={200} required /></label>
-      <div className="round-actions"><button type="submit" disabled={saving || stores.length === 0 || !form.storeId}>{saving ? "Cadastrando…" : "Criar Vendedor"}</button></div>
+      <div className="round-actions"><button type="submit" disabled={saving}>{saving ? "Cadastrando…" : "Criar Vendedor"}</button></div>
     </form>
     {error && <p role="alert" className="note-inline">{error}</p>}
     {notice && <p role="status" className="note-inline">{notice}</p>}
@@ -100,7 +90,7 @@ export function AdminCashierManager() {
         <strong>{cashier.fullName || cashier.username}</strong>
         <p>Usuário: {cashier.username} · WhatsApp: {cashier.whatsapp || "—"}</p>
         <p>Chave Pix: {cashier.pixKeyMasked || "Não cadastrada"} · {cashier.pixKeyType || "—"}</p>
-        <p>Loja: {cashier.store?.name || "Não vinculada"} · Status: {cashier.status === "ACTIVE" ? "Ativo" : cashier.status}</p>
+        <p>Status: {cashier.status === "ACTIVE" ? "Ativo" : cashier.status}</p>
         {editingId === cashier.id ? <div className="round-actions">
           <label>Nova chave Pix<input value={editingKey} onChange={(event) => setEditingKey(event.target.value)} maxLength={200} /></label>
           <label>Tipo da chave<select value={editingType} onChange={(event) => setEditingType(event.target.value)}><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option></select></label>
