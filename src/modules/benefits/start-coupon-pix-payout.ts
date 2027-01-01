@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { authPrisma } from "@/lib/auth/session";
-import { decryptStorePixKey, encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { decryptPixKey, encryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { maskPixKey, normalizePixKeyForComparison, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { createAsaasPixTransfer, getAsaasTransfer } from "@/modules/payments/asaas";
 
@@ -101,7 +101,7 @@ export async function startCouponPixPayout(input: {
         throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_DESTINATION_UNAVAILABLE");
       }
       const previousExpectedKey = normalizePixKeyForComparison(
-        decryptStorePixKey(previous.pixKeyCiphertext), previous.pixKeyType as PixKeyType,
+        decryptPixKey(previous.pixKeyCiphertext), previous.pixKeyType as PixKeyType,
       );
       const previousActualKey = normalizePixKeyForComparison(
         canonical.bankAccount.pixAddressKey, previous.pixKeyType as PixKeyType,
@@ -191,7 +191,7 @@ export async function startCouponPixPayout(input: {
           providerStatus: "RETRY_REQUESTED",
           providerReceiptUrl: null,
           providerFailureReason: null,
-          pixKeyCiphertext: encryptStorePixKey(pixKey),
+          pixKeyCiphertext: encryptPixKey(pixKey),
           pixKeyMasked: destinationMasked,
           pixKeyType,
           requestedAt: now,
@@ -210,7 +210,7 @@ export async function startCouponPixPayout(input: {
           idempotencyKey: "coupon-payout:" + coupon.id,
           externalReference,
           provider: "ASAAS",
-          pixKeyCiphertext: encryptStorePixKey(pixKey),
+          pixKeyCiphertext: encryptPixKey(pixKey),
           pixKeyMasked: destinationMasked,
           pixKeyType,
           requestedAt: now,
