@@ -1,5 +1,6 @@
 import { AreaShell } from "@/components/area-shell";
 import { AdminStoreManager } from "@/components/admin/admin-store-manager";
+import { AdminCashierManager } from "@/components/admin/admin-cashier-manager";
 import { AdminSharedCouponDrawConfig } from "@/components/admin/admin-shared-coupon-draw-config";
 import { AdminBenefitsOverview } from "@/components/admin/admin-benefits-overview";
 import { AdminCouponMonitor } from "@/components/admin/admin-coupon-monitor";
@@ -114,6 +115,14 @@ export default async function AdminPage() {
             <div className="admin-accordion-content">
               <AdminCashierRemittances />
             </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Vendedores</span>
+              <span className="admin-accordion-description">Criar contas operacionais e cadastrar a chave Pix usada no saque integral.</span>
+            </summary>
+            <div className="admin-accordion-content"><AdminCashierManager /></div>
           </details>
 
           <details className="admin-accordion">
