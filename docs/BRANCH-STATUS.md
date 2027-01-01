@@ -1191,3 +1191,15 @@ Esta seção substitui expressamente qualquer decisão anterior deste documento 
 - Commit: `1d8199a9d7a282ea9e484f075aad4139feb26620`.
 - A alteração precisa passar novamente pela cadeia completa de migrations e pelos testes PostgreSQL em banco vazio antes de ser considerada validada.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.50. Inicialização vazia da fila global de títulos Pix Prêmio (01/01/2027)
+
+- A migration `20261127100000_coupon_queue_and_store_counter` criava um lote placeholder `queue-initial-*` com regra fixa antiga e também recalculava um contador de cupons por loja. A arquitetura aprovada não possui lojas, e a fila compartilhada deve aguardar uma regra explícita do Administrador Geral.
+- A migration agora cria somente o estado global vazio: `currentBatchId = NULL`, sequência inicial 1, contador 0 e próxima sequência 1. O primeiro lote real é criado pelo fluxo de configuração/emissão com o tamanho e o número de ganhadores efetivamente configurados.
+- O limite estrutural do contador foi alinhado ao limite de configuração do domínio (100.000), em vez do limite temporário antigo de 100.
+- A migration posterior `20261129231000_reset_empty_legacy_global_queue_placeholder` foi mantida como no-op para preservar a ordem/histórico da cadeia, pois o placeholder deixa de ser criado na origem.
+- Foram removidos o UPDATE que tentava reconstruir contagem de cupons por loja e a criação de lote fictício na instalação. Nenhum dado de usuário é reconciliado ou inventado.
+- Commits: `6b6d7d2` (inicialização da fila) e `ce108a5` (remoção da limpeza obsoleta).
+- A cadeia integral de migrations, os testes PostgreSQL e o build precisam passar novamente na CI antes de considerar a alteração validada.
+- Não fazer merge, deploy ou empacotar APK.
