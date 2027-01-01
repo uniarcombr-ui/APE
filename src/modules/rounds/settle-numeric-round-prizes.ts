@@ -89,6 +89,17 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
               where: { id: line.id, prizeCreditedAt: null },
               data: { prizeCreditedAt: new Date() },
             });
+            await tx.userNotification.createMany({
+              data: [{
+                userId: playerId,
+                category: "PRIZE_CREDIT",
+                title: "Prêmio Super Sena creditado",
+                message: "Seu prêmio foi creditado automaticamente na carteira digital. Você já pode consultar o saldo e solicitar um saque.",
+                idempotencyKey: "super-sena-prize-notification:" + line.id,
+                metadata: { participationLineId: line.id, purchaseId: line.participation.purchase.id, amountCents: prize },
+              }],
+              skipDuplicates: true,
+            });
           } else {
             // Cashier-issued physical title: obligation remains redeemable through
             // the existing bearer-title payout process, never the Player wallet.
