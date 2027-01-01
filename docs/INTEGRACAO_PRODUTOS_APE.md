@@ -72,7 +72,8 @@ A interface, a carteira e as regras de comissão do cambista são comuns aos doi
 - A carteira soma as comissões disponíveis dos dois produtos; valores bloqueados não integram o saldo sacável.
 - A comissão é de 20% nos dois produtos. Cada lançamento conserva a origem do produto e do fechamento apenas para rastreabilidade, sem criar carteiras ou saques separados.
 - Todo saque da carteira é uma transferência de saída processada atualmente pelo Asaas. A futura substituição dos provedores deve ocorrer por adaptador, sem alterar o caso de uso da carteira.
-- O saque só pode usar saldo disponível e deve ser transacional, idempotente e conciliado com a confirmação canônica da transferência.
+- **Todo saque é obrigatoriamente total:** a solicitação transfere todo o saldo disponível/sacável da carteira do titular naquele momento. Não existe saque total nem campo para escolher valor. Valores bloqueados ou ainda não disponíveis ficam fora do saque. A regra vale para Jogador e Vendedor; a carteira do Vendedor continua consolidada entre os produtos.
+- O saque deve ser transacional, idempotente e conciliado com a confirmação canônica da transferência.
 
 ### 7.1 Taxas extraordinárias no resgate de prêmios
 
@@ -209,7 +210,7 @@ Esta seção registra as decisões aprovadas para os fluxos financeiros comuns. 
 
 ### 14.2 Carteiras separadas
 
-- **Carteira do Jogador:** recebe créditos de prêmios de participações digitais e outros créditos próprios do Jogador. Seu ledger e saldo pertencem exclusivamente ao userId do Jogador. O Jogador pode solicitar saque de qualquer valor positivo até o saldo disponível, sem ultrapassar o saldo elegível. O saque é uma saída separada do crédito de prêmio.
+- **Carteira do Jogador:** recebe créditos de prêmios de participações digitais e outros créditos próprios do Jogador. Seu ledger e saldo pertencem exclusivamente ao userId do Jogador. Quando solicitar saque, o Jogador saca obrigatoriamente todo o saldo disponível/elegível da carteira; não pode escolher valor parcial. O saque é uma saída separada do crédito de prêmio.
 - **Carteira do Vendedor:** recebe comissões elegíveis dos produtos. É uma única carteira consolidada por usuário, somando as comissões de Pix Prêmio, Super Sena e produtos futuros. A origem por produto permanece em productCode para auditoria e relatórios; não criar carteiras nem saques por produto.
 - Nunca misturar saldo, finalidade, permissões ou lançamentos de prêmio de Jogador com comissão de Vendedor. Reutilizar infraestrutura técnica não significa compartilhar a titularidade financeira.
 - O saldo disponível é calculado pelo ledger, considerando availableAt; reservas reduzem imediatamente o saldo sacável. WITHDRAWAL_PAID é registro de conclusão de valor já reservado e não pode debitar o mesmo valor uma segunda vez. Falha definitiva gera WITHDRAWAL_RELEASE idempotente; ajuste manual deve ser compensatório e auditável.
@@ -224,12 +225,13 @@ Esta seção registra as decisões aprovadas para os fluxos financeiros comuns. 
 ### 14.4 Serviço e ciclo de vida comum de saque
 
 - O serviço de domínio é comum a PLAYER e CASHIER, mas valida papel, titular, chave Pix e carteira separadamente. A rota de carteira do Vendedor permanece restrita ao papel CASHIER; a rota do Jogador permanece restrita ao papel PLAYER.
+- **Valor obrigatório:** toda solicitação reserva e transfere a totalidade do saldo disponível do titular no instante da reserva. Não aceitar `amount` parcial nem permitir que o cliente escolha um valor. O valor deve ser calculado no servidor a partir do ledger, excluindo valores bloqueados e reservas existentes.
 - Saques são automáticos, sem aprovação manual ordinária. A intervenção administrativa é excepcional para incidentes que não possam ser resolvidos por reconciliação segura.
 - A solicitação e reserva devem ser serializáveis, protegidas por bloqueio/controle de concorrência e idempotência. Uma solicitação ativa impede uma segunda reserva simultânea para o mesmo titular.
 - A sequência é: validar titular e saldo elegível; criar Withdrawal e WITHDRAWAL_RESERVE na mesma transação; chamar Asaas fora da transação; vincular a transferência pela referência externa; autorizar e consultar estado canônico; concluir por webhook/reconciliação.
 - DONE/estado canônico equivalente confirma PAID uma única vez e registra WITHDRAWAL_PAID de valor zero. FAILED ou CANCELLED canônico libera o saldo uma única vez por WITHDRAWAL_RELEASE. Eventos repetidos ou fora de ordem não podem reabrir nem reverter estado terminal.
 - Timeout ou resposta ambígua não prova falha. Manter reserva, procurar transferência pela referência externa e reconciliar antes de liberar ou iniciar outra transferência. Não criar uma segunda transferência para a mesma solicitação.
-- O saque do Jogador deve aceitar qualquer valor positivo até o saldo disponível, conforme esta decisão. **Limitação de implementação registrada:** a implementação atual do serviço compartilhado reserva todo o saldo disponível e a interface atual não oferece valor parcial; é necessário adequar serviço, validação e testes antes de declarar esse requisito atendido.
+- **Regra aprovada para Jogador e Vendedor:** o saque é sempre total, pelo saldo disponível integral no momento da reserva. Não existe saque parcial. A implementação do serviço compartilhado que reserva todo o saldo disponível está alinhada com esta regra; ainda devem ser validados os testes de concorrência, idempotência, webhook e reconciliação.
 
 ### 14.5 Insuficiência de saldo da plataforma e Zabbix
 
