@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
+import { calculatePrizeFees } from "@/domain/prize-fees";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,10 +27,21 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     });
     if (!coupon) return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
 
+    const grossAmountCents = coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents;
+    const feeBreakdown = grossAmountCents && grossAmountCents > 0 ? calculatePrizeFees(grossAmountCents) : null;
+
     return NextResponse.json({
       coupon: {
         code: coupon.publicCode,
-        prizeAmountCents: coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents,
+        prizeAmountCents: grossAmountCents,
+        redemptionFees: feeBreakdown ? {
+          grossAmountCents: feeBreakdown.grossCents,
+          administrativeFeeCents: feeBreakdown.administrativeFeeCents,
+          transactionFeeCents: feeBreakdown.transactionFeeCents,
+          totalFeeCents: feeBreakdown.totalFeeCents,
+          netAmountCents: feeBreakdown.netCents,
+          feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
+        } : null,
         status: coupon.status,
         redemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
         batchStatus: coupon.batch.status,
