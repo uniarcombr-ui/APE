@@ -1,7 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
-import { decryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { decryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { normalizePixKeyForComparison, type PixKeyType } from "@/lib/wallet/pix-key";
 import { getAsaasTransfer } from "@/modules/payments/asaas";
 
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
           if (!withdrawal.pixKeyEncrypted || !withdrawal.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
             return response({ error: "Não foi possível validar o destino Pix do saque." }, 409);
           }
-          const savedKey = decryptStorePixKey(withdrawal.pixKeyEncrypted);
+          const savedKey = decryptPixKey(withdrawal.pixKeyEncrypted);
           if (normalizePixKeyForComparison(savedKey, withdrawal.pixKeyType as PixKeyType)
             !== normalizePixKeyForComparison(transfer.bankAccount.pixAddressKey, withdrawal.pixKeyType as PixKeyType)) {
             return response({ error: "A chave de destino diverge do saque registrado." }, 409);
@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
         if (!batch.pixKeyEncrypted || !batch.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
           return response({ error: "Não foi possível validar o destino Pix do lote." }, 409);
         }
-        const savedKey = decryptStorePixKey(batch.pixKeyEncrypted);
+        const savedKey = decryptPixKey(batch.pixKeyEncrypted);
         if (normalizePixKeyForComparison(savedKey, batch.pixKeyType as PixKeyType)
           !== normalizePixKeyForComparison(transfer.bankAccount.pixAddressKey, batch.pixKeyType as PixKeyType)) {
           return response({ error: "A chave de destino diverge do registro interno." }, 409);
@@ -303,7 +303,7 @@ export async function POST(request: NextRequest) {
       if (!attempt.pixKeyCiphertext || !attempt.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
         return response({ error: "Não foi possível validar o destino Pix da transferência." }, 409);
       }
-      const savedKey = decryptStorePixKey(attempt.pixKeyCiphertext);
+      const savedKey = decryptPixKey(attempt.pixKeyCiphertext);
       const expectedKey = normalizePixKeyForComparison(savedKey, attempt.pixKeyType as PixKeyType);
       const actualKey = normalizePixKeyForComparison(
         transfer.bankAccount.pixAddressKey,
