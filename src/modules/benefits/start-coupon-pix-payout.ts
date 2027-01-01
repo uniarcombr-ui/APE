@@ -5,8 +5,8 @@ import { decryptStorePixKey, encryptStorePixKey } from "@/lib/wallet/store-pix-k
 import { maskPixKey, normalizePixKeyForComparison, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { createAsaasPixTransfer, getAsaasTransfer } from "@/modules/payments/asaas";
 
-type PayoutKind = "CUSTOMER_REDEMPTION" | "STORE_EXPIRED_CLAIM";
-type PayoutMethod = "GOODS" | "PIX";
+type PayoutKind = "CUSTOMER_REDEMPTION";
+type PayoutMethod = "PIX";
 type PixKeyType = "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
 
 
@@ -51,26 +51,12 @@ export async function startCouponPixPayout(input: {
   method?: PayoutMethod;
   customerPix?: { pixKey: string; pixKeyType: string };
 }) {
-  if ((input.kind as string) === "STORE_EXPIRED_CLAIM") {
-    throw new Error("COUPON_STORE_EXPIRED_CLAIM_RETIRED");
-  }
-  if ((input.method as string | undefined) === "GOODS") {
-    throw new Error("COUPON_GOODS_REDEMPTION_RETIRED");
-  }
-  const method: PayoutMethod = input.method ?? "PIX";
+  const method: PayoutMethod = "PIX";
 
-  if (input.publicCustomerRequest && (input.kind !== "CUSTOMER_REDEMPTION" || method !== "PIX" || !input.customerPix || !input.publicCode || input.actorId)) {
+  if (input.publicCustomerRequest && (!input.customerPix || !input.publicCode || input.actorId)) {
     throw new Error("COUPON_PUBLIC_REDEMPTION_INPUT_INVALID");
   }
-  if (input.kind === "STORE_EXPIRED_CLAIM" && (input.customerPix || input.method === "GOODS")) {
-    throw new Error("COUPON_PAYOUT_METHOD_INVALID");
-  }
-  if (input.kind === "CUSTOMER_REDEMPTION" && method === "PIX" && !input.customerPix) {
-    throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
-  }
-  if (input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS" && input.customerPix) {
-    throw new Error("COUPON_PAYOUT_METHOD_INVALID");
-  }
+  if (!input.customerPix) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
 
   // A previous payout may be requested again only after the exact previous
   // Asaas transfer is canonically confirmed FAILED/CANCELLED. A timeout,
@@ -90,11 +76,9 @@ export async function startCouponPixPayout(input: {
       && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(existingPayout.providerStatus ?? ""));
     // A retry is permitted only for the same payout purpose after the latest
     // attempt is durably FAILED and its exact provider outcome is canonical.
-    // This includes a store-owned abandoned prize: it remains tied to the
-    // origin store and can never be converted into a customer payout (or vice versa).
-    if (input.kind !== existingPayout.kind
+     if (input.kind !== existingPayout.kind
       || existingPayout.method !== method
-      || !["CUSTOMER_REDEMPTION", "STORE_EXPIRED_CLAIM"].includes(input.kind)
+      || input.kind !== "CUSTOMER_REDEMPTION"
       || existingPayout.status !== "FAILED" || previous?.status !== "FAILED"
       || !previous.pixKeyCiphertext || !previous.pixKeyType) {
       throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
@@ -147,7 +131,7 @@ export async function startCouponPixPayout(input: {
     const coupon = await tx.coupon.findUnique({
       where: { id: input.couponId },
       select: {
-        id: true, publicCode: true, storeId: true, issuedById: true, purchaseAmountCents: true, prizeAmountCents: true, status: true,
+        id: true, publicCode: true, issuedById: true, prizeAmountCents: true, status: true,
         customerRedemptionDeadline: true,
         batch: { select: { prizePerWinnerCents: true, prizeRuleVersion: true } },
       },
@@ -162,36 +146,19 @@ export async function startCouponPixPayout(input: {
         || coupon.customerRedemptionDeadline <= now) {
         throw new Error("COUPON_CUSTOMER_REDEMPTION_NOT_AVAILABLE");
       }
-    } else if (coupon.status !== "STORE_CLAIMABLE"
-      || (coupon.batch.prizeRuleVersion !== 3 && coupon.batch.prizeRuleVersion !== 4)
-      || !(coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents) || (coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents)! < 1
-      || !coupon.customerRedemptionDeadline || coupon.customerRedemptionDeadline > now) {
-      throw new Error("COUPON_STORE_CLAIM_NOT_AVAILABLE");
     }
 
-    // Goods redemption settles the coupon's purchase value to the issuing store.
-    // PIX redemptions and expired store claims pay the prize snapshot per winner.
-    const payoutAmountCents = input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS"
-      ? coupon.purchaseAmountCents
-      : coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents;
+    const payoutAmountCents = coupon.prizeAmountCents ?? coupon.batch.prizePerWinnerCents ?? 0;
+    if (payoutAmountCents < 1) throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
 
     let pixKey: string;
     let pixKeyType: PixKeyType;
     let destinationMasked: string;
-    if (input.kind === "STORE_EXPIRED_CLAIM"
-      || (input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS")) {
-      const saved = await tx.storePixKey.findUnique({ where: { storeId: input.storeId } });
-      if (!saved || !saved.validatedAt) throw new Error("STORE_PIX_KEY_NOT_VALIDATED");
-      pixKey = decryptStorePixKey(saved.keyCiphertext);
-      pixKeyType = saved.keyType as PixKeyType;
-      destinationMasked = saved.keyMasked;
-    } else {
-      const parsed = parsePixKeyInput(input.customerPix);
-      if (!parsed) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
-      pixKey = parsed.pixKey;
-      pixKeyType = parsed.pixKeyType;
-      destinationMasked = maskPixKey(pixKey);
-    }
+    const parsed = parsePixKeyInput(input.customerPix);
+    if (!parsed) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
+    pixKey = parsed.pixKey;
+    pixKeyType = parsed.pixKeyType;
+    destinationMasked = maskPixKey(pixKey);
 
     const externalReference = payoutReference(coupon.id);
     const currentPayout = await tx.couponPayout.findUnique({
@@ -235,8 +202,7 @@ export async function startCouponPixPayout(input: {
       payout = await tx.couponPayout.create({
         data: {
           couponId: coupon.id,
-          storeId: coupon.storeId,
-          requestedById: actor?.id ?? null,
+           requestedById: actor?.id ?? null,
           kind: input.kind,
           method,
           status: "PROCESSING",
