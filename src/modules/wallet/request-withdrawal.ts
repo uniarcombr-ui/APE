@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 import { decryptStorePixKey from "@/lib/wallet/store-pix-key";
 import { createAsaasPixTransfer } from "@/modules/payments/asaas";
+import { sendZabbixWithdrawalAlert } from "@/modules/wallet/zabbix-alert";
 
 export type WalletOwnerRole = "PLAYER" | "CASHIER";
 
@@ -116,12 +117,12 @@ export async function requestWalletWithdrawal(userId: string, role: WalletOwnerR
       || /saldo insuficiente|insufficient balance|insufficient funds/.test(providerMessage);
 
     if (insufficientPlatformBalance) {
+      const blockedUntil = new Date(Date.now() + 60 * 60 * 1000);
       await authPrisma.$transaction(async (tx) => {
         const current = await tx.withdrawal.findUnique({
           where: { id: reserved.id }, select: { status: true },
         });
         if (!current || current.status !== "PROCESSING") return;
-        const blockedUntil = new Date(Date.now() + 60 * 60 * 1000);
         await tx.user.update({ where: { id: userId }, data: { withdrawalBlockedUntil: blockedUntil } });
         await tx.withdrawal.update({
           where: { id: reserved.id },
@@ -161,6 +162,11 @@ export async function requestWalletWithdrawal(userId: string, role: WalletOwnerR
           },
         });
       }, { isolationLevel: "Serializable" });
+      await sendZabbixWithdrawalAlert({
+        withdrawalId: reserved.id,
+        amountCents: reserved.amountCents,
+        blockedUntil,
+      });
       return { id: reserved.id, amountCents: reserved.amountCents, status: "FAILED" as const, pixKeyMasked: reserved.pixKeyMasked };
     }
 
