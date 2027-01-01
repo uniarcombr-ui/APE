@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PlayerWallet } from "@/components/player/player-wallet";
 
 type PrizePayout = { channel: string; amountCents: number; reference: string | null; paidAt: string };
 type PrizeRequest = { grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number; status: string; requestedAt: string; providerTransferReceiptUrl: string | null };
@@ -111,6 +112,7 @@ export function PlayerDashboard() {
         <button type="button" onClick={buyPixPremio} disabled={purchaseLoading}>{purchaseLoading ? "Preparando Pix…" : "Comprar título Pix Prêmio"}</button>
       </article>
     </section>
+    <PlayerWallet />
     {loading && <p role="status">Carregando suas participações…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {!loading && !error && purchases.length === 0 && <section className="player-empty-state"><h2>Nenhuma compra encontrada</h2><p>Quando você realizar uma compra vinculada a esta conta, ela aparecerá aqui.</p></section>}
