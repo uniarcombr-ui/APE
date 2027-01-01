@@ -6,6 +6,14 @@ import { BrandLogo } from "@/components/brand-logo";
 type PublicCoupon = {
   code: string;
   prizeAmountCents: number | null;
+  redemptionFees: {
+    grossAmountCents: number;
+    administrativeFeeCents: number;
+    transactionFeeCents: number;
+    totalFeeCents: number;
+    netAmountCents: number;
+    feeRuleVersion: string;
+  } | null;
   status: "ACTIVE" | "WINNER" | "REDEEMED" | "EXPIRED" | "STORE_CLAIMABLE" | "STORE_REDEEMED";
   redemptionDeadline: string | null;
   batchStatus: "OPEN" | "DRAWN";
@@ -106,6 +114,16 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
               <p className="public-coupon-prize">
                 Valor do prêmio: <strong>{money(coupon.prizeAmountCents)}</strong>
               </p>
+            )}
+            {canRedeem && coupon.redemptionFees && (
+              <section className="public-coupon-fee-breakdown" aria-label="Detalhamento do prêmio">
+                <h3>Detalhamento do prêmio</h3>
+                <p>Valor bruto: <strong>{money(coupon.redemptionFees.grossAmountCents)}</strong></p>
+                <p>Taxa administrativa (5%): <strong>-{money(coupon.redemptionFees.administrativeFeeCents)}</strong></p>
+                <p>Taxa de transações bancárias (5%): <strong>-{money(coupon.redemptionFees.transactionFeeCents)}</strong></p>
+                <p>Total de descontos (10%): <strong>-{money(coupon.redemptionFees.totalFeeCents)}</strong></p>
+                <p>Valor líquido a receber: <strong>{money(coupon.redemptionFees.netAmountCents)}</strong></p>
+              </section>
             )}
             {canRedeem && (
               <form className="admin-round-create public-coupon-pix-form" onSubmit={requestPrizePix}>
