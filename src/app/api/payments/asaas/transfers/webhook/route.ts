@@ -174,6 +174,22 @@ export async function POST(request: NextRequest) {
               data: { providerTransferStatus: status ?? "PENDING" },
             });
           }
+          if (status === "DONE" || status === "FAILED" || status === "CANCELLED") {
+            const paid = status === "DONE";
+            await tx.userNotification.createMany({
+              data: [{
+                userId: withdrawal.userId,
+                category: "WALLET_WITHDRAWAL",
+                title: paid ? "Saque Pix realizado" : "Saque Pix não concluído",
+                message: paid
+                  ? "Seu saque de R$ " + (withdrawal.amountCents / 100).toFixed(2).replace(".", ",") + " foi confirmado."
+                  : "O Asaas não concluiu seu saque. O valor foi devolvido ao saldo disponível da sua carteira.",
+                idempotencyKey: "wallet-withdrawal-notification:" + withdrawal.id + ":" + (paid ? "paid" : "failed"),
+                metadata: { withdrawalId: withdrawal.id, transferId, providerStatus: status, amountCents: withdrawal.amountCents },
+              }],
+              skipDuplicates: true,
+            });
+          }
           await tx.asaasWebhookEvent.update({
             where: { providerEventId: eventId }, data: { processedAt: new Date(), processingError: null },
           });
