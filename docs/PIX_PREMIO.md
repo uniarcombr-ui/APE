@@ -1,3 +1,11 @@
+## Premissa fundamental do projeto — leitura obrigatória
+
+**Este produto faz parte da plataforma APE, que está sendo criada do zero. A plataforma nunca operou nem entrou em produção e será conectada a um banco de dados novo e vazio. Não existe histórico operacional anterior a importar ou preservar.**
+
+**Não criar compatibilidade, snapshots, créditos, migrações de dados ou exceções para preservar operações antigas inexistentes.** Implementar somente as regras atuais aprovadas. Snapshots de regras mencionados neste documento são registros operacionais novos, criados para títulos e grupos emitidos depois da entrada em funcionamento da APE; não são dados históricos herdados nem justificam compatibilidade com sistemas anteriores.
+
+---
+
 # Especificação funcional — Pix Prêmio
 
 **Status:** documento de trabalho atualizado com as decisões comerciais e operacionais informadas em 27/12/2026.  
