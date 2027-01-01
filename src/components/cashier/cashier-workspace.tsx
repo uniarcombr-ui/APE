@@ -189,7 +189,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
               </small>
             </div>
             <button type="button" style={buttonStyle} onClick={openCashierMenu}>
-              MENU DO CAMBISTA
+              MENU DO Vendedor
             </button>
           </>
         )}
@@ -213,7 +213,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
         {screen === "cashier-menu" && (
           <>
             <h1 style={{ margin: 0, textAlign: "center", fontSize: 25, fontWeight: 800 }}>
-              MENU DO CAMBISTA
+              MENU DO Vendedor
             </h1>
             {["CARTEIRA", "COMISSÕES", "FECHAMENTOS", "COBRANÇAS", "PAGAMENTOS", "HISTÓRICO"].map((item) => (
               <button
