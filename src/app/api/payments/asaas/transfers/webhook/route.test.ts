@@ -139,7 +139,7 @@ describe("Asaas coupon transfer webhook", () => {
         snapshot: expect.objectContaining({
           operationKind: "CUSTOMER_REDEMPTION",
           digitalOnly: true,
-          description: "Valor integral do prêmio transferido ao consumidor por Pix.",
+          description: "Valor integral do prêmio transferido ao ganhador por Pix.",
         }),
       }),
     }));
