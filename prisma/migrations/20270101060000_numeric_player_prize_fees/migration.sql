@@ -1,19 +1,6 @@
--- Persist the fee snapshot for each digital Player prize credit.
--- Existing credits are historical and must not be retroactively charged.
+-- Persist the current fee snapshot for each numeric prize.
 ALTER TABLE "NumericParticipationLine"
-  ADD COLUMN "prizeAdministrativeFeeCents" INTEGER,
-  ADD COLUMN "prizeTransactionFeeCents" INTEGER,
-  ADD COLUMN "prizeNetCents" INTEGER,
-  ADD COLUMN "prizeFeeRuleVersion" TEXT;
-
-UPDATE "NumericParticipationLine"
-SET "prizeAdministrativeFeeCents" = 0,
-    "prizeTransactionFeeCents" = 0,
-    "prizeNetCents" = COALESCE("prizeCents", 0),
-    "prizeFeeRuleVersion" = 'LEGACY_NO_FEE_V1';
-
-ALTER TABLE "NumericParticipationLine"
-  ALTER COLUMN "prizeAdministrativeFeeCents" SET NOT NULL,
-  ALTER COLUMN "prizeTransactionFeeCents" SET NOT NULL,
-  ALTER COLUMN "prizeNetCents" SET NOT NULL,
-  ALTER COLUMN "prizeFeeRuleVersion" SET NOT NULL;
+  ADD COLUMN "prizeAdministrativeFeeCents" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "prizeTransactionFeeCents" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "prizeNetCents" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "prizeFeeRuleVersion" TEXT NOT NULL DEFAULT 'PRIZE_REDEMPTION_FEES_10_PERCENT_V1';
