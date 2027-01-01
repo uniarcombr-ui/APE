@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   update: vi.fn(),
   auditCreate: vi.fn(),
-  encryptStorePixKey: vi.fn(),
+  encryptPixKey: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/lib/auth/session", () => ({
   SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: { $transaction: mocks.transaction },
 }));
-vi.mock("@/lib/wallet/store-pix-key", () => ({ encryptStorePixKey: mocks.encryptStorePixKey }));
+vi.mock("@/lib/wallet/pix-key-encryption", () => ({ encryptPixKey: mocks.encryptPixKey }));
 
 import { PATCH } from "./route";
 
@@ -41,7 +41,7 @@ describe("PATCH admin cashier Pix key", () => {
     mocks.findUnique.mockResolvedValue({ id: "cashier-1", role: "CASHIER", status: "ACTIVE", username: "vendedor.01" });
     mocks.update.mockResolvedValue({});
     mocks.auditCreate.mockResolvedValue({});
-    mocks.encryptStorePixKey.mockReturnValue("encrypted-pix-key");
+    mocks.encryptPixKey.mockReturnValue("encrypted-pix-key");
     mocks.transaction.mockImplementation(async (callback) => callback({
       user: { findUnique: mocks.findUnique, update: mocks.update },
       auditEvent: { create: mocks.auditCreate },
