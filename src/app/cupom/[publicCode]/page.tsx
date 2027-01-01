@@ -27,12 +27,12 @@ function statusFor(coupon: PublicCoupon) {
   if (coupon.status === "WINNER" || coupon.status === "REDEEMED"
     || coupon.status === "EXPIRED" || coupon.status === "STORE_CLAIMABLE"
     || coupon.status === "STORE_REDEEMED") {
-    return { title: "Bilhete premiado", tone: "winner" };
+    return { title: "Título premiado", tone: "winner" };
   }
   if (coupon.batchStatus === "OPEN") {
     return { title: "Aguardando sorteio", tone: "pending" };
   }
-  return { title: "Bilhete não premiado", tone: "not-winner" };
+  return { title: "Título não premiado", tone: "not-winner" };
 }
 
 export default function PublicCouponPage({ params }: { params: Promise<{ publicCode: string }> }) {
@@ -102,9 +102,9 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
           imageStyle={{ width: "220px", height: "auto" }}
         />
       </header>
-      <section className="feature-card public-coupon-page" aria-label="Consulta do bilhete">
+      <section className="feature-card public-coupon-page" aria-label="Consulta do título">
         {loading ? (
-          <p className="public-coupon-loading" role="status">Consultando cupom…</p>
+          <p className="public-coupon-loading" role="status">Consultando título…</p>
         ) : error ? (
           <p role="alert" className="note-inline form-feedback-error">{error}</p>
         ) : coupon && result ? (
