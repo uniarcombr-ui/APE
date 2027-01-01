@@ -1203,3 +1203,18 @@ Esta seção substitui expressamente qualquer decisão anterior deste documento 
 - Commits: `6b6d7d2` (inicialização da fila) e `ce108a5` (remoção da limpeza obsoleta).
 - A cadeia integral de migrations, os testes PostgreSQL e o build precisam passar novamente na CI antes de considerar a alteração validada.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.51. Remoção de backfills de dados operacionais históricos inexistentes (01/01/2027)
+
+A revisão da cadeia de migrations identificou operações de compatibilidade que só faziam sentido com registros de instalações anteriores. Como a APE será instalada em banco novo e vazio, foram removidas as transformações de dados abaixo, mantendo as alterações de estrutura necessárias:
+
+- `20261024020000_dual_plate_draw`: removida a classificação/backfill de apostas antigas por formato de placa e a verificação de registros ambíguos. A estrutura temporária permanece apenas para ser retirada pela migration seguinte, que converte o domínio para jogo numérico.
+- `20261025000000_receipt_after_confirmation`: removida a limpeza de códigos de recibo em compras pendentes inexistentes; permanece a alteração de nulabilidade.
+- `20261109030000_simplify_cashier_material`: removida a tradução de flags antigas de impressora/papel e a reescrita de comissões em perfis CASHIER preexistentes. As colunas antigas continuam sendo removidas; novos cadastros usam as regras atuais da aplicação.
+- `20261115010000_clear_closed_prize_pix_keys`: removida a limpeza de chaves Pix de solicitações antigas pagas/rejeitadas inexistentes; permanece a transição de coluna para nullable.
+- `20261116010000_rename_quadra_to_milhar`: mantida a renomeação estrutural da coluna para milhar, removendo backfills de JSON em participações, intenções de compra e configurações/auditorias históricas inexistentes.
+
+Commits: `42fc6c6`, `68c3139`, `903e410`, `4a1edb6` e `5a0f008`.
+
+A cadeia completa deve ser validada novamente em PostgreSQL limpo. A remoção desses backfills é válida sob a premissa de instalação inicial vazia; não deve ser reaproveitada como procedimento de upgrade de uma instalação que contenha dados operacionais antigos. Não fazer merge, deploy ou empacotar APK.
