@@ -453,7 +453,7 @@ export async function POST(request: NextRequest) {
             : "COUPON_PAYOUT_STATUS_UPDATED",
           entityType: "CouponPayoutTransferAttempt", entityId: attempt.id,
           metadata: {
-            payoutId: payout.id, couponId: payout.couponId, storeId: payout.storeId,
+            payoutId: payout.id, couponId: payout.couponId,
             requestedById: payout.requestedById, kind: payout.kind,
             amountCents: attempt.amountCents, provider: "ASAAS", transferId,
             providerStatus: status, attemptNumber: attempt.attemptNumber,
