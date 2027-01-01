@@ -312,7 +312,7 @@ model NumericParticipationLine {
   prizeAdministrativeFeeCents Int      @default(0)
   prizeTransactionFeeCents Int      @default(0)
   prizeNetCents    Int      @default(0)
-  prizeFeeRuleVersion String   @default("LEGACY_NO_FEE_V1")
+  prizeFeeRuleVersion String   @default("PRIZE_REDEMPTION_FEES_10_PERCENT_V1")
   prizeCreditedAt  DateTime?
   prizeExpiredAt   DateTime?
   prizeExpiryReviewedAt DateTime?
