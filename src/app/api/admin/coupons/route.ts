@@ -4,7 +4,7 @@ import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
-const statuses = ["ACTIVE", "WINNER", "REDEEMED", "EXPIRED", "STORE_CLAIMABLE", "STORE_REDEEMED"] as const;
+const statuses = ["ACTIVE", "WINNER", "REDEEMED", "EXPIRED"] as const;
 
 export async function GET(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -14,7 +14,6 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const status = params.get("status") ?? "";
   const code = (params.get("code") ?? "").trim();
-  const storeId = (params.get("storeId") ?? "").trim();
   const page = Math.max(1, Math.min(100000, Number(params.get("page") ?? 1) || 1));
   const limit = Math.max(1, Math.min(100, Number(params.get("limit") ?? 30) || 30));
   if (status && !statuses.includes(status as typeof statuses[number])) {
@@ -23,7 +22,6 @@ export async function GET(request: NextRequest) {
 
   const where = {
     ...(status ? { status: status as typeof statuses[number] } : {}),
-    ...(storeId ? { storeId } : {}),
     ...(code ? { publicCode: { contains: code, mode: "insensitive" as const } } : {}),
   };
 
@@ -38,8 +36,7 @@ export async function GET(request: NextRequest) {
         select: {
           id: true, publicCode: true, status: true, purchaseAmountCents: true,
           issuedAt: true, drawnAt: true, customerRedemptionDeadline: true,
-          redeemedAt: true, storeClaimedAt: true,
-          store: { select: { id: true, name: true } },
+          redeemedAt: true,
           batch: { select: { sequenceNumber: true, prizePerWinnerCents: true, prizePoolCents: true, bankReservedCents: true, platformShareCents: true, totalCommissionCents: true, prizeRuleVersion: true, status: true } },
           payout: { select: { id: true, kind: true, method: true, status: true, amountCents: true, providerFailureReason: true, requestedAt: true, paidAt: true, updatedAt: true, transferAttempts: { orderBy: { attemptNumber: "asc" }, select: { id: true, attemptNumber: true, status: true, providerStatus: true, providerFailureReason: true, providerTransferId: true, requestedAt: true, paidAt: true, authorizedAt: true, authorizationReason: true, authorizedBy: { select: { username: true } } } } } },
         },
@@ -57,7 +54,6 @@ export async function GET(request: NextRequest) {
         drawnAt: coupon.drawnAt?.toISOString() ?? null,
         customerRedemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
         redeemedAt: coupon.redeemedAt?.toISOString() ?? null,
-        storeClaimedAt: coupon.storeClaimedAt?.toISOString() ?? null,
         batch: coupon.batch ? {
           ...coupon.batch,
           prizePoolCents: coupon.batch.prizePoolCents === null ? null : Number(coupon.batch.prizePoolCents),
