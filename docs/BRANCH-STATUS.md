@@ -1,6 +1,6 @@
 # Estado do projeto — APE
 
-**Atualizado em:** 2026-12-31  
+**Atualizado em:** 2027-01-01  
 **Repositório:** `uniarcombr-ui/APE`  
 **Branch autorizada:** `feature/meu-vale-pix-desenvolvimento`
 
@@ -1023,7 +1023,7 @@ Esta seção é a referência mais recente para decisões de produto e implement
 5. **Carteiras:** carteira do Jogador e carteira do Vendedor são distintas. A carteira do Jogador recebe prêmios digitais; a do Vendedor recebe comissão consolidada dos produtos. productCode identifica origem para relatório/auditoria, não carteiras separadas. Nunca misturar os saldos ou permissões.
 6. **Chaves Pix:** Administrador Geral cadastra chave do Vendedor; o Vendedor não a informa no saque. Jogador cadastra/atualiza sua própria chave autenticado. Ambas ficam criptografadas em repouso e somente a versão mascarada é exibida em interfaces/auditoria.
 7. **Saques:** automáticos via Asaas, sem aprovação administrativa ordinária. Reserva serializável/idempotente antes da chamada externa; reconciliação canônica antes de concluir. DONE registra PAID e WITHDRAWAL_PAID sem segundo débito; falha/cancelamento definitivo devolve reserva por WITHDRAWAL_RELEASE único. Timeout/estado desconhecido mantém reserva.
-8. **Valor do saque do Jogador:** regra aprovada é permitir qualquer valor positivo até o saldo disponível. A implementação atual ainda saca o saldo total; falta implementar o valor parcial e cobrir limites/concorrência antes de declarar requisito concluído.
+8. **Valor do saque:** o saque é sempre total para Jogador e Vendedor. A solicitação reserva e transfere todo o saldo disponível/sacável no instante da reserva; não existe saque parcial nem escolha de valor pelo usuário. A implementação atual que reserva todo o saldo está alinhada com a regra. Os testes de concorrência, idempotência e reconciliação continuam necessários.
 9. **Insuficiência da plataforma:** apenas recusa definitiva Asaas por saldo insuficiente da conta da plataforma devolve a reserva, notifica titular e aplica bloqueio individual de uma hora. Não confundir com saldo insuficiente do usuário. Erro ambíguo não libera reserva nem ativa bloqueio.
 10. **Notificações e Zabbix:** notificar Jogador/Vendedor sobre crédito e estados terminais do saque. O Zabbix recebe alerta best-effort de insuficiência de saldo por hook configurado; não decide estados financeiros e não pode bloquear a devolução.
 11. **Prazo:** resgate de título físico permanece limitado a sete dias; o crédito interno de prêmio digital é automático após apuração e não depende desse resgate.
@@ -1039,11 +1039,11 @@ Esta seção é a referência mais recente para decisões de produto e implement
 
 ### Lacunas e riscos ainda abertos
 
-- Saque parcial do Jogador ainda não implementado: o serviço atual reserva o saldo total disponível. Adequar a API/UX para aceitar valor em centavos validado no servidor, com 0 < amount <= available, e manter a decisão de produto acima.
+- A regra de saque total está definida para Jogador e Vendedor; confirmar por testes que API e interface não aceitam valor parcial e que o total reservado corresponde ao saldo disponível calculado no servidor.
 - A rota administrativa dedicada para chave Pix do Vendedor existe, mas a integração com o formulário/fluxo de cadastro e edição do Vendedor ainda precisa ser ligada e testada ponta a ponta.
 - Validar o contrato real da autorização Asaas, códigos canônicos de saldo insuficiente e destino Pix retornado no sandbox; não considerar heurística de mensagem como validação completa.
 - A classificação digital/físico precisa de campo de origem explícito e invariantes de banco, sem inferência frágil a partir de playerId/storeId.
-- Adicionar testes focados para serviço compartilhado, saque parcial, corrida entre saque/crédito, webhook duplicado e fora de ordem, reconciliação de criação ambígua, liberação única, lockout e Zabbix indisponível.
+- Adicionar testes focados para serviço compartilhado, saque total, corrida entre saque/crédito, webhook duplicado e fora de ordem, reconciliação de criação ambígua, liberação única, lockout e Zabbix indisponível.
 - Confirmar migrations numa base PostgreSQL limpa e compatibilidade do schema com a cadeia completa de migrations.
 - CI mais recente observado: execução #576 para commit 37c1400d6bec5c623e6d340ce608c2d774d3eb82, ainda em andamento na última consulta. Execuções #568 e #575 foram canceladas. Nenhum resultado verde deve ser presumido.
 - O APK permanece sem empacotamento; não houve merge nem deploy.
