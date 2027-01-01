@@ -17,9 +17,9 @@ export async function createCashPixPremioPurchase(
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${input.cashierId} AND "role" = 'CASHIER' FOR UPDATE`;
     const cashier = await tx.user.findUnique({
       where: { id: input.cashierId },
-      select: { id: true, role: true, status: true, storeId: true },
+      select: { id: true, role: true, status: true },
     });
-    if (!cashier || cashier.role !== "CASHIER" || cashier.status !== "ACTIVE" || !cashier.storeId) {
+    if (!cashier || cashier.role !== "CASHIER" || cashier.status !== "ACTIVE") {
       throw new Error("PIX_PREMIO_CASHIER_NOT_ELIGIBLE");
     }
 
