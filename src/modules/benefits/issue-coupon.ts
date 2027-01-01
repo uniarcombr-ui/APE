@@ -403,13 +403,15 @@ export async function issueCouponInTransaction(
     where: { id: input.purchaseId },
     select: { id: true, productCode: true, paymentMethod: true, totalCents: true, status: true, playerId: true, cashierId: true },
   });
-  if (!purchase || purchase.productCode !== "PIX_PREMIO" || purchase.paymentMethod !== "PIX" ||
-      purchase.status !== "PENDING_PAYMENT" || purchase.totalCents !== input.purchaseAmountCents ||
-      Boolean(purchase.playerId) === Boolean(purchase.cashierId)) {
+  const isSellerSale = Boolean(purchase?.cashierId);
+  const isSellerCashSale = isSellerSale && purchase?.paymentMethod === "CASH" && purchase.status === "CONFIRMED";
+  const isPendingPixSale = purchase?.paymentMethod === "PIX" && purchase.status === "PENDING_PAYMENT";
+  if (!purchase || purchase.productCode !== "PIX_PREMIO" || (!isPendingPixSale && !isSellerCashSale) ||
+      purchase.totalCents !== input.purchaseAmountCents || Boolean(purchase.playerId) === Boolean(purchase.cashierId)) {
     throw new Error("COUPON_PURCHASE_NOT_ELIGIBLE");
   }
 
-  const isSellerSale = Boolean(purchase.cashierId);
+
   if (isSellerSale !== Boolean(input.issuedById) || (input.issuedById && input.issuedById !== purchase.cashierId)) {
     throw new Error("COUPON_ISSUER_FORBIDDEN");
   }

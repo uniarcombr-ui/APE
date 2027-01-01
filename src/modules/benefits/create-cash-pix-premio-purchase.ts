@@ -59,6 +59,7 @@ export async function createCashPixPremioPurchase(
       issuedById: cashier.id,
       idempotencyKey: input.idempotencyKey,
       purchaseAmountCents: input.purchaseAmountCents,
+      purchaseId: purchase.id,
     });
     if (issued.coupon.issuedById !== cashier.id || issued.coupon.purchaseAmountCents !== input.purchaseAmountCents) {
       throw new Error("PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT");
