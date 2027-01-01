@@ -51,7 +51,7 @@ export function calculatePrizeAllocationCents(
     prizePerWinnerCents: Number(prizePerWinnerCents), remainderCents: Number(remainderCents) };
 }
 
-export function resolveStoreCommissionRate(amountCents: number, _rateBasisPoints: number) {
+export function resolveSellerCommissionRate(amountCents: number, _rateBasisPoints: number) {
   if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) throw new Error("COUPON_PURCHASE_AMOUNT_INVALID");
   return PIX_PREMIO_CASHIER_BPS;
 }
@@ -62,8 +62,8 @@ export function calculatePlatformFeeCents(amountCents: number, _rateBasisPoints:
 }
 
 /**
- * Issues into the single global draw queue. Store commission is snapshotted
- * per coupon, but batch membership and draw sequencing are global.
+ * Issues into the single global draw queue. Seller commission is snapshotted
+ * per title, while batch membership and draw sequencing remain global.
  */
 
 const GLOBAL_QUEUE_STATE_ID = "global";
@@ -73,7 +73,6 @@ async function issueSharedCoupon(
   tx: Prisma.TransactionClient,
   input: { idempotencyKey: string; purchaseAmountCents: number; purchaseId?: string },
   actor: { id: string } | null,
-  store: { id: string } | null,
   commissionRateBasisPoints: number,
   platformFeeCents: number,
 ) {
@@ -172,7 +171,7 @@ async function issueSharedCoupon(
       publicCode: makePublicCode(),
       idempotencyKey: input.idempotencyKey,
       purchaseId: input.purchaseId,
-      storeId: store?.id ?? null,
+      storeId: null,
       issuedById: actor?.id ?? null,
       batchId: currentBatch.id,
       numberInBatch: slotCount,
@@ -468,7 +467,6 @@ export async function issueCouponInTransaction(
   }
 
   let actor: { id: string } | null = null;
-  let store: { id: string } | null = null;
   let commissionRateBasisPoints = 0;
   let platformFeeCents = Number((BigInt(input.purchaseAmountCents) * 5000n) / 10_000n);
 
@@ -477,35 +475,21 @@ export async function issueCouponInTransaction(
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${cashierId} AND "role" = 'CASHIER' FOR UPDATE`;
     const seller = await tx.user.findUnique({
       where: { id: cashierId },
-      select: { id: true, role: true, status: true, storeId: true },
+      select: { id: true, role: true, status: true },
     });
-    if (!seller || seller.status !== "ACTIVE" || seller.role !== "CASHIER" || !seller.storeId) {
+    if (!seller || seller.status !== "ACTIVE" || seller.role !== "CASHIER") {
       throw new Error("COUPON_ISSUER_FORBIDDEN");
     }
     const pendingRemittance = await tx.cashierRemittanceCharge.findFirst({
       where: { cashierId: seller.id, status: "PENDING" }, select: { id: true },
     });
     if (pendingRemittance) throw new Error("CASHIER_FINANCIAL_BLOCKED");
-    await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${seller.storeId} FOR UPDATE`;
-    const activeStore = await tx.store.findUnique({
-      where: { id: seller.storeId },
-      select: { id: true, status: true, couponLimit: true },
-    });
-    if (!activeStore || activeStore.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
     actor = { id: seller.id };
-    store = { id: activeStore.id };
     commissionRateBasisPoints = PIX_PREMIO_CASHIER_BPS;
     platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, PIX_PREMIO_CASHIER_BPS);
-    const reserved = await tx.$queryRaw<Array<{ id: string }>>`
-      UPDATE "Store" SET "outstandingCouponCount" = "outstandingCouponCount" + 1
-      WHERE "id" = ${activeStore.id} AND "status" = 'ACTIVE'
-        AND "outstandingCouponCount" < "couponLimit"
-      RETURNING "id"
-    `;
-    if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
   }
 
-  return issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
+  return issueSharedCoupon(tx, input, actor, commissionRateBasisPoints, platformFeeCents);
 }
 
 export async function issueCoupon(input: {
@@ -526,14 +510,12 @@ export async function issueCoupon(input: {
     return await authPrisma.$transaction(async (tx) => {
       const actor = await tx.user.findUnique({
         where: { id: input.issuedById },
-        select: { id: true, role: true, status: true, storeId: true },
+        select: { id: true, role: true, status: true },
       });
-      if (!actor || actor.status !== "ACTIVE" || actor.role !== "CASHIER" || !actor.storeId) {
+      if (!actor || actor.status !== "ACTIVE" || actor.role !== "CASHIER") {
         throw new Error("COUPON_ISSUER_FORBIDDEN");
       }
 
-      // A pending consolidated remittance blocks the cashier login for both
-      // products. Keep the same lock order used by cashier purchase creation.
       await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${actor.id} AND "role" = 'CASHIER' FOR UPDATE`;
       const pendingRemittance = await tx.cashierRemittanceCharge.findFirst({
         where: { cashierId: actor.id, status: "PENDING" },
@@ -541,70 +523,20 @@ export async function issueCoupon(input: {
       });
       if (pendingRemittance) throw new Error("CASHIER_FINANCIAL_BLOCKED");
 
-      // Serialize this store only before reading its mutable rules. Other stores remain independent.
-      await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${actor.storeId} FOR UPDATE`;
-      const store = await tx.store.findUnique({
-        where: { id: actor.storeId },
-        select: {
-          id: true,
-          status: true,
-          couponDrawMode: true,
-          commissionRateBasisPoints: true,
-          couponLimit: true,
-          couponBatchSize: true,
-          couponWinnersPerBatch: true,
-          couponDrawRuleVersion: true,
-        },
-      });
-      if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
-        if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
-          throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
-        }
+        if (existing.issuedById !== actor.id) throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
         return { coupon: existing, batch, replayed: true };
       }
 
-      const commissionRateBasisPoints = resolveStoreCommissionRate(
+      const commissionRateBasisPoints = resolveSellerCommissionRate(
         input.purchaseAmountCents,
         PIX_PREMIO_CASHIER_BPS,
       );
       const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
-      if (platformFeeCents > 0) {
-        // Enforce the cap in the database statement itself. Comparing the two
-        // columns avoids relying on a previously-read limit/counter snapshot and
-        // makes concurrent terminal reservations atomic under PostgreSQL.
-        const reserved = await tx.$queryRaw<Array<{ id: string }>>`
-          UPDATE "Store"
-          SET "outstandingCouponCount" = "outstandingCouponCount" + 1
-          WHERE "id" = ${store.id}
-            AND "status" = 'ACTIVE'
-            AND "outstandingCouponCount" < "couponLimit"
-          RETURNING "id"
-        `;
-        if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
-      }
 
-      const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (raced) {
-        if (raced.storeId !== store.id || raced.issuedById !== actor.id) {
-          throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
-        }
-        if (platformFeeCents > 0) {
-          const released = await tx.store.updateMany({
-            where: { id: store.id, outstandingCouponCount: { gte: 1 } },
-            data: { outstandingCouponCount: { decrement: 1 } },
-          });
-          if (released.count !== 1) throw new Error("COUPON_STORE_COUNTER_INVARIANT");
-        }
-        const batch = await tx.couponBatch.findUnique({ where: { id: raced.batchId } });
-        return { coupon: raced, batch, replayed: true };
-      }
-
-      // All stores join one continuous global draw queue; store-level modes are legacy metadata.
-      return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
-
+      return await issueSharedCoupon(tx, input, actor, commissionRateBasisPoints, platformFeeCents);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("COUPON_QUEUE_COUNTER_DIVERGENCE:")) {
