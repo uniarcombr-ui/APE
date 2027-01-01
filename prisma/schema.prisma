@@ -309,10 +309,10 @@ model NumericParticipationLine {
   ruleSnapshot     Json
   /// Gross prize calculated by the product rules.
   prizeCents       Int?
-  prizeAdministrativeFeeCents Int?
-  prizeTransactionFeeCents Int?
-  prizeNetCents    Int?
-  prizeFeeRuleVersion String?
+  prizeAdministrativeFeeCents Int      @default(0)
+  prizeTransactionFeeCents Int      @default(0)
+  prizeNetCents    Int      @default(0)
+  prizeFeeRuleVersion String   @default("LEGACY_NO_FEE_V1")
   prizeCreditedAt  DateTime?
   prizeExpiredAt   DateTime?
   prizeExpiryReviewedAt DateTime?
