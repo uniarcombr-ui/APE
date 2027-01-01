@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
-import { decryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { decryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { normalizePixKeyForComparison, type PixKeyType } from "@/lib/wallet/pix-key";
 
 export const runtime = "nodejs";
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
         const receivedPixKey = payload.transfer.bankAccount?.pixAddressKey?.trim();
         if (receivedPixKey) {
           if (!withdrawal.pixKeyEncrypted || !withdrawal.pixKeyType) return result("REFUSED", "Chave Pix do saque não encontrada.");
-          const savedPixKey = decryptStorePixKey(withdrawal.pixKeyEncrypted);
+          const savedPixKey = decryptPixKey(withdrawal.pixKeyEncrypted);
           const keyType = withdrawal.pixKeyType as PixKeyType;
           if (normalizePixKeyForComparison(receivedPixKey, keyType) !== normalizePixKeyForComparison(savedPixKey, keyType)) {
             return result("REFUSED", "Chave Pix de destino divergente do saque registrado.");
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
       const receivedPixKey = payload.transfer.bankAccount?.pixAddressKey?.trim();
       if (receivedPixKey) {
         if (!batch.pixKeyEncrypted || !batch.pixKeyType) return result("REFUSED", "Chave Pix de destino não encontrada no lote.");
-        const savedPixKey = decryptStorePixKey(batch.pixKeyEncrypted);
+        const savedPixKey = decryptPixKey(batch.pixKeyEncrypted);
         const keyType = batch.pixKeyType as PixKeyType;
         if (normalizePixKeyForComparison(receivedPixKey, keyType) !== normalizePixKeyForComparison(savedPixKey, keyType)) {
           return result("REFUSED", "Chave Pix de destino divergente do lote registrado.");
@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
       if (!attempt.pixKeyCiphertext || !attempt.pixKeyType) {
         return result("REFUSED", "Chave Pix de destino não encontrada no registro interno.");
       }
-      const savedPixKey = decryptStorePixKey(attempt.pixKeyCiphertext);
+      const savedPixKey = decryptPixKey(attempt.pixKeyCiphertext);
       const keyType = attempt.pixKeyType as PixKeyType;
       if (normalizePixKeyForComparison(receivedPixKey, keyType)
         !== normalizePixKeyForComparison(savedPixKey, keyType)) {
