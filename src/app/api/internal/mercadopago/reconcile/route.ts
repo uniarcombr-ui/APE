@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     take: 100,
   });
 
-  let checked = 0, confirmed = 0, stillPending = 0, terminal = 0, errors = 0;
+  let checked = 0, confirmed = 0, stillPending = 0, terminal = 0, manualReview = 0, errors = 0;
   for (const payment of payments) {
     const claimTime = new Date();
     const claim = await authPrisma.payment.updateMany({
@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
       const outcome = await reconcilePixPaymentFromProvider(authPrisma, payment.id);
       if (outcome === "confirmed" || outcome === "already_confirmed") confirmed++;
       else if (outcome === "still_pending") stillPending++;
+      else if (outcome === "late_or_unavailable") manualReview++;
       else if (outcome === "terminal" || outcome === "not_pending") terminal++;
     } catch {
       errors++;
@@ -59,6 +60,6 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({
-    success: errors === 0, checked, confirmed, stillPending, terminal, errors,
+    success: errors === 0, checked, confirmed, stillPending, terminal, manualReview, errors,
   }, { status: errors === 0 ? 200 : 207, headers: { "Cache-Control": "no-store" } });
 }
