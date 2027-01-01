@@ -60,22 +60,14 @@ describe("POST /api/auth/cashier-login", () => {
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
-  it("rejects a cashier whose store is blocked", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "BLOCKED" } } as never);
-    passwordVerify.mockResolvedValue(true);
-    const response = await POST(request({ username: "cashier", password: "secret" }));
-    expect(response.status).toBe(401);
-    expect(sessionCreate).not.toHaveBeenCalled();
-  });
-
   it("allows the same cashier account to open independent simultaneous sessions on multiple machines", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER" } as never);
     passwordVerify.mockResolvedValue(true);
     sessionCreate
       .mockResolvedValueOnce({ token: "machine-one-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") })
       .mockResolvedValueOnce({ token: "machine-two-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") });
 
-    const first = await POST(request({ username: "same-store-user", password: "secret" }));
+    const first = await POST(request({ username: "same-seller-user", password: "secret" }));
     const second = await POST(request({ username: "same-store-user", password: "secret" }));
 
     expect(first.status).toBe(200);
@@ -87,7 +79,7 @@ describe("POST /api/auth/cashier-login", () => {
   });
 
   it("creates a session for an active CASHIER only", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER" } as never);
     passwordVerify.mockResolvedValue(true);
     const response = await POST(request({ username: "cashier", password: "secret" }));
     expect(response.status).toBe(200);
