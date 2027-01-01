@@ -257,9 +257,19 @@ Esta seção registra as decisões aprovadas para os fluxos financeiros comuns. 
 
 ### 14.8 Cadastro administrativo do Vendedor e chave Pix (01/01/2027)
 
-- O Administrador Geral possui fluxo próprio para criar uma conta com papel `CASHIER`, registrar nome, usuário, senha inicial e WhatsApp e cadastrar a chave Pix de destino do saque no mesmo cadastro.
+- O Administrador Geral possui fluxo próprio para criar uma conta com papel `CASHIER`, registrar nome, usuário, senha inicial, WhatsApp e selecionar uma loja ativa à qual o Vendedor ficará vinculado. O vínculo é obrigatório porque as permissões operacionais, a emissão, os fechamentos e a autenticação existentes da maquininha são escopados à loja.
+- O mesmo login CASHIER pode ser usado em várias maquininhas; a associação à loja é feita na conta no servidor e não por dispositivo.
 - A chave Pix é validada pelo tipo, criptografada antes de persistir e exibida somente de forma mascarada. O Vendedor não envia nem escolhe chave no momento do saque.
 - O Administrador Geral pode consultar a lista de Vendedores e alterar a chave Pix por ação autenticada separada, com trilha de auditoria.
 - A criação exige troca de senha no primeiro acesso. A API limita a leitura e a criação ao papel ADMIN e valida a origem nas operações de escrita.
-- **Estado:** rota `src/app/api/admin/cashiers/route.ts`, componente `src/components/admin/admin-cashier-manager.tsx` e integração no painel `src/app/admin/page.tsx` foram adicionados; a alteração da chave existente foi conectada à rota `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`.
+- **Estado:** rota `src/app/api/admin/cashiers/route.ts`, componente `src/components/admin/admin-cashier-manager.tsx` e integração no painel `src/app/admin/page.tsx` foram adicionados. O GET administrativo fornece as lojas ativas; o POST valida a loja selecionada dentro da transação e persiste `User.storeId`. A alteração da chave existente foi conectada à rota `src/app/api/admin/cashiers/[cashierId]/pix-key/route.ts`.
 - **Validação pendente:** executar TypeScript, lint, testes de rota, teste de criação com username duplicado, validação de chave por tipo, autorização ADMIN, troca de chave e verificação de que texto puro/ciphertext não aparecem em respostas ou logs. Não considerar o fluxo testado até CI concluir.
+
+
+### 14.9 Vínculo obrigatório do Vendedor a uma loja ativa (01/01/2027)
+
+- A conta CASHIER deve ser vinculada a uma loja existente e ativa no momento do cadastro. O vínculo é validado no servidor dentro da transação de criação; não confiar somente na opção enviada pela interface.
+- A listagem administrativa fornece somente lojas ativas para seleção e identifica a loja vinculada a cada Vendedor.
+- O vínculo mantém compatibilidade com as rotas operacionais atuais, que usam `storeId` para escopo de emissão, resgate, impressão, fechamento e acesso. O mesmo usuário CASHIER pode autenticar-se em várias maquininhas; a associação pertence à conta e é compartilhada entre sessões/dispositivos.
+- Não criar loja automaticamente por Vendedor nem atribuir uma loja arbitrária. Se não houver loja ativa, o cadastro deve ser impedido e o Administrador Geral deve primeiro provisionar/ativar a loja correspondente.
+- **Estado:** implementação e testes de rota foram atualizados na branch; execução de TypeScript, lint e Vitest ainda pendente.
