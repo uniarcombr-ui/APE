@@ -128,9 +128,9 @@ export async function POST(request: NextRequest) {
             select: { status: true, providerTransferId: true },
           });
           if (!current || current.providerTransferId !== transferId) throw new Error("WITHDRAWAL_TRANSFER_NOT_FOUND");
-          if (current.status === "PAID") {
+          if (current.status === "PAID" || current.status === "FAILED") {
             await tx.asaasWebhookEvent.update({ where: { providerEventId: eventId }, data: { processedAt: new Date(), processingError: null } });
-            return "ALREADY_PAID";
+            return current.status === "PAID" ? "ALREADY_PAID" : "ALREADY_FAILED";
           }
           if (status === "DONE") {
             if (current.status !== "PROCESSING") throw new Error("WITHDRAWAL_STATE_CONFLICT");
