@@ -17,7 +17,7 @@ const ALGORITHM = "aes-256-gcm";
  * their exact bytes, so previously encrypted Pix keys remain decryptable.
  */
 function encryptionKey() {
-  const raw = process.env.(process.env.PIX_KEY_ENCRYPTION_KEY ?? process.env.STORE_PIX_KEY_ENCRYPTION_KEY)?.trim();
+  const raw = (process.env.PIX_KEY_ENCRYPTION_KEY ?? process.env.STORE_PIX_KEY_ENCRYPTION_KEY)?.trim();
   if (!raw) throw new Error("PIX_KEY_ENCRYPTION_KEY_MISSING");
 
   if (/^[0-9a-f]{64}$/i.test(raw)) {
@@ -51,7 +51,7 @@ export function decryptPixKey(payload: string) {
   if (parts.length !== 3) throw new Error("PIX_KEY_CIPHERTEXT_INVALID");
   const [iv, tag, encrypted] = parts.map((part) => Buffer.from(part, "base64url"));
   if (iv.length !== 12 || tag.length !== 16 || encrypted.length === 0) {
-    throw new Error("STORE_PIX_KEY_CIPHERTEXT_INVALID");
+    throw new Error("PIX_KEY_CIPHERTEXT_INVALID");
   }
   const decipher = createDecipheriv(ALGORITHM, encryptionKey(), iv);
   decipher.setAuthTag(tag);
