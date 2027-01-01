@@ -88,6 +88,109 @@ export async function POST(request: NextRequest) {
       },
     });
     if (!attempt) {
+      const withdrawal = await authPrisma.withdrawal.findUnique({
+        where: { providerTransferId: transferId },
+        select: {
+          id: true, userId: true, amountCents: true, status: true,
+          paymentReference: true, pixKeyEncrypted: true, pixKeyType: true,
+        },
+      });
+      if (withdrawal) {
+        if (withdrawal.paymentReference !== externalReference
+          || Math.round((transfer.value ?? 0) * 100) !== withdrawal.amountCents
+          || transfer.operationType !== "PIX") {
+          return response({ error: "A transferência diverge do saque registrado." }, 409);
+        }
+        const status = transfer.status?.toUpperCase();
+        if (status === "DONE") {
+          if (!withdrawal.pixKeyEncrypted || !withdrawal.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
+            return response({ error: "Não foi possível validar o destino Pix do saque." }, 409);
+          }
+          const savedKey = decryptStorePixKey(withdrawal.pixKeyEncrypted);
+          if (normalizePixKeyForComparison(savedKey, withdrawal.pixKeyType as PixKeyType)
+            !== normalizePixKeyForComparison(transfer.bankAccount.pixAddressKey, withdrawal.pixKeyType as PixKeyType)) {
+            return response({ error: "A chave de destino diverge do saque registrado." }, 409);
+          }
+        }
+        const payloadDigest = createHash("sha256").update(raw).digest("hex");
+        const outcome = await authPrisma.$transaction(async tx => {
+          const prior = await tx.asaasWebhookEvent.findUnique({
+            where: { providerEventId: eventId }, select: { processedAt: true },
+          });
+          if (prior?.processedAt) return "DUPLICATE";
+          await tx.asaasWebhookEvent.upsert({
+            where: { providerEventId: eventId },
+            create: { providerEventId: eventId, eventType: status ?? notificationEvent, payloadDigest },
+            update: { eventType: status ?? notificationEvent, payloadDigest, processingError: null },
+          });
+          const current = await tx.withdrawal.findUnique({
+            where: { id: withdrawal.id },
+            select: { status: true, providerTransferId: true },
+          });
+          if (!current || current.providerTransferId !== transferId) throw new Error("WITHDRAWAL_TRANSFER_NOT_FOUND");
+          if (current.status === "PAID") {
+            await tx.asaasWebhookEvent.update({ where: { providerEventId: eventId }, data: { processedAt: new Date(), processingError: null } });
+            return "ALREADY_PAID";
+          }
+          if (status === "DONE") {
+            if (current.status !== "PROCESSING") throw new Error("WITHDRAWAL_STATE_CONFLICT");
+            await tx.withdrawal.update({
+              where: { id: withdrawal.id },
+              data: { status: "PAID", providerTransferStatus: status, providerTransferFailureReason: null, providerRef: transferId },
+            });
+            await tx.ledgerEntry.createMany({
+              data: [{
+                userId: withdrawal.userId, withdrawalId: withdrawal.id, type: "WITHDRAWAL_PAID",
+                amountCents: 0, currency: "BRL",
+                idempotencyKey: "wallet-withdrawal-paid:" + withdrawal.id,
+                description: "Saque Pix confirmado pelo Asaas " + withdrawal.id,
+              }],
+              skipDuplicates: true,
+            });
+            await tx.withdrawalStatusHistory.create({
+              data: { withdrawalId: withdrawal.id, fromStatus: current.status, toStatus: "PAID", note: "Transferência Pix confirmada pelo Asaas." },
+            });
+          } else if (status === "FAILED" || status === "CANCELLED") {
+            if (current.status !== "PROCESSING") throw new Error("WITHDRAWAL_STATE_CONFLICT");
+            await tx.withdrawal.update({
+              where: { id: withdrawal.id },
+              data: { status: "FAILED", providerTransferStatus: status, providerTransferFailureReason: transfer.failReason ?? status },
+            });
+            await tx.ledgerEntry.createMany({
+              data: [{
+                userId: withdrawal.userId, withdrawalId: withdrawal.id, type: "WITHDRAWAL_RELEASE",
+                amountCents: withdrawal.amountCents, currency: "BRL",
+                idempotencyKey: "wallet-withdrawal-release:" + withdrawal.id,
+                description: "Devolução de saldo após falha do saque Pix " + withdrawal.id,
+              }],
+              skipDuplicates: true,
+            });
+            await tx.withdrawalStatusHistory.create({
+              data: { withdrawalId: withdrawal.id, fromStatus: current.status, toStatus: "FAILED", note: "Transferência Pix recusada ou cancelada pelo Asaas: " + (transfer.failReason ?? status) },
+            });
+          } else {
+            await tx.withdrawal.update({
+              where: { id: withdrawal.id },
+              data: { providerTransferStatus: status ?? "PENDING" },
+            });
+          }
+          await tx.asaasWebhookEvent.update({
+            where: { providerEventId: eventId }, data: { processedAt: new Date(), processingError: null },
+          });
+          await tx.auditEvent.create({
+            data: {
+              action: status === "DONE" ? "WALLET_WITHDRAWAL_PAID"
+                : status === "FAILED" || status === "CANCELLED" ? "WALLET_WITHDRAWAL_FAILED"
+                : "WALLET_WITHDRAWAL_STATUS_UPDATED",
+              entityType: "Withdrawal", entityId: withdrawal.id,
+              metadata: { transferId, providerStatus: status, amountCents: withdrawal.amountCents },
+            },
+          });
+          return status === "DONE" ? "PAID" : status === "FAILED" || status === "CANCELLED" ? "FAILED" : "PROCESSING";
+        }, { isolationLevel: "Serializable" });
+        return response({ received: true, outcome }, 200);
+      }
+
       const batch = await authPrisma.prizePaymentBatch.findUnique({
         where: { providerTransferId: transferId },
         include: { items: { include: { participationLine: { include: { prizePaymentRequest: true } } } } },
