@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, SESSION_COOKIE, authPrisma } from "@/lib/auth/session";
-import { decryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { decryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { normalizePixKeyForComparison, type PixKeyType } from "@/lib/wallet/pix-key";
 import { createAsaasPixTransfer, getAsaasTransfer } from "@/modules/payments/asaas";
 
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Não foi possível confirmar o destino Pix da transferência anterior." }, { status: 409, headers });
     }
     const expectedKey = normalizePixKeyForComparison(
-      decryptStorePixKey(previous.pixKeyCiphertext), previous.pixKeyType as PixKeyType,
+      decryptPixKey(previous.pixKeyCiphertext), previous.pixKeyType as PixKeyType,
     );
     const actualKey = normalizePixKeyForComparison(
       canonical.bankAccount.pixAddressKey, previous.pixKeyType as PixKeyType,
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // A timeout here remains PROCESSING and must be reconciled, never blindly resent.
     const transfer = await createAsaasPixTransfer({
       amountCents: reserved.attempt.amountCents,
-      pixKey: decryptStorePixKey(reserved.attempt.pixKeyCiphertext!),
+      pixKey: decryptPixKey(reserved.attempt.pixKeyCiphertext!),
       pixKeyType: reserved.attempt.pixKeyType as PixKeyType,
       externalReference: reserved.attempt.externalReference,
       description: "MEU VALE PIX - reprocessamento autorizado de prêmio",
