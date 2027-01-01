@@ -1075,8 +1075,17 @@ Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACA
 ## 10.42. Testes da API de provisionamento de Vendedores (01/01/2027)
 
 - Commit `aa143edeb53cbac6709b21a8f970c197fc9b8278` adiciona `src/app/api/admin/cashiers/route.test.ts`.
-- A suíte cobre GET administrativo, sessão ausente, papel não autorizado, origem inválida no POST, chave Pix incompatível com o tipo, criação transacional, hash de senha, criptografia da chave, evento `CASHIER_CREATED`, resposta sem chave em claro e conflito de username duplicado.
+- A suíte cobre GET administrativo, sessão ausente, papel não autorizado, origem inválida no POST, chave Pix incompatível com o tipo, criação transacional, hash de senha, criptografia da chave, evento `CASHIER_CREATED`, resposta sem chave em claro e conflito de username duplicado. O teste PATCH específico da chave Pix é registrado na seção 10.43.
 - O arquivo é uma cobertura automatizada proposta; **não foi executado nesta etapa**. Não afirmar aprovação de testes, TypeScript, lint ou CI.
 - A consulta de GitHub Actions para este commit não retornou workflow runs e o status combinado não contém checks. Portanto, o estado de CI é **sem execução/status reportado**, não aprovado.
 - Próxima validação: executar a suíte Vitest e os checks de qualidade em ambiente de desenvolvimento; ampliar cobertura para a rota PATCH de atualização da chave Pix e para os fluxos de autenticação/troca de senha e saque.
 - O APK continua sem empacotamento, merge ou deploy.
+
+
+## 10.43. Testes da atualização administrativa da chave Pix do Vendedor (01/01/2027)
+
+- Commit `d746b6aa569ed44ae83531e42e6bab45ac9ca597` adiciona `src/app/api/admin/cashiers/[cashierId]/pix-key/route.test.ts`.
+- A cobertura inclui autenticação ADMIN, rejeição de sessão ausente e papel CASHIER, rejeição de chave inválida, atualização criptografada de Vendedor ativo, auditoria com chave mascarada e rejeição de conta inexistente/inativa.
+- A suíte foi escrita, mas **não foi executada**. A consulta de Actions para o commit retornou zero execuções; o status combinado também retornou zero checks. Isso não representa aprovação.
+- Próximo passo de validação continua sendo executar `npm test`, `npm run typecheck` e `npm run lint` num checkout preparado com dependências e Prisma Client; corrigir qualquer falha observada antes de considerar os testes aceitos.
+- Não fazer merge, deploy ou empacotar APK.
