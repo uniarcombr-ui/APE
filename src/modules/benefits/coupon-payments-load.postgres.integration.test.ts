@@ -152,8 +152,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     const customerResults = await runInBatches(customerCoupons, (coupon, index) =>
       startCouponPixPayout({
         couponId: coupon.id,
-        storeId: payoutStore.id,
-        actorId: payoutStore.users[0]!.id,
+                actorId: payoutStore.users[0]!.id,
         kind: "CUSTOMER_REDEMPTION",
         customerPix: { pixKey: `customer-${suffix}-${index}@example.test`, pixKeyType: "EMAIL" },
       }),
@@ -192,16 +191,14 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
 
     await expect(startCouponPixPayout({
       couponId: coupon.id,
-      storeId: store.id,
-      actorId: store.users[0]!.id,
+            actorId: store.users[0]!.id,
       kind: "CUSTOMER_REDEMPTION",
       method: "GOODS",
     })).rejects.toThrow("COUPON_GOODS_REDEMPTION_RETIRED");
 
     await expect(startCouponPixPayout({
       couponId: coupon.id,
-      storeId: store.id,
-      actorId: store.adminUserId,
+            actorId: store.adminUserId,
       kind: "STORE_EXPIRED_CLAIM",
     })).rejects.toThrow("COUPON_STORE_EXPIRED_CLAIM_RETIRED");
 
