@@ -1264,3 +1264,16 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - A alteração é compatível com a instalação inicial em banco vazio e evita que outros caminhos de criação produzam fechamentos com datas falsas.
 - Commits: `b7aafcf` (migration) e `149e640` (schema).
 - A cadeia completa de migrations, geração/validação do Prisma Client, testes e build precisam passar na CI. Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.56. Reconciliação periódica de pagamentos Pix pendentes no Mercado Pago (01/01/2027)
+
+- O fluxo de reconciliação canônica já era chamado pela consulta de status do caixa, mas não estava incluído no agendador interno. Uma compra cujo webhook não chegasse e cuja tela deixasse de consultar o status poderia permanecer pendente mesmo após o Mercado Pago aprovar o pagamento.
+- Criado o endpoint interno protegido `/api/internal/mercadopago/reconcile`. Ele seleciona até 100 pagamentos Mercado Pago pendentes com referência externa persistida, compra ainda pendente e última atualização anterior a 15 segundos.
+- Cada pagamento é reivindicado por compare-and-set usando o `updatedAt` lido. Execuções concorrentes não processam a mesma linha; o endpoint não cria cobranças nem transferências.
+- A rotina chama `reconcilePixPaymentFromProvider`, que consulta o estado canônico no Mercado Pago, valida referência, moeda, valor e modalidade e delega aprovação à mesma transação idempotente usada pelo webhook. Assim, não há caminho paralelo de emissão.
+- O worker interno chama essa rota a cada ciclo de 60 segundos. A rotina é opcional até que `MERCADOPAGO_RECONCILIATION_TOKEN` seja configurado com segredo independente de pelo menos 32 caracteres, tanto no ambiente da aplicação quanto no worker.
+- Foram adicionados testes de autenticação, reivindicação concorrente, delegação ao reconciliador e falha parcial.
+- Commits: `a8f3d4a` (endpoint), `bcf75db` (testes), `0a6d9e1` (agendador) e `3a69d8c` (documentação do segredo).
+- A execução da CI correspondente ainda precisa concluir com sucesso antes de considerar a etapa validada.
+- Não fazer merge, deploy ou empacotar APK.
