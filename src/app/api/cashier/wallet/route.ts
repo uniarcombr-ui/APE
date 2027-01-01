@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
-    const [available, locked, withdrawals, commissionEntries] = await Promise.all([
+    const [available, locked, withdrawals, commissionEntries, owner] = await Promise.all([
       authPrisma.ledgerEntry.aggregate({
         where: { userId: user.id, OR: [{ availableAt: null }, { availableAt: { lte: now } }] },
         _sum: { amountCents: true },
@@ -56,8 +56,11 @@ export async function GET(request: NextRequest) {
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
+      authPrisma.user.findUnique({ where: { id: user.id }, select: { pixKeyMasked: true, withdrawalBlockedUntil: true } }),
     ]);
     return NextResponse.json({
+      pixKeyMasked: owner?.pixKeyMasked ?? null,
+      withdrawalBlockedUntil: owner?.withdrawalBlockedUntil?.toISOString() ?? null,
       availableCents: available._sum.amountCents ?? 0,
       lockedCents: locked._sum.amountCents ?? 0,
       commissionEntries: commissionEntries.map((entry) => ({ ...entry, availableAt: entry.availableAt?.toISOString() ?? null, createdAt: entry.createdAt.toISOString() })),
