@@ -22,7 +22,7 @@ vi.mock("@/lib/auth/session", () => ({
   authPrisma: { couponPayout: { findUnique: mocks.findPayout }, couponPayoutTransferAttempt: { findUnique: mocks.findAttempt }, $transaction: mocks.transaction },
 }));
 vi.mock("@/modules/payments/asaas", () => ({ getAsaasTransfer: mocks.getTransfer }));
-vi.mock("@/lib/wallet/store-pix-key", () => ({ decryptStorePixKey: () => "customer@example.test" }));
+vi.mock("@/lib/wallet/pix-key-encryption", () => ({ decryptPixKey: () => "customer@example.test" }));
 
 import { POST } from "./route";
 
@@ -39,9 +39,8 @@ describe("Asaas coupon transfer webhook", () => {
       status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
       pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL", pixKeyMasked: "cu***@example.test",
       payout: {
-        id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "cashier-1",
+        id: "payout-1", couponId: "coupon-1", requestedById: "cashier-1",
         kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2500, method: "PIX",
-        store: { name: "Loja Teste" },
         coupon: { status: "WINNER", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
       },
     });
@@ -96,7 +95,7 @@ describe("Asaas coupon transfer webhook", () => {
     const response = await POST(request(notification("TRANSFER_DONE")));
     expect(response.status).toBe(200);
     expect(mocks.couponUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "coupon-1", storeId: "store-1", status: "WINNER" },
+      where: { id: "coupon-1", status: "WINNER" },
       data: expect.objectContaining({ status: "REDEEMED" }),
     }));
     expect(mocks.payoutUpdate).toHaveBeenCalledWith(expect.objectContaining({
@@ -105,10 +104,8 @@ describe("Asaas coupon transfer webhook", () => {
     expect(mocks.receiptUpsert).toHaveBeenCalledWith(expect.objectContaining({
       where: { payoutId: "payout-1" },
       create: expect.objectContaining({
-        storeId: "store-1",
         snapshot: expect.objectContaining({
           status: "PAID",
-          storeName: "Loja Teste",
           couponCode: "CUPOM-TESTE",
           amountCents: 2500,
           description: "Valor integral do prêmio transferido ao consumidor por Pix.",
@@ -118,15 +115,14 @@ describe("Asaas coupon transfer webhook", () => {
     }));
   });
 
-  it("creates a digital-only receipt for a store abandoned-prize claim", async () => {
+  it("creates a digital-only receipt for a customer prize redemption", async () => {
     mocks.findAttempt.mockResolvedValueOnce({
       id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
       status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
       pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL", pixKeyMasked: "lo***@example.test",
-      payout: { id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "store-admin-1",
-        kind: "STORE_EXPIRED_CLAIM", status: "PROCESSING", amountCents: 2500, method: "PIX",
-        store: { name: "Loja Teste" },
-        coupon: { status: "STORE_CLAIMABLE", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } } },
+      payout: { id: "payout-1", couponId: "coupon-1", requestedById: "cashier-1",
+        kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2500, method: "PIX",
+        coupon: { status: "WINNER", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } } },
     });
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
@@ -135,15 +131,15 @@ describe("Asaas coupon transfer webhook", () => {
     const response = await POST(request(notification("TRANSFER_DONE")));
     expect(response.status).toBe(200);
     expect(mocks.couponUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "coupon-1", storeId: "store-1", status: "STORE_CLAIMABLE" },
+      where: { id: "coupon-1", status: "WINNER" },
       data: expect.objectContaining({ status: "STORE_REDEEMED" }),
     }));
     expect(mocks.receiptUpsert).toHaveBeenCalledWith(expect.objectContaining({
       create: expect.objectContaining({
         snapshot: expect.objectContaining({
-          operationKind: "STORE_EXPIRED_CLAIM",
+          operationKind: "CUSTOMER_REDEMPTION",
           digitalOnly: true,
-          description: "Liquidação de transferência legada vinculada a prêmio expirado, conforme registro histórico da operação.",
+          description: "Valor integral do prêmio transferido ao consumidor por Pix.",
         }),
       }),
     }));
