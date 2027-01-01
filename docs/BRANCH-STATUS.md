@@ -769,3 +769,24 @@ Decisão aprovada:
 8. Somente após a conclusão dos fluxos PIX de ambos os produtos, avançar para WALLET do Jogador com débito/ledger transacional, idempotência e concorrência.
 
 **Estado:** esta rodada ampliou a auditoria e registrou os bloqueios concretos, mas não alterou o schema nem os fluxos de produção. A compra direta Pix Prêmio pelo Jogador continua desabilitada. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
+
+
+### 10.29 — Mapa de dependências para a migração Coupon–Purchase (01/01/2027)
+
+Foi feita uma segunda varredura dos consumidores de `Coupon.storeId` e `Coupon.issuedById` na branch. A migração não deve ser aplicada isoladamente ao schema porque os campos alimentam rotas, consultas e operações financeiras existentes.
+
+**Consumidores identificados que precisam ser tratados na mesma alteração coordenada:**
+- Emissão e idempotência: `src/modules/benefits/issue-coupon.ts` (criação, replay e conflito de emissão), `src/modules/benefits/create-cash-pix-premio-purchase.ts` (invariantes da venda CASH) e `src/modules/payments/confirm-payment.ts` (confirmação PIX).
+- Resgate e transferência: `src/modules/benefits/start-coupon-pix-payout.ts` (validação de loja, reserva, payout, tentativa e auditoria), `src/app/api/public/coupons/[publicCode]/payout/route.ts` (fluxo público do QR Code), `src/app/api/admin/coupon-payouts/[payoutId]/retry/route.ts` (reenvio administrativo após estado terminal) e rotas de atualização/reconciliação do payout.
+- Consulta e operação: `src/app/api/admin/coupons/route.ts`, `src/app/api/cashier/coupons/route.ts`, `src/app/api/cashier/coupons/[publicCode]/route.ts`, `src/app/api/store/coupons/route.ts` e componentes administrativos/Vendedor/loja que exibem título, loja, comissão, cobrança ou resgate.
+- Testes: `src/modules/benefits/issue-coupon.test.ts`, `src/modules/benefits/issue-coupon.postgres.integration.test.ts`, `src/modules/benefits/coupon-payments-load.postgres.integration.test.ts`, `src/modules/payments/confirm-pix-premio.test.ts` e testes de rotas de resgate/consulta.
+
+**Conclusão técnica adicional:**
+- A fila de sorteio global já usa `CouponBatch.storeId = null` e `CouponQueueState` global; a entrada do Jogador pode reutilizar essa fila transacional, sem criar fila ou sorteio paralelo.
+- O caminho público atual do QR Code obtém `coupon.storeId` e o passa ao serviço de payout. Ao permitir título sem loja, essa rota deve continuar atendendo os títulos de Vendedor, mas não pode transformar ausência de loja em autorização implícita. Para título vinculado a `Purchase.playerId`, a autorização deve ser comprovada pela sessão do Jogador em endpoint próprio.
+- A emissão CASH do Vendedor valida `issuedById` e usa o vínculo com loja para conferir o título. A mudança deve manter esses invariantes no caminho CASH; somente compras com `Purchase.playerId` e sem `cashierId` poderão seguir o caminho de emissão direta do Jogador.
+- `CouponPayout` e `CouponPayoutReceipt` precisam manter rastreabilidade da origem e do ator solicitante mesmo quando `storeId` for nulo. O retry administrativo não deve depender de `storeId` para transferir um prêmio já reservado; deve depender do payout e da tentativa persistida, preservando idempotência e conciliação Asaas.
+
+**Sequência de entrega:** schema + migração SQL e relações Prisma; emissão ligada a `Purchase` e teste de idempotência; confirmação PIX para PLAYER e CASHIER; rotas autenticadas de histórico/resgate; compatibilidade das rotas públicas e administrativas; testes PostgreSQL e CI. A migração só será considerada completa quando todos os consumidores listados compilarem e os testes cobrirem compra direta, venda de Vendedor, resgate, retry e concorrência.
+
+**Estado:** esta etapa concluiu o mapa de dependências. Nenhuma alteração de schema ou fluxo financeiro foi feita neste commit; não se declara compra direta Pix Prêmio implementada. O cartão do produto permanece desabilitado até a entrega coordenada.
