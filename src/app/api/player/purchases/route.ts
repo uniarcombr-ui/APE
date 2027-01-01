@@ -101,6 +101,10 @@ export async function GET(request: NextRequest) {
       id: true, status: true, productCode: true, paymentMethod: true,
       totalCents: true, currency: true, receiptCode: true, createdAt: true, confirmedAt: true,
       payment: { select: { status: true, provider: true, confirmedAt: true } },
+      coupon: { select: {
+        status: true, numberInBatch: true, prizeAmountCents: true, customerRedemptionDeadline: true,
+        batch: { select: { sequenceNumber: true, status: true, batchSize: true, winnersPerBatch: true } },
+      } },
       participations: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -134,6 +138,10 @@ export async function GET(request: NextRequest) {
         status: purchase.payment.status,
         provider: purchase.payment.provider,
         confirmedAt: purchase.payment.confirmedAt?.toISOString() ?? null,
+      } : null,
+      coupon: purchase.coupon ? {
+        ...purchase.coupon,
+        customerRedemptionDeadline: purchase.coupon.customerRedemptionDeadline?.toISOString() ?? null,
       } : null,
       participations: purchase.participations.map((participation) => ({
         ...participation,

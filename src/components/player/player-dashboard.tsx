@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type PrizePayout = { channel: string; amountCents: number; reference: string | null; paidAt: string };
 type PrizeRequest = { grossCents: number; administrativeFeeCents: number; transactionFeeCents: number; netCents: number; status: string; requestedAt: string; providerTransferReceiptUrl: string | null };
 type Line = { numberValue: string; tensCents: number; hundredsCents: number; milharCents: number; quinaCents: number; senaCents: number; prizeCents: number | null; prizeCreditedAt: string | null; prizeExpiredAt: string | null; prizePayout: PrizePayout | null; prizePaymentRequest: PrizeRequest | null };
-type Purchase = { id: string; status: string; productCode: string; paymentMethod: string; totalCents: number; currency: string; receiptCode: string | null; createdAt: string; confirmedAt: string | null; payment: { status: string; provider: string; confirmedAt: string | null } | null; participations: { id: string; status: string; totalCents: number; round: { code: string; status: string; resultNumber: string | null; resultPublishedAt: string | null }; numericLines: Line[] }[] };
+type Purchase = { id: string; status: string; productCode: string; paymentMethod: string; totalCents: number; currency: string; receiptCode: string | null; createdAt: string; confirmedAt: string | null; payment: { status: string; provider: string; confirmedAt: string | null } | null; coupon?: { status: string; numberInBatch: number; prizeAmountCents: number | null; customerRedemptionDeadline: string | null; batch: { sequenceNumber: number; status: string; batchSize: number; winnersPerBatch: number } } | null; participations: { id: string; status: string; totalCents: number; round: { code: string; status: string; resultNumber: string | null; resultPublishedAt: string | null }; numericLines: Line[] }[] };
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 const date = (value: string) => new Date(value).toLocaleString("pt-BR");
 const productName = (code: string) => code === "SUPER_SENA" ? "Super Sena" : code === "PIX_PREMIO" ? "Pix Prêmio" : code;
@@ -19,6 +19,7 @@ export function PlayerDashboard() {
   const [pixCheckout, setPixCheckout] = useState<{ copyPaste: string; qrCodeBase64: string | null; ticketUrl: string | null } | null>(null);
   const [purchaseNotice, setPurchaseNotice] = useState("");
   const [pendingIdempotencyKey, setPendingIdempotencyKey] = useState<string | null>(null);
+  const [pendingPixPremioKey, setPendingPixPremioKey] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +58,30 @@ export function PlayerDashboard() {
     } finally { setPurchaseLoading(false); }
   }
 
+  async function buyPixPremio() {
+    setPurchaseLoading(true);
+    setError("");
+    setPurchaseNotice("");
+    setPixCheckout(null);
+    const idempotencyKey = pendingPixPremioKey ?? crypto.randomUUID();
+    setPendingPixPremioKey(idempotencyKey);
+    try {
+      const response = await fetch("/api/player/pix-premio/purchases", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idempotencyKey }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Não foi possível criar a cobrança Pix do Pix Prêmio.");
+      setPendingPixPremioKey(null);
+      if (body.pixCheckout?.copyPaste) setPixCheckout(body.pixCheckout);
+      setPurchaseNotice(body.paymentActionRequired
+        ? "Compra registrada. Após a confirmação do pagamento, seu título entrará automaticamente no grupo global do Pix Prêmio."
+        : "Esta compra já está confirmada.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao criar compra do Pix Prêmio.");
+    } finally { setPurchaseLoading(false); }
+  }
+
   return <main className="player-dashboard-shell">
     <section className="player-dashboard-heading">
       <p className="eyebrow">Área do Jogador</p>
@@ -82,8 +107,8 @@ export function PlayerDashboard() {
         <p className="eyebrow">Produto APE</p>
         <h2>PIX PRÊMIO</h2>
         <p>Consulte seus títulos, grupos, sorteios e prêmios do Pix Prêmio na mesma conta APE.</p>
-        <p role="status">O fluxo de compra do Pix Prêmio está em integração e ainda não pode ser iniciado nesta área.</p>
-        <button type="button" disabled aria-disabled="true">Compra Pix Prêmio indisponível</button>
+        <p>Compre diretamente pela plataforma. Seu título participa do mesmo grupo global dos títulos vendidos pelos Vendedores.</p>
+        <button type="button" onClick={buyPixPremio} disabled={purchaseLoading}>{purchaseLoading ? "Preparando Pix…" : "Comprar título Pix Prêmio"}</button>
       </article>
     </section>
     {loading && <p role="status">Carregando suas participações…</p>}
@@ -94,6 +119,12 @@ export function PlayerDashboard() {
         <header><div><p className="eyebrow">{productName(purchase.productCode)}</p><h2>{purchase.receiptCode ?? "Compra pendente"}</h2></div><strong>{money(purchase.totalCents)}</strong></header>
         <p>{statusName[purchase.status] ?? purchase.status} · {purchase.paymentMethod === "PIX" ? "Pix" : purchase.paymentMethod === "WALLET" ? "Carteira" : "Dinheiro"} · {date(purchase.createdAt)}</p>
         {purchase.payment && <p>Pagamento: {statusName[purchase.payment.status] ?? purchase.payment.status}</p>}
+        {purchase.coupon && <section className="player-participation">
+          <h3>Pix Prêmio · Grupo global {purchase.coupon.batch.sequenceNumber}</h3>
+          <p>Título {String(purchase.coupon.numberInBatch).padStart(3, "0")} · {statusName[purchase.coupon.status] ?? purchase.coupon.status}</p>
+          {purchase.coupon.prizeAmountCents !== null && <p>Prêmio: <strong>{money(purchase.coupon.prizeAmountCents)}</strong></p>}
+          {purchase.coupon.customerRedemptionDeadline && <p>Prazo para resgate: {date(purchase.coupon.customerRedemptionDeadline)}</p>}
+        </section>}
         {purchase.participations.map((participation) => <section className="player-participation" key={participation.id}>
           <h3>Rodada {participation.round.code}</h3>
           <p>Resultado: {participation.round.resultNumber ?? "Ainda não publicado"}</p>
