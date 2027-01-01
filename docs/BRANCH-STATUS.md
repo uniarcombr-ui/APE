@@ -1066,7 +1066,17 @@ Decisões aprovadas devem ser registradas na mesma alteração em docs/INTEGRACA
 
 ### Validação e pendências
 
-- Implementação gravada, mas ainda sem execução confirmada de TypeScript, lint, testes de rota ou CI para este conjunto de commits.
-- Adicionar testes para criação autorizada, acesso negado, username duplicado, chave Pix inválida, atualização de chave e ausência de dados Pix em claro nas respostas/logs.
-- Confirmar que o login exige a troca da senha inicial e que o saque usa a chave Pix cadastrada pelo ADMIN sem aceitar destino no corpo da requisição.
+- Foi criado `src/app/api/admin/cashiers/route.test.ts`, cobrindo listagem administrativa, autenticação/permissão, bloqueio de origem cruzada, chave Pix inválida, criação com senha hash e chave criptografada, auditoria, resposta mascarada e username duplicado.
+- Os testes foram adicionados, mas ainda não foram executados; não há resultado confirmado de TypeScript, lint ou CI para este conjunto.
+- Permanecem pendentes testes específicos de atualização da chave Pix e validação ponta a ponta de troca obrigatória da senha inicial e saque com a chave cadastrada pelo ADMIN.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.42. Testes da API de provisionamento de Vendedores (01/01/2027)
+
+- Commit `aa143edeb53cbac6709b21a8f970c197fc9b8278` adiciona `src/app/api/admin/cashiers/route.test.ts`.
+- A suíte cobre GET administrativo, sessão ausente, papel não autorizado, origem inválida no POST, chave Pix incompatível com o tipo, criação transacional, hash de senha, criptografia da chave, evento `CASHIER_CREATED`, resposta sem chave em claro e conflito de username duplicado.
+- O arquivo é uma cobertura automatizada proposta; **não foi executado nesta etapa**. Não afirmar aprovação de testes, TypeScript, lint ou CI.
+- A consulta de GitHub Actions para este commit não retornou workflow runs e o status combinado não contém checks. Portanto, o estado de CI é **sem execução/status reportado**, não aprovado.
+- Próxima validação: executar a suíte Vitest e os checks de qualidade em ambiente de desenvolvimento; ampliar cobertura para a rota PATCH de atualização da chave Pix e para os fluxos de autenticação/troca de senha e saque.
+- O APK continua sem empacotamento, merge ou deploy.
