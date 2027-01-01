@@ -154,10 +154,14 @@ suite("PostgreSQL numeric round lifecycle", () => {
     expect(credits).toHaveLength(1);
     expect(credits[0].userId).toBe(playerId);
     expect(credits[0].type).toBe("PRIZE_CREDIT");
-    expect(credits[0].amountCents).toBe(10_000_000);
+    expect(credits[0].amountCents).toBe(9_000_000);
     const saved = await prisma.numericParticipationLine.findUniqueOrThrow({ where: { id: line.id } });
     // The R$5.00 stake allocates R$1.00 to each category. An exact match pays only Sena: R$1.00 × 100,000.
     expect(saved.prizeCents).toBe(10_000_000);
+    expect(saved.prizeAdministrativeFeeCents).toBe(500_000);
+    expect(saved.prizeTransactionFeeCents).toBe(500_000);
+    expect(saved.prizeNetCents).toBe(9_000_000);
+    expect(saved.prizeFeeRuleVersion).toBe("PRIZE_REDEMPTION_FEES_10_PERCENT_V1");
     expect(saved.prizeCreditedAt).not.toBeNull();
     expect(await prisma.auditEvent.count({
       where: { entityType: "Round", entityId: round.id, action: "NUMERIC_ROUND_PRIZES_SETTLED_AUTOMATICALLY" },
