@@ -8,7 +8,7 @@ export async function createCashPixPremioPurchase(
   input: { cashierId: string; idempotencyKey: string; purchaseAmountCents: number },
 ) {
   if (!input.cashierId.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200
-    || !Number.isSafeInteger(input.purchaseAmountCents) || input.purchaseAmountCents < 100
+    || !Number.isSafeInteger(input.purchaseAmountCents) || input.purchaseAmountCents < 500
     || input.purchaseAmountCents > 2_147_483_647) {
     throw new Error("PIX_PREMIO_CASH_PURCHASE_INPUT_INVALID");
   }
