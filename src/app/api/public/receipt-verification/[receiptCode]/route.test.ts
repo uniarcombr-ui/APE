@@ -76,7 +76,7 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
     expect(body.rounds[0].numbers[1]).toMatchObject({ numberValue: "000007", resultStatus: "NAO_PREMIADA" });
   });
 
-  it("previews no fees below the R$1,000.00 threshold for an unprocessed physical prize", async () => {
+  it("previews both 5% fees for an unprocessed physical prize below R$1,000.00", async () => {
     mocks.purchaseFindUnique.mockResolvedValue(purchase({
       cashierId: "cashier-1",
       playerId: null,
@@ -84,8 +84,8 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
         round: { code: "SQ-ROUND-03", status: "COMPLETED", resultNumber: "001234", startsAt: past, resultAt: past, resultPublishedAt: past },
         numericLines: [{
           numberValue: "001234", tensCents: 0, hundredsCents: 0, milharCents: 0, quinaCents: 0, senaCents: 0,
-          ruleVersion: 1, ruleSnapshot: {}, prizeCents: 100, prizeAdministrativeFeeCents: 0,
-          prizeTransactionFeeCents: 0, prizeNetCents: 0, prizeFeeRuleVersion: "LEGACY_NO_FEE_V1",
+          ruleVersion: 1, ruleSnapshot: {}, prizeCents: 100, prizeAdministrativeFeeCents: 5,
+          prizeTransactionFeeCents: 5, prizeNetCents: 90, prizeFeeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
           prizeCreditedAt: null, prizeExpiredAt: null, prizePayout: null, prizePaymentRequest: null,
         }],
       }],
@@ -94,7 +94,7 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
     expect(body.physicalReceiptEligible).toBe(true);
     expect(body.playerPrizeAutoCredit).toBe(false);
     expect(body.rounds[0].numbers[0].prizeFeePreview).toEqual({
-      grossCents: 100, administrativeFeeCents: 0, transactionFeeCents: 0, totalFeeCents: 0, netCents: 100,
+      grossCents: 100, administrativeFeeCents: 5, transactionFeeCents: 5, totalFeeCents: 10, netCents: 90,
     });
   });
 
