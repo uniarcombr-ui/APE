@@ -105,7 +105,7 @@ export function CashierWallet() {
       <span className="player-collapsible-label">Financeiro APE</span>
       <span className="player-collapsible-title">Minha carteira e saque Pix</span>
     </summary>
-    <section className="cashier-compact-summary" aria-label="Carteira consolidada do cambista">
+    <section className="cashier-compact-summary" aria-label="Carteira consolidada do Vendedor">
       {loading && <p>Carregando carteira…</p>}
       {error && <p role="alert" className="note-inline">{error}</p>}
       {notice && <p className="note-inline" role="status">{notice}</p>}
