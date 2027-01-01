@@ -25,7 +25,7 @@ function purchase(overrides: Record<string, unknown> = {}) {
     participations: [{
       round: { code: "SQ-ROUND-01", status: "COMPLETED", resultNumber: "001234", startsAt: past, resultAt: past },
       numericLines: [
-        { numberValue: "001234", tensCents: 0, hundredsCents: 0, milharCents: 0, quinaCents: 0, senaCents: 0, ruleVersion: 1, ruleSnapshot: {}, prizeCents: 100, prizeCreditedAt: new Date() },
+        { numberValue: "001234", tensCents: 0, hundredsCents: 0, milharCents: 0, quinaCents: 0, senaCents: 0, ruleVersion: 1, ruleSnapshot: {}, prizeCents: 100, prizeAdministrativeFeeCents: 5, prizeTransactionFeeCents: 5, prizeNetCents: 90, prizeFeeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1", prizeCreditedAt: new Date() },
         { numberValue: "000007", tensCents: 0, hundredsCents: 0, milharCents: 0, quinaCents: 0, senaCents: 0, ruleVersion: 1, ruleSnapshot: {}, prizeCents: 0, prizeCreditedAt: null },
       ],
     }],
@@ -69,7 +69,10 @@ describe("GET /api/public/receipt-verification/[receiptCode]", () => {
     const body = await (await GET(request, context("sq-12345678"))).json();
     expect(body.valid).toBe(true);
     expect(body.rounds[0].resultNumber).toBe("001234");
-    expect(body.rounds[0].numbers[0]).toMatchObject({ numberValue: "001234", resultStatus: "PREMIADA", prizePaid: true });
+    expect(body.rounds[0].numbers[0]).toMatchObject({
+      numberValue: "001234", resultStatus: "PREMIADA", prizePaid: true,
+      prizeFeePreview: { grossCents: 100, administrativeFeeCents: 5, transactionFeeCents: 5, totalFeeCents: 10, netCents: 90 },
+    });
     expect(body.rounds[0].numbers[1]).toMatchObject({ numberValue: "000007", resultStatus: "NAO_PREMIADA" });
   });
 
