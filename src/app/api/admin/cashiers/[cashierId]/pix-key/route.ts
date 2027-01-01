@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
-import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { encryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 
 export const runtime = "nodejs";
@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       await tx.user.update({
         where: { id: cashier.id },
         data: {
-          pixKeyEncrypted: encryptStorePixKey(parsed.pixKey),
+          pixKeyEncrypted: encryptPixKey(parsed.pixKey),
           pixKeyType: parsed.pixKeyType,
           pixKeyMasked: maskPixKey(parsed.pixKey),
         },
