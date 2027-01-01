@@ -88,14 +88,24 @@ export function CashierPixPremioSale({ appMode = false, onHome }: { appMode?: bo
           if (active) {
             setTitle(issued);
             setStatus("Pagamento confirmado. Título emitido.");
-            if (appMode && window.AndroidPrinter?.imprimirTituloPixPremioJson) {
-              const requestId = makeIdempotencyKey();
-              printRequestId.current = requestId;
-              window.AndroidPrinter.imprimirTituloPixPremioJson(JSON.stringify({
-                groupNumber: issued.groupNumber,
-                luckyNumber: issued.luckyNumber,
-                qrPayload: issued.qrPayload,
-              }), requestId);
+            if (appMode) {
+              const printTitle = window.AndroidPrinter?.imprimirTituloPixPremioJson;
+              if (!printTitle) {
+                setStatus("Título emitido. Impressora Bluetooth indisponível; conecte a impressora para imprimir.");
+              } else {
+                const requestId = makeIdempotencyKey();
+                printRequestId.current = requestId;
+                try {
+                  printTitle(JSON.stringify({
+                    groupNumber: issued.groupNumber,
+                    luckyNumber: issued.luckyNumber,
+                    qrPayload: issued.qrPayload,
+                  }), requestId);
+                } catch {
+                  printRequestId.current = null;
+                  setStatus("Título emitido, mas não foi possível iniciar a impressão. Verifique a impressora.");
+                }
+              }
             }
           }
           return;
