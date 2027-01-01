@@ -66,10 +66,33 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           }
           if (prize === 0) continue;
 
-          // Every winner, online or cashier-issued, follows the same Pix redemption
-          // process. Settlement records the calculated obligation only; it never
-          // credits a wallet or marks the prize paid.
-          pendingPayouts += 1;
+          // Digital Player participation is credited automatically to that Player's
+          // internal wallet. Cashier-issued physical titles have no playerId and
+          // remain outside this wallet flow; their bearer redemption is separate.
+          if (line.participation.purchase.playerId) {
+            const playerId = line.participation.purchase.playerId;
+            await tx.ledgerEntry.createMany({
+              data: [{
+                userId: playerId,
+                participationId: line.participationId,
+                productCode: line.participation.purchase.productCode,
+                type: "PRIZE_CREDIT",
+                amountCents: prize,
+                currency: "BRL",
+                idempotencyKey: "numeric-player-prize-credit:" + line.id,
+                description: "Crédito automático de prêmio Super Sena",
+              }],
+              skipDuplicates: true,
+            });
+            await tx.numericParticipationLine.updateMany({
+              where: { id: line.id, prizeCreditedAt: null },
+              data: { prizeCreditedAt: new Date() },
+            });
+          } else {
+            // Cashier-issued physical title: obligation remains redeemable through
+            // the existing bearer-title payout process, never the Player wallet.
+            pendingPayouts += 1;
+          }
         }
 
         const settlementAction = actorId
