@@ -80,8 +80,10 @@ describe("admin cashiers API", () => {
     expect(response.status).toBe(200);
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { role: "CASHIER" },
-      select: expect.objectContaining({ pixKeyMasked: true, pixKeyType: true }),
+      select: expect.objectContaining({ pixKeyMasked: true, pixKeyType: true, storeId: true }),
     }));
+    expect(mocks.storeFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: { status: "ACTIVE" } }));
+    expect((await response.json()).stores).toEqual([{ id: "store-1", name: "Loja Central" }]);
   });
 
   it("rejects unauthenticated and non-admin access", async () => {
@@ -113,18 +115,26 @@ describe("admin cashiers API", () => {
         username: "vendedor.01",
         role: "CASHIER",
         status: "ACTIVE",
+        storeId: "store-1",
         mustChangePassword: true,
         passwordHash: "password-hash",
         pixKeyEncrypted: "encrypted-pix-key",
       }),
     }));
     expect(mocks.auditCreate).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ actorId: "admin-1", action: "CASHIER_CREATED" }),
+      data: expect.objectContaining({ actorId: "admin-1", action: "CASHIER_CREATED", metadata: expect.objectContaining({ storeId: "store-1" }) }),
     }));
     const body = await response.json();
     expect(body.cashier.pixKeyMasked).toBe("••••••4725");
     expect(JSON.stringify(body)).not.toContain(validInput.pixKey);
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  });
+
+  it("rejects an inactive store before creating the cashier", async () => {
+    mocks.storeFindUnique.mockResolvedValue({ id: "store-1", status: "BLOCKED" });
+    const response = await POST(request("POST", validInput));
+    expect(response.status).toBe(400);
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("maps duplicate usernames to a conflict response", async () => {
