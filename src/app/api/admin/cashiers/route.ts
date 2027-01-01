@@ -39,7 +39,7 @@ async function requireAdmin(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
-  if ("response" in auth) return auth.response;
+  if ("response" in auth) return auth.response!;
   try {
     const cashiers = await authPrisma.user.findMany({
       where: { role: "CASHIER" },
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
   const auth = await requireAdmin(request);
-  if ("response" in auth) return auth.response;
+  if ("response" in auth) return auth.response!;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
