@@ -75,6 +75,7 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
               data: [{
                 userId: playerId,
                 participationId: line.participationId,
+                purchaseId: line.participation.purchase.id,
                 productCode: line.participation.purchase.productCode,
                 type: "PRIZE_CREDIT",
                 amountCents: prize,
