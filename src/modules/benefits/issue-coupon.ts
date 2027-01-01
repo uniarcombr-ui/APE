@@ -170,7 +170,6 @@ async function issueSharedCoupon(
       publicCode: makePublicCode(),
       idempotencyKey: input.idempotencyKey,
       purchaseId: input.purchaseId,
-      storeId: null,
       issuedById: actor?.id ?? null,
       batchId: currentBatch.id,
       numberInBatch: slotCount,
