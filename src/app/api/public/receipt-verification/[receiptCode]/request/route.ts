@@ -45,8 +45,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         payment: { select: { status: true, confirmedAt: true } },
       } });
       if (!purchase) throw new Error("RECEIPT_NOT_FOUND");
-      // Only cashier-issued bearer titles may request a public Asaas payout.
-      // Digital Player prizes are credited automatically to the Player wallet.
       if (!purchase.cashierId || purchase.playerId) throw new Error("PHYSICAL_RECEIPT_ONLY");
       const confirmed = purchase.status === "CONFIRMED" && !!purchase.confirmedAt &&
         (purchase.paymentMethod === "CASH" || purchase.paymentMethod === "WALLET" ||
@@ -78,26 +76,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         participation: { select: { round: { select: { resultNumber: true, resultPublishedAt: true } } } },
         prizePaymentRequest: { select: { id: true, requestedAt: true, status: true, providerTransferStatus: true, batchId: true, grossCents: true, administrativeFeeCents: true, transactionFeeCents: true, netCents: true, feeRuleVersion: true, batch: { select: { status: true, providerTransferStatus: true } } } },
       }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
-      // A timely request remains eligible for recovery after the public
-      // seven-day window, but only the terminal-provider checks below can
-      // unlock a retry. Unrequested expired prizes are excluded.
       const candidateNow = new Date();
       const candidates = candidateRows.filter(line =>
-        isNumericPrizeClaimWindowOpen(
-          line.participation.round.resultPublishedAt,
-          line.prizePaymentRequest?.requestedAt ?? null,
-          candidateNow,
-        ),
+        isNumericPrizeClaimWindowOpen(line.participation.round.resultPublishedAt, line.prizePaymentRequest?.requestedAt ?? null, candidateNow),
       );
       if (!candidates.length || !candidates.some(line => line.id === selected.id)) throw new Error("PRIZE_NOT_AVAILABLE");
       if (candidates.some(line => {
         const previous = line.prizePaymentRequest;
         if (!previous) return false;
-        // Retry only after the provider's canonical state is terminal and
-        // both the request and its original batch agree on FAILED/CANCELLED.
-        // Timeouts, missing IDs and ambiguous reconciliation remain locked.
+        // Only definitive terminal provider states unlock retry. Ambiguous states remain locked.
         const requestFailed = previous.status === "FAILED"
-          && (previous.providerTransferStatus === "FAILED" || previous.providerTransferStatus === "CANCELLED");
+          && ["FAILED", "CANCELLED", "REJECTED"].includes(previous.providerTransferStatus ?? "");
         const batchFailed = previous.batch?.status === "FAILED"
           && previous.batch.providerTransferStatus === previous.providerTransferStatus;
         return !(previous.batchId && requestFailed && batchFailed);
@@ -116,8 +105,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         return { id: line.id, grossCents, oldRequestId: line.prizePaymentRequest?.id ?? null };
       });
       const calculatedFees = calculatePrizeFeeBatch(feeLines);
-      // A retry must reuse each line's original immutable fee snapshot. Only
-      // first-time requests calculate a new snapshot under the current rule.
       const allocationsList = calculatedFees.allocations.map(item => {
         const previous = candidates.find(line => line.id === item.id)?.prizePaymentRequest;
         if (!previous) return item;
@@ -141,7 +128,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
         netCents: sum.netCents + item.netCents,
       }), { grossCents: 0, administrativeFeeCents: 0, transactionFeeCents: 0, netCents: 0 });
       if (!Object.values(fees).every(Number.isSafeInteger)) throw new Error("PRIZE_FEE_SNAPSHOT_MISMATCH");
-      // Persist the complete fee allocation before requesting the provider transfer.
 
       const batchId = "ppb_" + randomUUID().replace(/-/g, "");
       const now = new Date();
@@ -151,8 +137,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
       await tx.prizePaymentBatch.create({ data: {
         id: batchId, purchaseId: purchase.id,
         pixKey: null, pixKeyEncrypted: encryptedPixKey, pixKeyMasked: maskPixKey(input.pixKey), pixKeyType: input.pixKeyType,
-        holderName: null,
-        holderCpfMasked: "Não informado",
+        holderName: null, holderCpfMasked: "Não informado",
         grossCents: fees.grossCents, administrativeFeeCents: fees.administrativeFeeCents,
         transactionFeeCents: fees.transactionFeeCents, netCents: fees.netCents,
         feeRuleVersion: "physical-prize-fees-v2", status: "PROCESSING",
@@ -201,11 +186,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
     let transferStatus = "PROCESSING";
     try {
       const transfer = await createAsaasPixTransfer({
-        amountCents: batch.netCents,
-        pixKey: batch.pixKey,
-        pixKeyType: batch.pixKeyType,
-        externalReference: batch.paymentReference,
-        description: "APE - prêmio Super Sena",
+        amountCents: batch.netCents, pixKey: batch.pixKey, pixKeyType: batch.pixKeyType,
+        externalReference: batch.paymentReference, description: "APE - prêmio Super Sena",
       });
       if (!transfer.id) throw new Error("ASAAS_TRANSFER_ID_MISSING");
       transferId = transfer.id;
@@ -239,15 +221,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
             data: { status: "FAILED", providerTransferStatus: "REJECTED", providerTransferFailureReason: reason },
           });
           await tx.auditEvent.create({ data: {
-            action: "NUMERIC_PRIZE_BATCH_PROVIDER_REJECTED",
-            entityType: "PrizePaymentBatch", entityId: batch.id,
+            action: "NUMERIC_PRIZE_BATCH_PROVIDER_REJECTED", entityType: "PrizePaymentBatch", entityId: batch.id,
             metadata: { provider: "ASAAS", httpStatus: status, providerCode: providerCode || null, reason },
           } });
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         transferStatus = "REJECTED";
       }
-      // Timeouts, throttling, conflicts and 5xx responses are ambiguous. Keep
-      // the reservation locked and let reconciliation query the exact reference.
     }
     return NextResponse.json({ success: true, batch: {
       id: batch.id, grossCents: batch.grossCents, administrativeFeeCents: batch.administrativeFeeCents,
