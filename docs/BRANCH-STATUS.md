@@ -1170,3 +1170,13 @@ Esta seção substitui expressamente qualquer decisão anterior deste documento 
 - **Não considerar loja removida integralmente do código** e não declarar TypeScript, lint, testes ou CI aprovados. A validação completa ainda não foi executada.
 - O banco novo e vazio não exige migração de dados legados. A estratégia de migrations/schema inicial deve refletir a arquitetura limpa, sem transportar estruturas de loja.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.48. Remoção de verificação de dados legados na migração de retirada de lojas (01/01/2027)
+
+- A migração `prisma/migrations/20270101040000_remove_store_domain/migration.sql` continha uma verificação que interrompia a instalação caso encontrasse estados antigos de cupons de loja ou pagamentos de mercadoria.
+- Essa verificação pressupunha a existência de dados operacionais anteriores, incompatível com a premissa fundamental da APE: instalação em banco novo e vazio, sem histórico legado a preservar ou reconciliar.
+- O bloco de verificação foi removido. A migração agora remove diretamente as estruturas de loja e os estados exclusivos desse domínio ao construir o schema inicial.
+- Commit: `f944cace63779751d8f41c8ebc6d0e79af5028cc`.
+- A validação da cadeia completa de migrations em PostgreSQL vazio deve confirmar a alteração. Não declarar CI aprovada antes da execução correspondente.
+- Não fazer merge, deploy ou empacotar APK.
