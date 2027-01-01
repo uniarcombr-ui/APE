@@ -81,7 +81,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       printRequestIdRef.current = null;
       setPrinting(false);
       setPrintMessage(detail.success ? "Título de Capitalização impresso." : (detail.error ?? "Falha na impressão."));
-      if (detail.success && appMode) window.setTimeout(newSale, 700);
     }
     window.addEventListener("ape:pix-premio-print-result", onPrintResult);
     return () => window.removeEventListener("ape:pix-premio-print-result", onPrintResult);
