@@ -10,7 +10,7 @@ function money(cents: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
-export function NumericGamePurchaseForm() {
+export function NumericGamePurchaseForm({ appMode = false }: { appMode?: boolean }) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("PIX");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -22,6 +22,8 @@ export function NumericGamePurchaseForm() {
   const [completed, setCompleted] = useState(false);
   const [cashConfirmationOpen, setCashConfirmationOpen] = useState(false);
   const idempotency = useRef<string | null>(null);
+  const printedReceiptCode = useRef<string | null>(null);
+  const [luckyNumber, setLuckyNumber] = useState<string | null>(null);
 
   useEffect(() => {
     if (!purchase?.id) return;
@@ -36,12 +38,24 @@ export function NumericGamePurchaseForm() {
         if (!response.ok) return;
         const body = await response.json();
         if (!active) return;
-        if (body.receiptReady) {
+        if (body.receiptReady && typeof body.receiptCode === "string") {
+          const verified = await fetch("/api/public/receipt-verification/" + encodeURIComponent(body.receiptCode), { cache: "no-store" });
+          const receipt = await verified.json();
+          if (!verified.ok || receipt.valid !== true || receipt.status !== "CONFIRMED") throw new Error(receipt.message ?? "Não foi possível validar o título confirmado.");
+          const numbers = Array.isArray(receipt.rounds) ? receipt.rounds.flatMap((round: { numbers?: Array<{ numberValue?: unknown }> }) => Array.isArray(round.numbers) ? round.numbers : []) : [];
+          const number = numbers[0]?.numberValue;
+          if (numbers.length !== 1 || typeof number !== "string" || !/^[0-9]{6}$/.test(number)) throw new Error("O número da sorte ainda não está disponível para impressão.");
+          setLuckyNumber(number);
           setCompleted(true);
-          setMessage("Pagamento confirmado. O bilhete foi emitido.");
+          setMessage("Pagamento confirmado. Título de Capitalização emitido.");
           setPurchase(null);
           setPixCheckout(null);
           setPixModalOpen(false);
+          if (appMode && printedReceiptCode.current !== body.receiptCode && window.AndroidPrinter?.imprimirSuperSenaReciboJson) {
+            const requestId = crypto.randomUUID();
+            printedReceiptCode.current = body.receiptCode;
+            window.AndroidPrinter.imprimirSuperSenaReciboJson(JSON.stringify({ luckyNumber: number, qrPayload: window.location.origin + "/verificar-recibo/" + encodeURIComponent(body.receiptCode) }), requestId);
+          }
           idempotency.current = null;
         } else if (body.paymentTerminal || ["FAILED", "CANCELLED", "EXPIRED"].includes(body.paymentStatus ?? "") || body.purchaseStatus === "CANCELLED") {
           setPurchase(null);
@@ -60,7 +74,7 @@ export function NumericGamePurchaseForm() {
     void check();
     const timer = window.setInterval(() => { void check(); }, 3000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [purchase?.id]);
+  }, [purchase?.id, appMode]);
 
   function reset() {
     setPurchase(null);
@@ -70,6 +84,8 @@ export function NumericGamePurchaseForm() {
     setMessage("");
     setError("");
     setPixCopied(false);
+    setLuckyNumber(null);
+    printedReceiptCode.current = null;
     idempotency.current = null;
   }
 
@@ -90,9 +106,7 @@ export function NumericGamePurchaseForm() {
       if (!response.ok) throw new Error(body.error ?? "Não foi possível registrar a venda.");
       const created = body.purchase as Purchase;
       if (body.receiptReady) {
-        setCompleted(true);
-        setMessage("Pagamento confirmado. O bilhete foi emitido.");
-        idempotency.current = null;
+        setPurchase(created);
       } else {
         setPurchase(created);
         setMessage(typeof body.message === "string" ? body.message : "Aguardando confirmação.");
@@ -148,7 +162,8 @@ export function NumericGamePurchaseForm() {
 
       {completed && (
         <div role="status" className="note-inline">
-          {message || "Recebimento registrado. Aguardando a alocação do bilhete para liberar o recibo."}
+          {message || "Recebimento registrado. Aguardando a alocação do título para liberar a consulta."}
+          {luckyNumber && <p>Nº DA SORTE: <strong>{luckyNumber}</strong></p>}
           <button type="button" className="secondary-button" onClick={reset}>Nova operação</button>
         </div>
       )}
