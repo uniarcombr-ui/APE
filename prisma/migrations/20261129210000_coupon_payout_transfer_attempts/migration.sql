@@ -25,37 +25,8 @@ CREATE TABLE "CouponPayoutTransferAttempt" (
     CONSTRAINT "CouponPayoutTransferAttempt_pkey" PRIMARY KEY ("id")
 );
 
--- Preserve every existing payout as its first recorded transfer attempt.
-INSERT INTO "CouponPayoutTransferAttempt" (
-    "id", "payoutId", "attemptNumber", "idempotencyKey", "externalReference",
-    "provider", "providerTransferId", "status", "providerStatus",
-    "providerReceiptUrl", "providerFailureReason", "amountCents",
-    "pixKeyCiphertext", "pixKeyMasked", "pixKeyType", "requestedAt",
-    "paidAt", "createdAt", "updatedAt"
-)
-SELECT
-    'cpta_' || md5(p."id"),
-    p."id",
-    1,
-    p."idempotencyKey",
-    p."externalReference",
-    p."provider",
-    p."providerTransferId",
-    p."status",
-    p."providerStatus",
-    p."providerReceiptUrl",
-    p."providerFailureReason",
-    p."amountCents",
-    p."pixKeyCiphertext",
-    p."pixKeyMasked",
-    p."pixKeyType",
-    p."requestedAt",
-    p."paidAt",
-    p."createdAt",
-    p."updatedAt"
-FROM "CouponPayout" p;
-
-CREATE UNIQUE INDEX "CouponPayoutTransferAttempt_idempotencyKey_key"
+-- No historical payouts exist in the clean-start database. New transfers create
+-- their first attempt through the application flow.\n\nCREATE UNIQUE INDEX "CouponPayoutTransferAttempt_idempotencyKey_key"
     ON "CouponPayoutTransferAttempt"("idempotencyKey");
 CREATE UNIQUE INDEX "CouponPayoutTransferAttempt_providerTransferId_key"
     ON "CouponPayoutTransferAttempt"("providerTransferId");
