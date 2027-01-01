@@ -988,3 +988,14 @@ Nenhuma implementação de saque, alteração de schema ou integração Zabbix f
 - Os testes de integração PostgreSQL e a suíte completa precisam executar após a geração do Prisma Client com o novo schema. Não há resultado de CI aprovado para o conjunto final de commits desta etapa.
 
 O APK continua sem empacotamento, merge ou deploy.
+
+
+## 10.38. Notificações, Zabbix e interface do saque (01/01/2027)
+
+- Foi criado o modelo persistente `UserNotification` com chave de idempotência e a API autenticada `/api/account/notifications` para listar notificações e marcá-las como lidas.
+- O webhook canônico do Asaas grava notificação para o titular quando o saque termina em PAID ou FAILED/CANCELLED. A falha definitiva de saldo da plataforma também gera notificação e devolve o valor na mesma transação.
+- Foi criado `src/modules/wallet/zabbix-alert.ts`. A recusa por saldo insuficiente envia evento JSON para `ZABBIX_WEBHOOK_URL` (token opcional em `ZABBIX_WEBHOOK_TOKEN`). A chamada é best-effort e não condiciona a reserva, devolução ou bloqueio financeiro.
+- `.env.example` documenta o hook. A chave `STORE_PIX_KEY_ENCRYPTION_KEY` protege agora as chaves Pix de lojas e usuários.
+- A interface `CashierWallet` deixou de solicitar a chave a cada saque e passou a usar a chave cadastrada pelo Administrador Geral, exibindo somente a versão mascarada. A API de carteira do Jogador expõe a própria chave mascarada e permite seu cadastro/atualização.
+
+**Pendências restantes:** integrar uma interface visual de carteira/saque e notificações na área do Jogador; verificar a interface do Vendedor com os novos estados; validar os códigos reais de saldo insuficiente emitidos pelo Asaas; adicionar testes automatizados específicos do serviço compartilhado, webhook Withdrawal, reconciliação, lockout e entrega de alertas. A integração Zabbix depende de configurar um endpoint compatível no ambiente. Nenhum teste é considerado aprovado até o CI concluir.
