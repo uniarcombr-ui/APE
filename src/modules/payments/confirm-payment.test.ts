@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { confirmPixPayment } from "./confirm-payment";
+const issueCoupon = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/benefits/issue-coupon", () => ({
+  issueCouponInTransaction: issueCoupon,
+}));
+
 
 const now = new Date("2026-10-30T15:35:00.123Z");
 const oldRound = {
@@ -163,4 +168,61 @@ describe("confirmPixPayment next-valid-round allocation", () => {
     }));
   });
 
+});
+
+
+describe("confirmPixPayment Pix Prêmio", () => {
+  it("issues the title and seller commission atomically only after Mercado Pago confirmation", async () => {
+    const coupon = { id: "coupon-1", publicCode: "public-code-1" };
+    const batch = { id: "batch-1", sequenceNumber: 7 };
+    issueCoupon.mockResolvedValue({ coupon, batch, replayed: false });
+    const paymentUpdate = vi.fn().mockResolvedValue({});
+    const purchaseUpdate = vi.fn().mockResolvedValue({});
+    const commissionCreate = vi.fn().mockResolvedValue({});
+    const auditCreate = vi.fn().mockResolvedValue({});
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      payment: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: "payment-1", purchaseId: "purchase-1", status: "PENDING",
+          amountCents: 500, provider: "MERCADO_PAGO",
+          purchase: {
+            status: "PENDING_PAYMENT", productCode: "PIX_PREMIO", paymentMethod: "PIX",
+            totalCents: 500, receiptCode: null, cashierId: "cashier-1", playerId: null,
+          },
+        }),
+        update: paymentUpdate,
+      },
+      purchase: { update: purchaseUpdate },
+      cashierCommission: { create: commissionCreate },
+      auditEvent: { create: auditCreate },
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)),
+    };
+
+    const result = await confirmPixPayment(prisma as never, {
+      paymentId: "payment-1", providerStatus: "processed", providerStatusDetail: "accredited",
+    });
+
+    expect(issueCoupon).toHaveBeenCalledWith(tx, {
+      issuedById: "cashier-1",
+      idempotencyKey: "pix-premio-payment-purchase-1",
+      purchaseAmountCents: 500,
+      purchaseId: "purchase-1",
+    });
+    expect(paymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "payment-1" }, data: expect.objectContaining({ status: "CONFIRMED" }),
+    }));
+    expect(purchaseUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "purchase-1" }, data: expect.objectContaining({ status: "CONFIRMED", receiptCode: "public-code-1" }),
+    }));
+    expect(commissionCreate).toHaveBeenCalledWith({ data: {
+      purchaseId: "purchase-1", cashierId: "cashier-1", rateBasisPoints: 2000, amountCents: 100,
+    } });
+    expect(auditCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ action: "PIX_PREMIO_PAYMENT_CONFIRMED", entityId: "purchase-1" }),
+    }));
+    expect(result).toEqual({ outcome: "confirmed", receiptCode: "public-code-1" });
+  });
 });
