@@ -245,6 +245,17 @@ async function issueSharedCoupon(
             where: { id: winner.id },
             data: { status: "REDEEMED", redeemedAt: now },
           });
+          await tx.userNotification.createMany({
+            data: [{
+              userId: purchase.playerId,
+              category: "PRIZE_CREDIT",
+              title: "Prêmio Pix Prêmio creditado",
+              message: "Seu prêmio foi creditado automaticamente na carteira digital. Você já pode consultar o saldo e solicitar um saque.",
+              idempotencyKey: "pix-premio-prize-notification:" + winner.id,
+              metadata: { couponId: winner.id, purchaseId: purchase.id, amountCents },
+            }],
+            skipDuplicates: true,
+          });
         }
       }
     }
