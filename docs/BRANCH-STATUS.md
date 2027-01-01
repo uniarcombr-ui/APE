@@ -914,3 +914,20 @@ A leitura do schema e dos serviços de liquidação na branch confirma que a dis
 **Decisão técnica para a próxima alteração:** antes de escrever código, mapear todos os pontos de criação/consumo de LedgerEntry e Withdrawal e a confirmação do webhook Asaas. Definir uma carteira lógica por usuário com saldos segregados por finalidade ou, preferencialmente, um ledger comum com classificação de origem/finalidade obrigatória e consultas de saldo que nunca misturem comissão de CASHIER com prêmio de PLAYER. O crédito PRIZE_CREDIT deve ser idempotente e ligado à obrigação premiada; o saque do Jogador deve reservar apenas saldo elegível do próprio Jogador, aceitar qualquer valor positivo até o disponível, e confirmar a saída somente após confirmação canônica Asaas. Não presumir que a chave Pix informada no saque do Cambista seja uma chave já cadastrada ou reutilizável pelo Jogador.
 
 **Estado:** auditoria de rota, interface, enum e teste concluída nesta etapa. Nenhuma alteração de schema, rota, serviço, webhook ou interface de produção foi feita. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
+
+
+### 10.35 — Lacuna crítica na autorização e conciliação Asaas de saques (01/01/2027)
+
+A inspeção de src/app/api/payments/asaas/transfers/authorize/route.ts e src/app/api/payments/asaas/transfers/webhook/route.ts encontrou uma lacuna que deve ser resolvida antes de considerar qualquer saque de carteira operacional:
+
+- A autorização prévia de transferências Asaas procura o ID somente em CouponPayoutTransferAttempt e PrizePaymentBatch. Não consulta Withdrawal. Uma transferência de saque criada a partir de Withdrawal não é reconhecida por essa autorização e tende a ser recusada como operação não localizada.
+- O webhook de transferências Asaas também processa somente CouponPayoutTransferAttempt e PrizePaymentBatch/PrizePaymentRequest. Não localiza nem atualiza Withdrawal, não registra WITHDRAWAL_PAID após confirmação canônica e não lança WITHDRAWAL_RELEASE em caso de falha/cancelamento.
+- O modelo Withdrawal contém providerTransferId e campos de estado do provedor, mas esses campos não bastam sem uma ramificação de autorização e conciliação ligada ao registro de saque.
+- O endpoint de autorização valida estado, valor e destino Pix para os dois tipos atualmente suportados; a futura ramificação Withdrawal precisa manter validação equivalente, incluindo ID de transferência, external reference, valor, destino Pix criptografado, proprietário, estado e vínculo com a reserva contábil.
+- O webhook já consulta o estado canônico da transferência no Asaas e trata notificações como sinal de atualização; a ramificação Withdrawal deve reutilizar esse padrão, com idempotência de evento e transição única de estado.
+
+**Implicação:** não se deve habilitar saque de Jogador nem declarar o saque de Cambista plenamente reconciliado com Asaas até existir tratamento explícito de Withdrawal nos dois endpoints. A auditoria também deve confirmar o caminho atual de saque do Cambista, pois a rota POST apenas cria Withdrawal e reserva saldo; o código inspecionado não demonstra que essa solicitação seja automaticamente enviada ao Asaas.
+
+**Plano de correção:** desenhar uma máquina de estados única de Withdrawal com autorização Asaas e webhook canônico, mas validar papel e finalidade do saldo na criação da solicitação. Em caso DONE, marcar PAID uma única vez e registrar WITHDRAWAL_PAID; em FAILED/CANCELLED, liberar a reserva uma única vez por WITHDRAWAL_RELEASE e registrar histórico/auditoria. Transferência sem vínculo, valor ou destino divergente deve ser recusada. A operação deve ser idempotente e protegida contra concorrência e eventos fora de ordem.
+
+**Estado:** achado de auditoria registrado. Nenhuma alteração em endpoint, serviço, schema, webhook ou interface foi feita nesta etapa; nenhuma transferência real foi iniciada.
