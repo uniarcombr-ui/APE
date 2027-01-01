@@ -58,18 +58,18 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           if (line.prizeCents !== null && line.prizeCents !== prize) {
             throw new RoundSettlementError("Stored numeric prize differs from deterministic recalculation for line " + line.id, "INCONSISTENT_SETTLEMENT");
           }
-          const feeSnapshot = line.prizeFeeRuleVersion
+          const feeSnapshot = line.prizeCents === null
             ? {
+                ...calculatePrizeFees(prize),
+                feeRuleVersion: CURRENT_PRIZE_FEE_RULE_VERSION,
+              }
+            : {
                 administrativeFeeCents: line.prizeAdministrativeFeeCents,
                 transactionFeeCents: line.prizeTransactionFeeCents,
                 netCents: line.prizeNetCents,
                 feeRuleVersion: line.prizeFeeRuleVersion,
-              }
-            : {
-                ...calculatePrizeFees(prize),
-                feeRuleVersion: CURRENT_PRIZE_FEE_RULE_VERSION,
               };
-          if (line.prizeCents === null || !line.prizeFeeRuleVersion) {
+          if (line.prizeCents === null) {
             await tx.numericParticipationLine.update({
               where: { id: line.id },
               data: {
