@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
-import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { encryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { requestWalletWithdrawal } from "@/modules/wallet/request-withdrawal";
 
@@ -98,7 +98,7 @@ export async function PATCH(request: NextRequest) {
       await tx.user.update({
         where: { id: user.id },
         data: {
-          pixKeyEncrypted: encryptStorePixKey(input.pixKey),
+          pixKeyEncrypted: encryptPixKey(input.pixKey),
           pixKeyType: input.pixKeyType,
           pixKeyMasked,
         },
