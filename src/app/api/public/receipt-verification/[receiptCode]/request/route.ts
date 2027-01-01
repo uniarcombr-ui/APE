@@ -6,7 +6,7 @@ import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { getNumericPrizeReview } from "@/domain/numeric-prize-review";
 import { isNumericPrizeClaimWindowOpen } from "@/domain/numeric-prize-claim-window";
 import { calculatePrizeFeeBatch } from "@/domain/prize-fees";
-import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { encryptPixKey } from "@/lib/wallet/pix-key-encryption";
 import { createAsaasPixTransfer } from "@/modules/payments/asaas";
 
 export const runtime = "nodejs";
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
 
       const batchId = "ppb_" + randomUUID().replace(/-/g, "");
       const now = new Date();
-      const encryptedPixKey = encryptStorePixKey(input.pixKey);
+      const encryptedPixKey = encryptPixKey(input.pixKey);
       const paymentReference = "ape-numeric-prize-batch-" + batchId;
       const allocations = new Map(fees.allocations.map(item => [item.id, item]));
       await tx.prizePaymentBatch.create({ data: {
