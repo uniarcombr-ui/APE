@@ -198,7 +198,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
       paymentId: "payment-pix-premio",
       providerStatus: "approved",
       providerStatusDetail: "accredited",
-    })).rejects.toThrow("Pix Premio payment does not match an eligible cashier purchase");
+    })).rejects.toThrow("Pix Premio payment does not match an eligible player or seller purchase");
     expect(couponMocks.issueCouponInTransaction).not.toHaveBeenCalled();
   });
 });
