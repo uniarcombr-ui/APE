@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
+import { requestWalletWithdrawal } from "@/modules/wallet/request-withdrawal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -111,5 +112,39 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, pixKeyMasked, pixKeyType: input.pixKeyType }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível salvar a chave Pix." }, { status: 500, headers });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host")?.trim().toLowerCase();
+  if (!origin || !host) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  try {
+    const parsedOrigin = new URL(origin);
+    if (!["http:", "https:"].includes(parsedOrigin.protocol) || parsedOrigin.host.toLowerCase() !== host) {
+      return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+    }
+  } catch {
+    return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  }
+
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
+  if (user.role !== "PLAYER" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+
+  try {
+    const withdrawal = await requestWalletWithdrawal(user.id, "PLAYER");
+    return NextResponse.json({
+      success: true,
+      withdrawal,
+      message: "Saque encaminhado ao Asaas. A confirmação será atualizada após retorno do banco.",
+    }, { status: 202, headers });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "INSUFFICIENT_AVAILABLE_BALANCE") return NextResponse.json({ error: "Não há saldo disponível para sacar." }, { status: 409, headers });
+    if (code === "PIX_KEY_NOT_REGISTERED") return NextResponse.json({ error: "Cadastre sua chave Pix antes de solicitar o saque." }, { status: 409, headers });
+    if (code === "WITHDRAWAL_ALREADY_IN_PROGRESS") return NextResponse.json({ error: "Já existe um saque em processamento." }, { status: 409, headers });
+    if (code === "WITHDRAWAL_TEMPORARILY_BLOCKED") return NextResponse.json({ error: "Saques temporariamente bloqueados. Tente novamente após o prazo informado." }, { status: 423, headers });
+    return NextResponse.json({ error: "Não foi possível solicitar o saque." }, { status: 500, headers });
   }
 }
