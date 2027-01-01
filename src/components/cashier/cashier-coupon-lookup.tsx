@@ -147,8 +147,6 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       WINNER: "Premiado",
       REDEEMED: "Resgatado",
       EXPIRED: "Expirado",
-      STORE_CLAIMABLE: "Prêmio abandonado disponível para a loja",
-      STORE_REDEEMED: "Prêmio abandonado resgatado pela loja",
     };
     return labels[coupon.status] ?? coupon.status;
   }
