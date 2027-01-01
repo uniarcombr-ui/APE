@@ -1,5 +1,8 @@
 # Auditoria de adaptação — legado numérico para Plataforma de Benefícios
 
+> **AUDITORIA HISTÓRICA / NÃO NORMATIVA (01/01/2027):** este arquivo registra observações sobre uma arquitetura anterior com Store/STORE_ADMIN. Não é fonte de requisitos da APE nova e não autoriza preservar lojas por compatibilidade. A decisão atual elimina lojas e vincula a operação diretamente ao usuário Vendedor. Consulte `docs/INTEGRACAO_PRODUTOS_APE.md` e a seção 10.46 de `docs/BRANCH-STATUS.md`.
+
+
 Data: 29/11/2026  
 Branch de trabalho: work/benefits-platform-cleanup  
 Escopo: autenticação, rotas, scheduler, páginas, administração, maquininha, impressão, domínio de cupons, documentação e preservação do banco.
