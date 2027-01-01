@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { FormEvent } from "react";
-
 type Withdrawal = {
   id: string;
   amountCents: number;
@@ -23,6 +21,8 @@ type CommissionEntry = {
 type Wallet = {
   availableCents: number;
   lockedCents: number;
+  pixKeyMasked: string | null;
+  withdrawalBlockedUntil: string | null;
   commissionEntries: CommissionEntry[];
   withdrawals: Withdrawal[];
 };
@@ -39,8 +39,6 @@ const statusLabel: Record<string, string> = {
 
 export function CashierWallet() {
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [pixKey, setPixKey] = useState("");
-  const [pixKeyType, setPixKeyType] = useState("CPF");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -72,8 +70,7 @@ export function CashierWallet() {
     };
   }, [load]);
 
-  async function requestWithdrawal(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function requestWithdrawal() {
     setSubmitting(true);
     setError("");
     setNotice("");
@@ -81,12 +78,13 @@ export function CashierWallet() {
       const response = await fetch("/api/cashier/wallet", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pixKey, pixKeyType }),
+        body: JSON.stringify({}),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Não foi possível solicitar o saque.");
-      setPixKey("");
-      setNotice("Solicitação registrada. O valor disponível foi reservado para este saque.");
+      setNotice(body.withdrawal?.status === "FAILED"
+        ? "O Asaas informou saldo insuficiente na conta da plataforma. Seu saldo foi devolvido e o saque ficará bloqueado por uma hora."
+        : "Saque encaminhado ao Asaas. O saldo disponível foi reservado.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao solicitar saque.");
@@ -109,19 +107,10 @@ export function CashierWallet() {
         <article className="cashier-summary-tile"><span>Comissões bloqueadas</span><strong>{wallet ? money(wallet.lockedCents) : "—"}</strong></article>
       </div>
       <p className="note-inline">A carteira reúne comissões liberadas dos produtos APE. Valores bloqueados aguardam a quitação do repasse do produto de origem.</p>
-      <form className="cashier-wallet-form" onSubmit={requestWithdrawal}>
+      <form className="cashier-wallet-form" onSubmit={(event) => { event.preventDefault(); void requestWithdrawal(); }}>
         <h3>Solicitar saque do saldo disponível</h3>
-        <label htmlFor="cashier-wallet-pix-type">Tipo de chave Pix</label>
-        <select id="cashier-wallet-pix-type" value={pixKeyType} onChange={(event) => setPixKeyType(event.target.value)}>
-          <option value="CPF">CPF</option>
-          <option value="CNPJ">CNPJ</option>
-          <option value="EMAIL">E-mail</option>
-          <option value="PHONE">Telefone</option>
-          <option value="EVP">Chave aleatória</option>
-        </select>
-        <label htmlFor="cashier-wallet-pix-key">Chave Pix</label>
-        <input id="cashier-wallet-pix-key" value={pixKey} onChange={(event) => setPixKey(event.target.value)} required maxLength={200} autoComplete="off" />
-        <button type="submit" disabled={submitting || !wallet || wallet.availableCents <= 0}>
+        <p>Chave Pix cadastrada pelo Administrador Geral: <strong>{wallet?.pixKeyMasked ?? "Não cadastrada"}</strong></p>
+        <button type="submit" disabled={submitting || !wallet || wallet.availableCents <= 0 || !wallet.pixKeyMasked}>
           {submitting ? "Enviando…" : "Sacar todo o saldo disponível"}
         </button>
         <small>O saque utiliza todo o saldo disponível consolidado. Valores bloqueados não são incluídos.</small>
