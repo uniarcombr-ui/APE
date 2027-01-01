@@ -787,8 +787,8 @@ model Coupon {
   publicCode                 String       @unique
   idempotencyKey             String       @unique
   purchaseId                 String?      @unique
-  storeId                    String
-  issuedById                 String
+  storeId                    String?
+  issuedById                 String?
   batchId                    String
   numberInBatch              Int
   purchaseAmountCents        Int
@@ -804,8 +804,8 @@ model Coupon {
   redeemedAt                 DateTime?
   storeClaimedAt             DateTime?
   storeClaimedById           String?
-  store                      Store        @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  issuedBy                   User         @relation("CouponIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
+  store                      Store?       @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  issuedBy                   User?        @relation("CouponIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
   storeClaimedBy             User?        @relation("CouponStoreClaimer", fields: [storeClaimedById], references: [id], onDelete: Restrict)
   batch                      CouponBatch  @relation("CouponBatchMembers", fields: [batchId], references: [id], onDelete: Restrict)
   purchase                   Purchase?    @relation(fields: [purchaseId], references: [id], onDelete: Restrict)

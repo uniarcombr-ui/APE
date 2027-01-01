@@ -22,7 +22,7 @@ export async function confirmPixPayment(
           where: { id: input.paymentId },
           select: {
             id: true, purchaseId: true, status: true, amountCents: true, provider: true,
-            purchase: { select: { status: true, productCode: true, paymentMethod: true, totalCents: true, receiptCode: true, cashierId: true,
+            purchase: { select: { status: true, productCode: true, paymentMethod: true, totalCents: true, receiptCode: true, cashierId: true, playerId: true,
               numericIntent: { select: { roundCount: true, numbers: true, allocation: true, ruleVersion: true, ruleSnapshot: true } },
             } },
           },
@@ -39,12 +39,12 @@ export async function confirmPixPayment(
         if (paymentRow.amountCents !== paymentRow.purchase.totalCents) throw new Error("Persisted payment and purchase totals do not match");
 
         if (paymentRow.purchase.productCode === "PIX_PREMIO") {
-          if (paymentRow.provider !== "MERCADO_PAGO" || paymentRow.purchase.paymentMethod !== "PIX"
-            || !paymentRow.purchase.cashierId) {
-            throw new Error("Pix Premio payment does not match an eligible cashier purchase");
+          if (paymentRow.provider !== "MERCADO_PAGO" || paymentRow.purchase.paymentMethod !== "PIX" ||
+              Boolean(paymentRow.purchase.cashierId) === Boolean(paymentRow.purchase.playerId)) {
+            throw new Error("Pix Premio payment does not match an eligible player or seller purchase");
           }
           const issued = await issueCouponInTransaction(tx, {
-            issuedById: paymentRow.purchase.cashierId,
+            issuedById: paymentRow.purchase.cashierId ?? null,
             idempotencyKey: "pix-premio-payment-" + paymentRow.purchaseId,
             purchaseAmountCents: paymentRow.amountCents,
             purchaseId: paymentRow.purchaseId,
@@ -59,7 +59,7 @@ export async function confirmPixPayment(
             where: { id: paymentRow.purchaseId },
             data: { status: "CONFIRMED", confirmedAt: new Date(), receiptCode },
           });
-          // Both products use the same 20% cashier commission contract.
+          // Seller-originated titles receive the 20% seller commission; direct player purchases do not.
           // Record it against the canonical Purchase so the shared settlement
           // can aggregate Pix Prêmio and Super Sena in one daily closing.
           if (paymentRow.purchase.cashierId) {

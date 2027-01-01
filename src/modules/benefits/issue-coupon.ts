@@ -26,12 +26,23 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
-export function calculatePrizeAllocationCents(totalSalesCents: bigint, winnersCount: number) {
-  if (typeof totalSalesCents !== "bigint" || totalSalesCents < 0n || (!Number.isSafeInteger(winnersCount) || winnersCount < PIX_PREMIO_MIN_WINNERS)) {
+export function calculatePrizeAllocationCents(
+  members: Array<{ purchaseAmountCents: number; platformFeeCents: number }>,
+  winnersCount: number,
+) {
+  if (!Array.isArray(members) || members.length === 0 || !Number.isSafeInteger(winnersCount) || winnersCount < PIX_PREMIO_MIN_WINNERS) {
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
-  const prizePoolCents = (totalSalesCents * BigInt(PIX_PREMIO_PRIZE_BPS)) / 10_000n;
-  const platformShareCents = (totalSalesCents * BigInt(PIX_PREMIO_PLATFORM_BPS)) / 10_000n;
+  const totalSalesCents = members.reduce((sum, member) => {
+    if (!Number.isSafeInteger(member.purchaseAmountCents) || member.purchaseAmountCents < 100 ||
+        !Number.isSafeInteger(member.platformFeeCents) || member.platformFeeCents < 0 || member.platformFeeCents > member.purchaseAmountCents) {
+      throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+    }
+    return sum + BigInt(member.purchaseAmountCents);
+  }, 0n);
+  const prizePoolCents = members.reduce((sum, member) => sum + (BigInt(member.purchaseAmountCents) * BigInt(PIX_PREMIO_PRIZE_BPS)) / 10_000n, 0n);
+  const platformShareCents = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
+  // The residual is the seller's 20% share for seller-originated titles and zero for direct player titles.
   const bankReservedCents = totalSalesCents - prizePoolCents - platformShareCents;
   if (prizePoolCents < BigInt(winnersCount) || prizePoolCents > BigInt(MAX_INT)) throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   const prizePerWinnerCents = prizePoolCents / BigInt(winnersCount);
@@ -61,8 +72,8 @@ const GLOBAL_DRAW_CONFIG_ID = "global";
 async function issueSharedCoupon(
   tx: Prisma.TransactionClient,
   input: { idempotencyKey: string; purchaseAmountCents: number; purchaseId?: string },
-  actor: { id: string },
-  store: { id: string },
+  actor: { id: string } | null,
+  store: { id: string } | null,
   commissionRateBasisPoints: number,
   platformFeeCents: number,
 ) {
@@ -136,7 +147,7 @@ async function issueSharedCoupon(
   const actualMemberCount = await tx.coupon.count({ where: { batchId: currentBatch.id } });
   if (actualMemberCount !== currentBatchCount) {
     await tx.auditEvent.create({ data: {
-      actorId: actor.id,
+      actorId: actor?.id ?? null,
       action: "COUPON_QUEUE_COUNTER_DIVERGENCE",
       entityType: "CouponBatch",
       entityId: currentBatch.id,
@@ -161,8 +172,8 @@ async function issueSharedCoupon(
       publicCode: makePublicCode(),
       idempotencyKey: input.idempotencyKey,
       purchaseId: input.purchaseId,
-      storeId: store.id,
-      issuedById: actor.id,
+      storeId: store?.id ?? null,
+      issuedById: actor?.id ?? null,
       batchId: currentBatch.id,
       numberInBatch: slotCount,
       purchaseAmountCents: input.purchaseAmountCents,
@@ -186,13 +197,10 @@ async function issueSharedCoupon(
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, purchaseAmountCents: true },
+      select: { id: true, purchaseAmountCents: true, platformFeeCents: true },
     });
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
-    const allocation = calculatePrizeAllocationCents(
-      members.reduce((sum, member) => sum + BigInt(member.purchaseAmountCents), 0n),
-      currentBatch.winnersPerBatch,
-    );
+    const allocation = calculatePrizeAllocationCents(members, currentBatch.winnersPerBatch);
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
     const winnerIds = winners.map((winner) => winner.id);
     const now = new Date();
@@ -384,44 +392,74 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
  */
 export async function issueCouponInTransaction(
   tx: Prisma.TransactionClient,
-  input: { issuedById: string; idempotencyKey: string; purchaseAmountCents: number; purchaseId?: string },
+  input: { issuedById?: string | null; idempotencyKey: string; purchaseAmountCents: number; purchaseId: string },
 ) {
-  if (!input.issuedById.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200
-    ) throw new Error("COUPON_ISSUE_INPUT_INVALID");
+  if (!input.idempotencyKey.trim() || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200 ||
+      !Number.isSafeInteger(input.purchaseAmountCents) || input.purchaseAmountCents < 100 || !input.purchaseId.trim()) {
+    throw new Error("COUPON_ISSUE_INPUT_INVALID");
+  }
 
-  const actor = await tx.user.findUnique({
-    where: { id: input.issuedById },
-    select: { id: true, role: true, status: true, storeId: true },
+  const purchase = await tx.purchase.findUnique({
+    where: { id: input.purchaseId },
+    select: { id: true, productCode: true, paymentMethod: true, totalCents: true, status: true, playerId: true, cashierId: true },
   });
-  if (!actor || actor.status !== "ACTIVE" || actor.role !== "CASHIER" || !actor.storeId) {
+  if (!purchase || purchase.productCode !== "PIX_PREMIO" || purchase.paymentMethod !== "PIX" ||
+      purchase.status !== "PENDING_PAYMENT" || purchase.totalCents !== input.purchaseAmountCents ||
+      Boolean(purchase.playerId) === Boolean(purchase.cashierId)) {
+    throw new Error("COUPON_PURCHASE_NOT_ELIGIBLE");
+  }
+
+  const isSellerSale = Boolean(purchase.cashierId);
+  if (isSellerSale !== Boolean(input.issuedById) || (input.issuedById && input.issuedById !== purchase.cashierId)) {
     throw new Error("COUPON_ISSUER_FORBIDDEN");
   }
-  await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${actor.storeId} FOR UPDATE`;
-  const store = await tx.store.findUnique({
-    where: { id: actor.storeId },
-    select: { id: true, status: true, couponDrawMode: true, commissionRateBasisPoints: true,
-      couponLimit: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true },
-  });
-  if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
-
   const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
   if (existing) {
-    if (existing.storeId !== store.id || existing.issuedById !== actor.id || (input.purchaseId && existing.purchaseId !== input.purchaseId)) throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
+    if (existing.purchaseId !== purchase.id || existing.issuedById !== (input.issuedById ?? null)) {
+      throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
+    }
     const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
     return { coupon: existing, batch, replayed: true };
   }
 
-  const commissionRateBasisPoints = resolveStoreCommissionRate(input.purchaseAmountCents, PIX_PREMIO_CASHIER_BPS);
-  const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
-  if (platformFeeCents > 0) {
+  let actor: { id: string } | null = null;
+  let store: { id: string } | null = null;
+  let commissionRateBasisPoints = 0;
+  let platformFeeCents = Number((BigInt(input.purchaseAmountCents) * 5000n) / 10_000n);
+
+  if (isSellerSale && purchase.cashierId) {
+    const cashierId = purchase.cashierId;
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${cashierId} AND "role" = 'CASHIER' FOR UPDATE`;
+    const seller = await tx.user.findUnique({
+      where: { id: cashierId },
+      select: { id: true, role: true, status: true, storeId: true },
+    });
+    if (!seller || seller.status !== "ACTIVE" || seller.role !== "CASHIER" || !seller.storeId) {
+      throw new Error("COUPON_ISSUER_FORBIDDEN");
+    }
+    const pendingRemittance = await tx.cashierRemittanceCharge.findFirst({
+      where: { cashierId: seller.id, status: "PENDING" }, select: { id: true },
+    });
+    if (pendingRemittance) throw new Error("CASHIER_FINANCIAL_BLOCKED");
+    await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${seller.storeId} FOR UPDATE`;
+    const activeStore = await tx.store.findUnique({
+      where: { id: seller.storeId },
+      select: { id: true, status: true, couponLimit: true },
+    });
+    if (!activeStore || activeStore.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
+    actor = { id: seller.id };
+    store = { id: activeStore.id };
+    commissionRateBasisPoints = PIX_PREMIO_CASHIER_BPS;
+    platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, PIX_PREMIO_CASHIER_BPS);
     const reserved = await tx.$queryRaw<Array<{ id: string }>>`
       UPDATE "Store" SET "outstandingCouponCount" = "outstandingCouponCount" + 1
-      WHERE "id" = ${store.id} AND "status" = 'ACTIVE'
+      WHERE "id" = ${activeStore.id} AND "status" = 'ACTIVE'
         AND "outstandingCouponCount" < "couponLimit"
       RETURNING "id"
     `;
     if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
   }
+
   return issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
 }
 

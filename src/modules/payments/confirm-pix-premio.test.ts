@@ -29,6 +29,7 @@ function setup(overrides: { payment?: Record<string, unknown>; issued?: unknown 
           totalCents: 500,
           receiptCode: null,
           cashierId: "cashier-1",
+          playerId: null,
           numericIntent: null,
         },
       }),
@@ -95,6 +96,35 @@ describe("confirmPixPayment — Pix Prêmio", () => {
     });
   });
 
+  it("issues direct player purchases into the same global queue without a seller commission", async () => {
+    couponMocks.issueCouponInTransaction.mockReset().mockResolvedValue({
+      coupon: { id: "coupon-player", publicCode: "PLAYER-CODE", storeId: null, issuedById: null },
+      batch: { id: "global-batch", sequenceNumber: 9, status: "OPEN" },
+      replayed: false,
+    });
+    const mocks = setup({
+      payment: {
+        id: "payment-player", purchaseId: "purchase-player", status: "PENDING", amountCents: 500,
+        provider: "MERCADO_PAGO",
+        purchase: {
+          status: "PENDING_PAYMENT", productCode: "PIX_PREMIO", paymentMethod: "PIX",
+          totalCents: 500, receiptCode: null, cashierId: null, playerId: "player-1", numericIntent: null,
+        },
+      },
+    });
+    const result = await confirmPixPayment(mocks.prisma as never, {
+      paymentId: "payment-player", providerStatus: "approved", providerStatusDetail: "accredited",
+    });
+    expect(result).toEqual({ outcome: "confirmed", receiptCode: "PLAYER-CODE" });
+    expect(couponMocks.issueCouponInTransaction).toHaveBeenCalledWith(mocks.tx, {
+      issuedById: null,
+      idempotencyKey: "pix-premio-payment-purchase-player",
+      purchaseAmountCents: 500,
+      purchaseId: "purchase-player",
+    });
+    expect(mocks.commissionCreate).not.toHaveBeenCalled();
+  });
+
   it("returns the existing receipt without issuing a second title on duplicate confirmation", async () => {
     couponMocks.issueCouponInTransaction.mockReset();
     const mocks = setup({
@@ -110,6 +140,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
           totalCents: 500,
           receiptCode: "PUBLIC-CODE-1",
           cashierId: "cashier-1",
+          playerId: null,
           numericIntent: null,
         },
       },
@@ -157,6 +188,7 @@ describe("confirmPixPayment — Pix Prêmio", () => {
           totalCents: 600,
           receiptCode: null,
           cashierId: "cashier-1",
+          playerId: null,
           numericIntent: null,
         },
       },
