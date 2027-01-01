@@ -78,17 +78,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     const coupon = await authPrisma.coupon.findUnique({
       where: { publicCode },
-      select: { id: true, storeId: true },
+      select: { id: true },
     });
     if (!coupon) return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
-    if (!coupon.storeId) return NextResponse.json({
-      error: "Este título pertence a uma compra direta do Jogador e deve ser resgatado pela área autenticada do titular.",
-    }, { status: 403, headers });
-
     const payout = await startCouponPixPayout({
       couponId: coupon.id,
       publicCode,
-      storeId: coupon.storeId,
       publicCustomerRequest: true,
       kind: "CUSTOMER_REDEMPTION",
       method: "PIX",
