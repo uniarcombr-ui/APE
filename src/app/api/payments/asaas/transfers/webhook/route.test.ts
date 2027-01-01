@@ -108,7 +108,7 @@ describe("Asaas coupon transfer webhook", () => {
           status: "PAID",
           couponCode: "CUPOM-TESTE",
           amountCents: 2500,
-          description: "Valor integral do prêmio transferido ao consumidor por Pix.",
+          description: "Valor integral do prêmio transferido ao ganhador por Pix.",
         }),
       }),
       update: {},
@@ -132,7 +132,7 @@ describe("Asaas coupon transfer webhook", () => {
     expect(response.status).toBe(200);
     expect(mocks.couponUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: "coupon-1", status: "WINNER" },
-      data: expect.objectContaining({ status: "STORE_REDEEMED" }),
+      data: expect.objectContaining({ status: "REDEEMED" }),
     }));
     expect(mocks.receiptUpsert).toHaveBeenCalledWith(expect.objectContaining({
       create: expect.objectContaining({
