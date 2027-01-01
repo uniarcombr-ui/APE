@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
-import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
+import { requestWalletWithdrawal } from "@/modules/wallet/request-withdrawal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,87 +79,20 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (!cashierOnly(user.role, user.mustChangePassword)) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
 
-  let payload: unknown;
-  try { payload = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
-  const input = parsePixKeyInput(payload);
-  if (!input) return NextResponse.json({ error: "Informe um tipo e uma chave Pix válidos." }, { status: 400, headers });
-
   try {
-    const result = await authPrisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} AND "role" = 'CASHIER' FOR UPDATE`;
-      const now = new Date();
-      const ledger = await tx.ledgerEntry.aggregate({
-        where: { userId: user.id, OR: [{ availableAt: null }, { availableAt: { lte: now } }] },
-        _sum: { amountCents: true },
-      });
-      const availableCents = ledger._sum.amountCents ?? 0;
-      if (availableCents <= 0) throw new Error("INSUFFICIENT_AVAILABLE_BALANCE");
-
-      const withdrawalId = "wdr_" + randomUUID().replace(/-/g, "");
-      const withdrawal = await tx.withdrawal.create({
-        data: {
-          id: withdrawalId,
-          userId: user.id,
-          amountCents: availableCents,
-          pixKey: input.pixKey,
-          pixKeyType: input.pixKeyType,
-          pixKeyMasked: maskPixKey(input.pixKey),
-          paymentReference: null,
-          status: "PENDING",
-          reviewedById: null,
-          idempotencyKey: "cashier-wallet-withdrawal:" + randomUUID(),
-        },
-      });
-      await tx.ledgerEntry.create({
-        data: {
-          userId: user.id,
-          withdrawalId: withdrawal.id,
-          type: "WITHDRAWAL_RESERVE",
-          amountCents: -availableCents,
-          currency: "BRL",
-          idempotencyKey: "cashier-wallet-withdrawal-reserve:" + withdrawal.id,
-          description: "Reserva do saldo consolidado para saque Pix " + withdrawal.id,
-        },
-      });
-      await tx.withdrawalStatusHistory.create({
-        data: {
-          withdrawalId: withdrawal.id,
-          fromStatus: null,
-          toStatus: "PENDING",
-          actorId: user.id,
-          note: "Solicitação de saque da carteira consolidada do cambista.",
-        },
-      });
-      await tx.auditEvent.create({
-        data: {
-          actorId: user.id,
-          action: "CASHIER_WALLET_WITHDRAWAL_REQUESTED",
-          entityType: "Withdrawal",
-          entityId: withdrawal.id,
-          metadata: {
-            amountCents: availableCents,
-            pixKeyMasked: maskPixKey(input.pixKey),
-            pixKeyType: input.pixKeyType,
-            status: withdrawal.status,
-            wallet: "APE_CONSOLIDATED",
-          },
-        },
-      });
-      return { id: withdrawal.id, amountCents: availableCents };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-
+    const withdrawal = await requestWalletWithdrawal(user.id, "CASHIER");
     return NextResponse.json({
       success: true,
-      withdrawal: { ...result, status: "PENDING", availableCents: 0 },
-      message: "Solicitação de saque recebida.",
-    }, { status: 201, headers });
+      withdrawal,
+      message: "Saque encaminhado ao Asaas. A confirmação será atualizada após retorno do banco.",
+    }, { status: 202, headers });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
-      return NextResponse.json({ error: "A carteira foi atualizada simultaneamente. Atualize o saldo e tente novamente." }, { status: 409, headers });
-    }
-    if (error instanceof Error && error.message === "INSUFFICIENT_AVAILABLE_BALANCE") {
-      return NextResponse.json({ error: "Não há saldo disponível para sacar." }, { status: 409, headers });
-    }
+    const code = error instanceof Error ? error.message : "";
+    if (code === "INSUFFICIENT_AVAILABLE_BALANCE") return NextResponse.json({ error: "Não há saldo disponível para sacar." }, { status: 409, headers });
+    if (code === "PIX_KEY_NOT_REGISTERED") return NextResponse.json({ error: "O Administrador Geral ainda não cadastrou sua chave Pix." }, { status: 409, headers });
+    if (code === "WITHDRAWAL_ALREADY_IN_PROGRESS") return NextResponse.json({ error: "Já existe um saque em processamento." }, { status: 409, headers });
+    if (code === "WITHDRAWAL_TEMPORARILY_BLOCKED") return NextResponse.json({ error: "Saques temporariamente bloqueados. Tente novamente após o prazo informado." }, { status: 423, headers });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "A carteira foi atualizada simultaneamente. Atualize o saldo e tente novamente." }, { status: 409, headers });
     return NextResponse.json({ error: "Não foi possível solicitar o saque." }, { status: 500, headers });
   }
 }
