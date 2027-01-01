@@ -152,6 +152,56 @@ describe("POST /api/payments/mercadopago/webhook", () => {
     expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
   });
 
+  it("rejects an accredited Pix Prêmio order when the amount actually paid differs", async () => {
+    mocks.findPayment.mockResolvedValue({
+      id: "payment-123",
+      purchaseId: "purchase-123",
+      amountCents: 500,
+      purchase: { totalCents: 500, productCode: "PIX_PREMIO" },
+    });
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: dataId,
+      status: "processed",
+      statusDetail: "accredited",
+      externalReference: "ape_pix_premio_purchase_purchase-123",
+      currency: "BRL",
+      amountCents: 500,
+      paymentAmountCents: 499,
+      paymentMethodId: "pix",
+      paymentMethodType: "bank_transfer",
+      paymentStatus: "processed",
+    });
+
+    const response = await POST(request());
+    expect(response.status).toBe(422);
+    expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects an accredited Pix Prêmio order paid through a non-Pix method", async () => {
+    mocks.findPayment.mockResolvedValue({
+      id: "payment-123",
+      purchaseId: "purchase-123",
+      amountCents: 500,
+      purchase: { totalCents: 500, productCode: "PIX_PREMIO" },
+    });
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: dataId,
+      status: "processed",
+      statusDetail: "accredited",
+      externalReference: "ape_pix_premio_purchase_purchase-123",
+      currency: "BRL",
+      amountCents: 500,
+      paymentAmountCents: 500,
+      paymentMethodId: "credit_card",
+      paymentMethodType: "credit_card",
+      paymentStatus: "processed",
+    });
+
+    const response = await POST(request());
+    expect(response.status).toBe(422);
+    expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid signature before querying provider or database", async () => {
     const response = await POST(request(`ts=${timestamp},v1=${"0".repeat(64)}`));
     expect(response.status).toBe(401);
