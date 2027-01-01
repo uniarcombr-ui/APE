@@ -1,5 +1,6 @@
 import { Prisma, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateNumberPrizeCents } from "../numbers/calculate-number-prize";
+import { calculatePrizeFees } from "../../domain/prize-fees";
 import { RoundSettlementError } from "./round-settlement-error";
 
 function isSerializationConflict(error: unknown): boolean {
@@ -57,8 +58,33 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           if (line.prizeCents !== null && line.prizeCents !== prize) {
             throw new RoundSettlementError("Stored numeric prize differs from deterministic recalculation for line " + line.id, "INCONSISTENT_SETTLEMENT");
           }
-          if (line.prizeCents === null) {
-            await tx.numericParticipationLine.update({ where: { id: line.id }, data: { prizeCents: prize } });
+          const feeSnapshot = line.prizeFeeRuleVersion && line.prizeFeeRuleVersion !== "LEGACY_NO_FEE_V1"
+            ? {
+                administrativeFeeCents: line.prizeAdministrativeFeeCents,
+                transactionFeeCents: line.prizeTransactionFeeCents,
+                netCents: line.prizeNetCents,
+                feeRuleVersion: line.prizeFeeRuleVersion,
+              }
+            : (() => {
+                const fees = calculatePrizeFees(prize);
+                return {
+                  administrativeFeeCents: fees.administrativeFeeCents,
+                  transactionFeeCents: fees.transactionFeeCents,
+                  netCents: fees.netCents,
+                  feeRuleVersion: "PRIZE_REDEMPTION_FEES_10_PERCENT_V1",
+                };
+              })();
+          if (line.prizeCents === null || !line.prizeFeeRuleVersion || line.prizeFeeRuleVersion === "LEGACY_NO_FEE_V1") {
+            await tx.numericParticipationLine.update({
+              where: { id: line.id },
+              data: {
+                prizeCents: prize,
+                prizeAdministrativeFeeCents: feeSnapshot.administrativeFeeCents,
+                prizeTransactionFeeCents: feeSnapshot.transactionFeeCents,
+                prizeNetCents: feeSnapshot.netCents,
+                prizeFeeRuleVersion: feeSnapshot.feeRuleVersion,
+              },
+            });
           }
           totalPrizeCents += prize;
           if (!Number.isSafeInteger(totalPrizeCents)) {
@@ -78,10 +104,10 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
                 purchaseId: line.participation.purchase.id,
                 productCode: line.participation.purchase.productCode,
                 type: "PRIZE_CREDIT",
-                amountCents: prize,
+                amountCents: feeSnapshot.netCents,
                 currency: "BRL",
                 idempotencyKey: "numeric-player-prize-credit:" + line.id,
-                description: "Crédito automático de prêmio Super Sena",
+                description: "Crédito líquido de prêmio Super Sena após taxas administrativas e bancárias",
               }],
               skipDuplicates: true,
             });
@@ -94,9 +120,16 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
                 userId: playerId,
                 category: "PRIZE_CREDIT",
                 title: "Prêmio Super Sena creditado",
-                message: "Seu prêmio foi creditado automaticamente na carteira digital. Você já pode consultar o saldo e solicitar um saque.",
+                message: "Seu prêmio líquido foi creditado automaticamente na carteira digital, após os descontos de 5% da taxa administrativa e 5% da taxa de transações bancárias.",
                 idempotencyKey: "super-sena-prize-notification:" + line.id,
-                metadata: { participationLineId: line.id, purchaseId: line.participation.purchase.id, amountCents: prize },
+                metadata: {
+                  participationLineId: line.id, purchaseId: line.participation.purchase.id,
+                  grossAmountCents: prize,
+                  administrativeFeeCents: feeSnapshot.administrativeFeeCents,
+                  transactionFeeCents: feeSnapshot.transactionFeeCents,
+                  netAmountCents: feeSnapshot.netCents,
+                  feeRuleVersion: feeSnapshot.feeRuleVersion,
+                },
               }],
               skipDuplicates: true,
             });
