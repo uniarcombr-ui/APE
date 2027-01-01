@@ -42,7 +42,7 @@ describe("Pix Prêmio configurable title price and fixed economic split", () => 
   it("rejects invalid winner counts and insufficient prize pools", () => {
     expect(() => calculatePrizeAllocationCents([{ purchaseAmountCents: 100_000, platformFeeCents: 30_000 }], 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
     expect(() => calculatePrizeAllocationCents([{ purchaseAmountCents: 100_000, platformFeeCents: 30_000 }], 100_001)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-    expect(() => calculatePrizeAllocationCents([{ purchaseAmountCents: 100, platformFeeCents: 50 }], 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+    expect(() => calculatePrizeAllocationCents([{ purchaseAmountCents: 500, platformFeeCents: 150 }], 251)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   });
 });
 
