@@ -1,5 +1,6 @@
 export const ADMINISTRATIVE_FEE_RATE = 0.05;
 export const BANK_TRANSACTION_FEE_RATE = 0.05;
+export const CURRENT_PRIZE_FEE_RULE_VERSION = "PRIZE_REDEMPTION_FEES_10_PERCENT_V1";
 
 export function calculatePrizeFees(grossCents: number) {
   if (!Number.isSafeInteger(grossCents) || grossCents < 0) {
