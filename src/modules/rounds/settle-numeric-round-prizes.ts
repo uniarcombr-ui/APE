@@ -1,6 +1,6 @@
 import { Prisma, RoundStatus, type PrismaClient } from "../../generated/prisma/client";
 import { calculateNumberPrizeCents } from "../numbers/calculate-number-prize";
-import { resolvePrizeFeeSnapshot } from "../../domain/prize-fees";
+import { calculatePrizeFees, CURRENT_PRIZE_FEE_RULE_VERSION } from "../../domain/prize-fees";
 import { RoundSettlementError } from "./round-settlement-error";
 
 function isSerializationConflict(error: unknown): boolean {
@@ -58,17 +58,18 @@ export async function settleNumericRoundPrizes(prisma: PrismaClient, roundId: st
           if (line.prizeCents !== null && line.prizeCents !== prize) {
             throw new RoundSettlementError("Stored numeric prize differs from deterministic recalculation for line " + line.id, "INCONSISTENT_SETTLEMENT");
           }
-          const feeSnapshot = resolvePrizeFeeSnapshot({
-            grossCents: prize,
-            feeRuleVersion: line.prizeFeeRuleVersion,
-            administrativeFeeCents: line.prizeAdministrativeFeeCents,
-            transactionFeeCents: line.prizeTransactionFeeCents,
-            netCents: line.prizeNetCents,
-            credited: line.prizeCreditedAt !== null,
-          });
-          if (line.prizeCents === null
-            || !line.prizeFeeRuleVersion
-            || (line.prizeFeeRuleVersion === "LEGACY_NO_FEE_V1" && line.prizeCreditedAt === null)) {
+          const feeSnapshot = line.prizeFeeRuleVersion
+            ? {
+                administrativeFeeCents: line.prizeAdministrativeFeeCents,
+                transactionFeeCents: line.prizeTransactionFeeCents,
+                netCents: line.prizeNetCents,
+                feeRuleVersion: line.prizeFeeRuleVersion,
+              }
+            : {
+                ...calculatePrizeFees(prize),
+                feeRuleVersion: CURRENT_PRIZE_FEE_RULE_VERSION,
+              };
+          if (line.prizeCents === null || !line.prizeFeeRuleVersion) {
             await tx.numericParticipationLine.update({
               where: { id: line.id },
               data: {
