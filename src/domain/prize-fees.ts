@@ -1,5 +1,3 @@
-import { PRIZE_FEE_THRESHOLD_CENTS } from "@/domain/payout-threshold";
-export { PRIZE_FEE_THRESHOLD_CENTS } from "@/domain/payout-threshold";
 export const ADMINISTRATIVE_FEE_RATE = 0.05;
 export const BANK_TRANSACTION_FEE_RATE = 0.05;
 
@@ -7,9 +5,8 @@ export function calculatePrizeFees(grossCents: number) {
   if (!Number.isSafeInteger(grossCents) || grossCents < 0) {
     throw new Error("Invalid gross prize amount");
   }
-  const appliesFees = grossCents >= PRIZE_FEE_THRESHOLD_CENTS;
-  const administrativeFeeCents = appliesFees ? Math.round(grossCents * ADMINISTRATIVE_FEE_RATE) : 0;
-  const transactionFeeCents = appliesFees ? Math.round(grossCents * BANK_TRANSACTION_FEE_RATE) : 0;
+  const administrativeFeeCents = Math.round(grossCents * ADMINISTRATIVE_FEE_RATE);
+  const transactionFeeCents = Math.round(grossCents * BANK_TRANSACTION_FEE_RATE);
   return {
     grossCents,
     administrativeFeeCents,
@@ -35,7 +32,7 @@ export function calculatePrizeFeeBatch<T extends PrizeFeeBatchLine>(lines: reado
     seen.add(line.id);
   }
 
-  // Each winning title represents exactly one prize. Apply the threshold
+  // Each winning title represents exactly one prize. Apply both fees
   // independently to each winner's prize, never to the receipt/batch sum.
   const allocations = lines.map(line => {
     const fees = calculatePrizeFees(line.grossCents);
