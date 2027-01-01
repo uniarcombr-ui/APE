@@ -68,7 +68,7 @@ describe("POST /api/auth/cashier-login", () => {
       .mockResolvedValueOnce({ token: "machine-two-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") });
 
     const first = await POST(request({ username: "same-seller-user", password: "secret" }));
-    const second = await POST(request({ username: "same-store-user", password: "secret" }));
+    const second = await POST(request({ username: "same-seller-user", password: "secret" }));
 
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
