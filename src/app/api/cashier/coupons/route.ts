@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     }, { status: result.replayed ? 200 : 201, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code === "PIX_PREMIO_CASH_PURCHASE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
+    if (code === "PIX_PREMIO_CASH_PURCHASE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 5,00." }, { status: 400, headers });
     if (code === "PIX_PREMIO_CASHIER_NOT_ELIGIBLE") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
     if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do Vendedor está bloqueada até a quitação integral do repasse." }, { status: 409, headers });
     if (code === "PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra compra." }, { status: 409, headers });
