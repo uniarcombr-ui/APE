@@ -1,27 +1,12 @@
 -- Super Sena cashier closeout, remittance charge and locked commission wallet.
--- Existing settlement history is retained; legacy rows receive deterministic keys.
+-- The clean-start APE database has no prior settlement history.
 ALTER TYPE "LedgerEntryType" ADD VALUE IF NOT EXISTS 'CASHIER_COMMISSION_CREDIT';
 
 ALTER TABLE "CashierSettlement"
   ALTER COLUMN "adminId" DROP NOT NULL,
   ADD COLUMN "periodStartAt" TIMESTAMP(3) NOT NULL DEFAULT '1970-01-01 00:00:00',
   ADD COLUMN "businessDate" DATE NOT NULL DEFAULT DATE '1970-01-01',
-  ADD COLUMN "idempotencyKey" TEXT;
-
-WITH ordered AS (
-  SELECT "id", "cashierId", "settledAt",
-         LAG("settledAt") OVER (PARTITION BY "cashierId" ORDER BY "settledAt", "id") AS previous_settlement
-  FROM "CashierSettlement"
-)
-UPDATE "CashierSettlement" AS settlement
-SET "periodStartAt" = COALESCE(ordered.previous_settlement, TIMESTAMP '1970-01-01 00:00:00'),
-    "businessDate" = (ordered."settledAt" AT TIME ZONE 'America/Sao_Paulo')::date,
-    "idempotencyKey" = 'legacy:settlement:' || settlement."id"
-FROM ordered
-WHERE settlement."id" = ordered."id";
-
-ALTER TABLE "CashierSettlement"
-  ALTER COLUMN "idempotencyKey" SET NOT NULL;
+  ADD COLUMN "idempotencyKey" TEXT NOT NULL;
 
 CREATE UNIQUE INDEX "CashierSettlement_idempotencyKey_key"
   ON "CashierSettlement"("idempotencyKey");
