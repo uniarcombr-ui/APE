@@ -1,3 +1,13 @@
+## Premissa fundamental do projeto — leitura obrigatória
+
+**A APE está sendo desenvolvida do zero. A plataforma nunca operou, nunca entrou em produção e será conectada a um banco de dados novo e vazio. Não existe histórico operacional anterior da APE nem dados de produtos, títulos, vendas, sorteios, prêmios, pagamentos, comissões, carteiras ou liquidações a preservar ou importar.**
+
+**É proibido criar ou manter lógica de compatibilidade, migração de legado, snapshots históricos, créditos históricos, exceções ou mecanismos de preservação para dados que não existem.** Não inventar cenários de operação anterior. Implementar diretamente as regras atuais aprovadas, com schema e migrações adequados à instalação inicial em banco vazio. Testes devem criar seus próprios dados descartáveis; não devem simular uma base histórica inexistente como requisito de compatibilidade.
+
+Essa premissa não impede que a APE registre seus próprios dados operacionais e de auditoria depois que entrar em funcionamento. Esses registros futuros devem seguir as regras atuais e não justificam compatibilidade com um passado fictício.
+
+---
+
 # Estado do projeto — APE
 
 **Atualizado em:** 2027-01-01  
