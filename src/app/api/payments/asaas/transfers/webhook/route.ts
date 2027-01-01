@@ -81,7 +81,6 @@ export async function POST(request: NextRequest) {
       include: {
         payout: {
           include: {
-            store: { select: { name: true } },
             coupon: { select: { status: true, publicCode: true, purchaseAmountCents: true, batch: { select: { sequenceNumber: true } } } },
           },
         },
@@ -350,17 +349,13 @@ export async function POST(request: NextRequest) {
       const isLatestAttempt = latestAttempt?.id === attempt.id;
 
       if (status === "DONE") {
-        const expectedCouponStatus = payout.kind === "CUSTOMER_REDEMPTION" ? "WINNER" : "STORE_CLAIMABLE";
-        const finalCouponStatus = payout.kind === "CUSTOMER_REDEMPTION" ? "REDEEMED" : "STORE_REDEEMED";
         const couponUpdate = await tx.coupon.updateMany({
-          where: { id: payout.couponId, storeId: payout.storeId, status: expectedCouponStatus },
-          data: payout.kind === "CUSTOMER_REDEMPTION"
-            ? { status: "REDEEMED", redeemedAt: new Date() }
-            : { status: "STORE_REDEEMED", storeClaimedAt: new Date(), storeClaimedById: payout.requestedById },
+          where: { id: payout.couponId, status: "WINNER" },
+          data: { status: "REDEEMED", redeemedAt: new Date() },
         });
         if (couponUpdate.count !== 1) {
           const current = await tx.coupon.findUnique({ where: { id: payout.couponId }, select: { status: true } });
-          if (current?.status !== finalCouponStatus) throw new Error("COUPON_PAYOUT_STATE_CONFLICT");
+          if (current?.status !== "REDEEMED") throw new Error("COUPON_PAYOUT_STATE_CONFLICT");
         }
         await tx.couponPayoutTransferAttempt.update({
           where: { id: attempt.id },
@@ -381,16 +376,11 @@ export async function POST(request: NextRequest) {
 
         const receiptCode = "MVP-" + randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
         const confirmedAt = new Date();
-        const receiptDescription = payout.kind === "STORE_EXPIRED_CLAIM"
-          ? "Liquidação de transferência legada vinculada a prêmio expirado, conforme registro histórico da operação."
-          : payout.method === "GOODS"
-            ? "Prêmio resgatado em mercadoria; o pagamento correspondente foi transferido à loja."
-            : "Valor integral do prêmio transferido ao consumidor por Pix.";
+        const receiptDescription = "Valor integral do prêmio transferido ao ganhador por Pix.";
         const receiptSnapshot = {
           version: 1,
           receiptCode,
           status: "PAID",
-          storeName: payout.store.name,
           couponCode: payout.coupon.publicCode,
           purchaseAmountCents: payout.coupon.purchaseAmountCents,
           batchNumber: payout.coupon.batch.sequenceNumber,
@@ -402,14 +392,12 @@ export async function POST(request: NextRequest) {
           provider: "ASAAS",
           providerTransferId: transferId,
           confirmedAt: confirmedAt.toISOString(),
-          digitalOnly: payout.kind === "STORE_EXPIRED_CLAIM",
           attemptNumber: attempt.attemptNumber,
         };
         await tx.couponPayoutReceipt.upsert({
           where: { payoutId: payout.id },
           create: {
             payoutId: payout.id,
-            storeId: payout.storeId,
             receiptCode,
             version: 1,
             snapshot: receiptSnapshot,
