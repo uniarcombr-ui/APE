@@ -819,3 +819,21 @@ Esta verificação complementa e corrige a descrição estrutural das seções 1
 7. Não liberar a compra/resgate Pix Prêmio na Área do Jogador até que emissão, confirmação, titularidade, resgate, webhook, recibo, testes de rota e PostgreSQL estejam implementados e validados pela CI.
 
 **Estado desta verificação:** foram confirmadas as nulabilidades reais de `Coupon.storeId` e `Coupon.purchaseId`, e as dependências ainda obrigatórias de loja em payout/recibo. A árvore de APIs do Jogador não contém endpoint autenticado de resgate. Nenhum schema, serviço de produção, webhook ou rota foi alterado nesta etapa. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
+
+
+### 10.31 — Correção da regra de titularidade do Pix Prêmio: título ao portador (01/01/2027)
+
+**Correção normativa:** o título Pix Prêmio é **ao portador**. A legitimidade operacional para solicitar o resgate decorre da apresentação/posse do título válido, e não da identidade da conta que realizou a compra. Portanto, `Purchase.playerId` não pode ser usado como requisito geral para autorizar o resgate, nem se deve exigir que o usuário autenticado que comprou seja a mesma pessoa que apresenta o título premiado.
+
+**Regras para implementação do resgate:**
+- O QR Code/código público único do título identifica o título e permite iniciar a consulta/resgate, sem expor dados pessoais ou financeiros desnecessários.
+- O servidor deve validar que o código corresponde a título emitido pela APE, que o título está efetivamente no estado premiado elegível, que o prazo de até sete dias não expirou e que não existe resgate/transferência incompatível já iniciado ou concluído.
+- O portador informa a chave Pix de destino no fluxo de resgate. A chave deve ser validada e vinculada à solicitação persistida antes de iniciar a transferência Asaas.
+- A reserva do resgate, a criação da tentativa de transferência, a idempotência, a proteção contra concorrência e a prevenção de pagamento duplicado permanecem obrigatórias. O título só pode ser marcado como pago após confirmação canônica da transferência pelo Asaas.
+- Não exigir sessão PLAYER nem igualdade `coupon.purchase.playerId === sessionUser.id` como prova de titularidade do prêmio. A compra continua ligada à `Purchase` para rastreabilidade contábil, auditoria, confirmação de pagamento e prevenção de emissão duplicada, mas esse vínculo não restringe quem pode apresentar o título ao portador.
+- A ausência de `storeId` em título de compra direta não pode impedir o resgate nem ser interpretada como autorização automática. A elegibilidade deriva do título e de seu estado; a loja permanece uma dimensão de origem/venda, não uma condição de titularidade do prêmio.
+- O fluxo QR Code deve ser coerente para títulos ao portador vendidos por Vendedor ou adquiridos diretamente pelo Jogador. A rota autenticada do Jogador pode continuar sendo usada para histórico e consulta privada, mas não deve ser a única via de resgate nem impor vínculo de conta ao portador.
+
+**Correção das recomendações anteriores:** onde as seções 10.28, 10.29 e 10.30 mencionam autorização de resgate por `Purchase.playerId === sessionUser.id`, essa condição fica revogada para o resgate do prêmio. A associação `Coupon.purchaseId` → `Purchase.playerId` continua útil para rastrear a origem da compra e exibir o histórico privado do comprador, mas não define o portador autorizado a receber o prêmio. A necessidade de tornar `CouponPayout.storeId` e `CouponPayoutReceipt.storeId` opcionais para representar operações sem loja permanece válida e deve ser tratada junto com os consumidores e o webhook Asaas.
+
+**Estado:** esta seção corrige a regra de titularidade do resgate. Nenhuma rota, serviço, schema ou webhook foi alterado nesta correção documental. O fluxo de resgate e a conciliação Asaas ainda precisam ser implementados/auditados segundo a regra de título ao portador. Nenhum pagamento, transferência, merge, deploy ou APK foi executado.
