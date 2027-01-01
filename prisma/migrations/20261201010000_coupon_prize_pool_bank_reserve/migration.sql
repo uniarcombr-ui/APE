@@ -6,14 +6,8 @@ ALTER TABLE "CouponBatch"
   ADD COLUMN "prizePerWinnerCents" INTEGER,
   ADD COLUMN "prizeRuleVersion" INTEGER;
 
--- Preserve the amount already promised to historical winners. These batches
--- predate the reserved-bank rule and are tagged as legacy (version 0).
-UPDATE "CouponBatch"
-SET "prizePerWinnerCents" = "averagePurchaseAmountCents",
-    "prizeRuleVersion" = 0
-WHERE "status" = 'DRAWN'
-  AND "averagePurchaseAmountCents" IS NOT NULL;
-
+-- No drawn batches exist in the clean-start database; new draws calculate
+-- and persist the prize allocation under the current rule version.
 ALTER TABLE "CouponBatch"
   DROP COLUMN "averagePurchaseAmountCents",
   DROP COLUMN "totalPurchaseAmountCents";
