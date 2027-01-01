@@ -38,8 +38,8 @@ function payoutReference(couponId: string) {
 
 /**
  * Reserves exactly one payout for a coupon before calling Asaas.
- * New redemptions are customer Pix transfers only. Retired store-claim and
- * goods modes are rejected before any payout reservation or provider request.
+ * All redemptions are customer Pix transfers only; there is no store-owned
+ * claim or goods settlement path.
  * Ambiguous provider outcomes remain PROCESSING for the independent reconciler.
  */
 export async function startCouponPixPayout(input: {
