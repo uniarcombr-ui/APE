@@ -9,9 +9,8 @@ ALTER TABLE "NumericParticipationLine"
 UPDATE "NumericParticipationLine"
 SET "prizeAdministrativeFeeCents" = 0,
     "prizeTransactionFeeCents" = 0,
-    "prizeNetCents" = "prizeCents",
-    "prizeFeeRuleVersion" = 'LEGACY_NO_FEE_V1'
-WHERE "prizeCents" IS NOT NULL;
+    "prizeNetCents" = COALESCE("prizeCents", 0),
+    "prizeFeeRuleVersion" = 'LEGACY_NO_FEE_V1';
 
 ALTER TABLE "NumericParticipationLine"
   ALTER COLUMN "prizeAdministrativeFeeCents" SET NOT NULL,
