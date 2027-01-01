@@ -76,7 +76,7 @@ describe("cashier coupon lookup route", () => {
           receipt: {
             receiptCode: "MVP-12345678901234567890",
             version: 1,
-            snapshot: { status: "PAID", method: "PIX", digitalOnly: true },
+            snapshot: { status: "PAID", method: "GOODS", digitalOnly: false },
           },
         },
       },
