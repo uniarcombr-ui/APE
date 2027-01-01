@@ -26,6 +26,18 @@ export function NumericGamePurchaseForm({ appMode = false }: { appMode?: boolean
   const [luckyNumber, setLuckyNumber] = useState<string | null>(null);
 
   useEffect(() => {
+    function onPrintResult(event: Event) {
+      const detail = (event as CustomEvent<{ success: boolean; error?: string }>).detail;
+      if (!detail) return;
+      setMessage(detail.success
+        ? "Título emitido e enviado à impressora."
+        : "Título emitido. Falha ao imprimir: " + (detail.error ?? "verifique a impressora."));
+    }
+    window.addEventListener("ape:super-sena-print-result", onPrintResult);
+    return () => window.removeEventListener("ape:super-sena-print-result", onPrintResult);
+  }, []);
+
+  useEffect(() => {
     if (!purchase?.id) return;
     let active = true;
     let checking = false;
