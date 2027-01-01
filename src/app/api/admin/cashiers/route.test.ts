@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   auditCreate: vi.fn(),
   hashPassword: vi.fn(),
-  encryptStorePixKey: vi.fn(),
+  encryptPixKey: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -20,7 +20,7 @@ vi.mock("@/lib/auth/session", () => ({
   },
 }));
 vi.mock("@/lib/auth/password", () => ({ hashPassword: mocks.hashPassword }));
-vi.mock("@/lib/wallet/store-pix-key", () => ({ encryptStorePixKey: mocks.encryptStorePixKey }));
+vi.mock("@/lib/wallet/pix-key-encryption", () => ({ encryptPixKey: mocks.encryptPixKey }));
 vi.mock("@/generated/prisma/client", () => ({
   Prisma: { TransactionIsolationLevel: { Serializable: "Serializable" } },
 }));
@@ -55,7 +55,7 @@ describe("admin cashiers API", () => {
     mocks.getSessionUser.mockResolvedValue({ id: "admin-1", role: "ADMIN", mustChangePassword: false });
     mocks.findMany.mockResolvedValue([]);
     mocks.hashPassword.mockResolvedValue("password-hash");
-    mocks.encryptStorePixKey.mockReturnValue("encrypted-pix-key");
+    mocks.encryptPixKey.mockReturnValue("encrypted-pix-key");
     mocks.create.mockResolvedValue({
       id: "cashier-1", username: "vendedor.01", fullName: "Vendedor Exemplo",
       whatsapp: "77999990000", status: "ACTIVE", pixKeyMasked: "••••••4725",
@@ -101,7 +101,7 @@ describe("admin cashiers API", () => {
     const response = await POST(request("POST", validInput));
     expect(response.status).toBe(201);
     expect(mocks.hashPassword).toHaveBeenCalledWith(validInput.password);
-    expect(mocks.encryptStorePixKey).toHaveBeenCalledWith(validInput.pixKey);
+    expect(mocks.encryptPixKey).toHaveBeenCalledWith(validInput.pixKey);
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         username: "vendedor.01",
