@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
-import { decryptStorePixKey, encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { decryptStorePixKey from "@/lib/wallet/store-pix-key";
 import { createAsaasPixTransfer } from "@/modules/payments/asaas";
 
 export type WalletOwnerRole = "PLAYER" | "CASHIER";
