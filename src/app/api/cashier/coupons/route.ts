@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     if (code === "PIX_PREMIO_CASHIER_NOT_ELIGIBLE") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
     if (code === "CASHIER_FINANCIAL_BLOCKED") return NextResponse.json({ error: "A conta do Vendedor está bloqueada até a quitação integral do repasse." }, { status: 409, headers });
     if (code === "PIX_PREMIO_CASH_PURCHASE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra compra." }, { status: 409, headers });
-    if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
+    if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 5,00." }, { status: 422, headers });
     if (code === "COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE") return NextResponse.json({ error: "A fila compartilhada ainda não foi configurada pelo Administrador Geral. Solicite a definição do tamanho do lote e da quantidade de ganhadores." }, { status: 503, headers });
     if (code === "COUPON_BATCH_PRIZE_POOL_INSUFFICIENT") return NextResponse.json({ error: "As comissões registradas neste lote ainda não formam um prêmio mínimo de R$ 0,01 para cada ganhador e para a banca. A emissão foi preservada sem fechar o lote; solicite revisão do Administrador Geral." }, { status: 409, headers });
     if (code === "COUPON_IDEMPOTENCY_KEY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra emissão." }, { status: 409, headers });
