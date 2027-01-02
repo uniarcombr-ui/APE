@@ -299,6 +299,29 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
       }
       if (roundId) await racePrisma.round.deleteMany({ where: { id: roundId } });
+      // Re-scan by cashier immediately before deleting the user. The closure
+      // worker may have committed a settlement after the first child snapshot.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const remainingSettlements = await racePrisma.cashierSettlement.findMany({
+          where: { cashierId: testCashierId },
+          select: { id: true },
+        });
+        if (remainingSettlements.length === 0) break;
+        const remainingIds = remainingSettlements.map((item) => item.id);
+        await racePrisma.ledgerEntry.deleteMany({ where: { settlementId: { in: remainingIds } } });
+        await racePrisma.cashierRemittanceCharge.deleteMany({ where: { settlementId: { in: remainingIds } } });
+        await racePrisma.auditEvent.deleteMany({
+          where: { entityType: "CashierSettlement", entityId: { in: remainingIds } },
+        });
+        await racePrisma.cashierSettlement.deleteMany({ where: { id: { in: remainingIds } } });
+        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+      }
+      const remainingSettlementCount = await racePrisma.cashierSettlement.count({
+        where: { cashierId: testCashierId },
+      });
+      if (remainingSettlementCount !== 0) {
+        throw new Error(`Could not clean ${remainingSettlementCount} cashier settlement(s) for ${testCashierId}`);
+      }
       await racePrisma.user.deleteMany({ where: { id: testCashierId } });
       await racePrisma.$disconnect();
     }
