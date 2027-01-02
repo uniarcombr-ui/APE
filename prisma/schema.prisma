@@ -505,6 +505,7 @@ model Withdrawal {
   providerTransferStatus String?
   providerTransferFailureReason String?
   transferRequestedAt DateTime?
+  lastReconciledAt    DateTime?
   status              WithdrawalStatus       @default(PENDING)
   idempotencyKey      String                 @unique
   reviewedById        String?
@@ -518,6 +519,7 @@ model Withdrawal {
 
   @@index([userId, status, createdAt])
   @@index([reviewedById, updatedAt])
+  @@index([status, lastReconciledAt, transferRequestedAt])
 }
 
 model UserNotification {
@@ -686,6 +688,7 @@ model PrizePaymentBatch {
   providerTransferReceiptUrl  String?
   providerTransferFailureReason String?
   transferRequestedAt      DateTime?
+  lastReconciledAt         DateTime?
   purchase                 Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   reviewer                 User? @relation("PrizePaymentBatchReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
   requests                 PrizePaymentRequest[]
@@ -693,6 +696,7 @@ model PrizePaymentBatch {
 
   @@index([purchaseId, requestedAt])
   @@index([status, requestedAt])
+  @@index([status, lastReconciledAt, requestedAt])
 }
 
 model PrizePaymentBatchItem {

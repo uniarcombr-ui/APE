@@ -126,13 +126,22 @@ export async function POST(request: NextRequest) {
 
   const numericBatches = await authPrisma.prizePaymentBatch.findMany({
     where: { status: "PROCESSING" },
-    select: { id: true, paymentReference: true, providerTransferId: true, requestedAt: true, netCents: true },
-    orderBy: [{ requestedAt: "asc" }, { id: "asc" }],
+    select: { id: true, paymentReference: true, providerTransferId: true, requestedAt: true, netCents: true, lastReconciledAt: true },
+    orderBy: [
+      { lastReconciledAt: { sort: "asc", nulls: "first" } },
+      { requestedAt: "asc" },
+      { id: "asc" },
+    ],
     take: 100,
   });
   for (const batch of numericBatches) {
     checked++;
     try {
+      const claimed = await authPrisma.prizePaymentBatch.updateMany({
+        where: { id: batch.id, status: "PROCESSING", lastReconciledAt: batch.lastReconciledAt },
+        data: { lastReconciledAt: new Date() },
+      });
+      if (claimed.count !== 1) continue;
       let transferId = batch.providerTransferId;
       if (!transferId) {
         if (!batch.paymentReference) { errors++; continue; }
@@ -187,13 +196,22 @@ export async function POST(request: NextRequest) {
 
   const withdrawals = await authPrisma.withdrawal.findMany({
     where: { status: "PROCESSING", paymentReference: { not: null } },
-    select: { id: true, paymentReference: true, providerTransferId: true, transferRequestedAt: true },
-    orderBy: [{ transferRequestedAt: "asc" }, { id: "asc" }],
+    select: { id: true, paymentReference: true, providerTransferId: true, transferRequestedAt: true, lastReconciledAt: true },
+    orderBy: [
+      { lastReconciledAt: { sort: "asc", nulls: "first" } },
+      { transferRequestedAt: "asc" },
+      { id: "asc" },
+    ],
     take: 100,
   });
   for (const withdrawal of withdrawals) {
     checked++;
     try {
+      const claimed = await authPrisma.withdrawal.updateMany({
+        where: { id: withdrawal.id, status: "PROCESSING", lastReconciledAt: withdrawal.lastReconciledAt },
+        data: { lastReconciledAt: new Date() },
+      });
+      if (claimed.count !== 1) continue;
       let transferId = withdrawal.providerTransferId;
       if (!transferId) {
         if (!withdrawal.paymentReference || !withdrawal.transferRequestedAt) { errors++; continue; }

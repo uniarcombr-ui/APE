@@ -1357,3 +1357,12 @@ A rotina de conciliação de tentativas de transferência de prêmios agora reiv
 A mudança evita consultas e processamento simultâneos redundantes da mesma tentativa quando dois ciclos do scheduler se sobrepõem. Não altera o valor, a chave Pix, o estado financeiro ou as regras de confirmação; o webhook canônico e suas proteções idempotentes continuam responsáveis pela liquidação. Foi incluído teste que simula uma tentativa já reivindicada por outro worker e confirma que não há consulta ao provedor nem chamada do webhook.
 
 A correção não reivindica ainda os fluxos separados de lotes numéricos e saques da carteira; eles permanecem sujeitos à avaliação específica de concorrência. Nenhuma transferência é criada ou reenviada pela rotina de conciliação.
+
+
+## 10.65. Reivindicação atômica dos lotes numéricos e saques na conciliação Asaas
+
+A conciliação dos lotes de prêmios numéricos da Super Sena e dos saques da carteira agora usa um cursor próprio `lastReconciledAt`, com comparação e atualização atômicas antes de qualquer consulta ao Asaas. O worker só prossegue se o registro ainda tiver o mesmo cursor que foi lido; se outro ciclo já reivindicou o item, a atualização afeta zero linhas e o worker não consulta o provedor nem chama o webhook para aquele item.
+
+O cursor dedicado foi adicionado aos modelos `PrizePaymentBatch` e `Withdrawal`. A seleção prioriza registros nunca conciliados e, em seguida, os mais antigos, permitindo que itens com falha ou sem transferência encontrada avancem na fila e sejam revisitados em ciclos posteriores. O campo não representa estado financeiro nem altera a transferência.
+
+Foram preservadas as vinculações por ID do Asaas, a consulta canônica do provedor e o processamento pelo webhook existente. A rotina continua sem criar ou reenviar transferências. A alteração precisa passar pela CI completa antes de ser considerada validada; não fazer merge, deploy ou empacotar APK.

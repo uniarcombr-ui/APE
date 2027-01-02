@@ -81,6 +81,7 @@ describe("Asaas transfer reconciliation", () => {
     mocks.findMany.mockResolvedValue([attempt()]);
     mocks.numericBatchFindMany.mockResolvedValue([]);
     mocks.withdrawalFindMany.mockResolvedValue([]);
+    mocks.withdrawalUpdateMany.mockResolvedValue({ count: 1 });
     mocks.numericBatchUpdateMany.mockResolvedValue({ count: 1 });
     mocks.numericRequestUpdateMany.mockResolvedValue({ count: 1 });
     mocks.findTransfers.mockResolvedValue([{ id: "provider-transfer-1" }]);
@@ -209,4 +210,50 @@ describe("Asaas transfer reconciliation", () => {
       data: expect.objectContaining({ providerTransferId: "new-transfer" }),
     }));
   });
+  it("claims a numeric prize batch before lookup and skips it when another worker already claimed it", async () => {
+    mocks.numericBatchFindMany.mockResolvedValue([{
+      id: "batch-1", paymentReference: "numeric-ref", providerTransferId: null,
+      requestedAt: new Date("2026-11-30T12:00:00.000Z"), netCents: 2500, lastReconciledAt: null,
+    }]);
+    mocks.numericBatchUpdateMany.mockResolvedValueOnce({ count: 0 });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ checked: 2, recovered: 1, errors: 0 });
+    expect(mocks.numericBatchFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      orderBy: [
+        { lastReconciledAt: { sort: "asc", nulls: "first" } },
+        { requestedAt: "asc" },
+        { id: "asc" },
+      ],
+    }));
+    expect(mocks.numericBatchUpdateMany).toHaveBeenCalledWith({
+      where: { id: "batch-1", status: "PROCESSING", lastReconciledAt: null },
+      data: { lastReconciledAt: expect.any(Date) },
+    });
+    expect(mocks.findTransfers).not.toHaveBeenCalledWith(expect.objectContaining({ externalReference: "numeric-ref" }));
+  });
+
+  it("claims a wallet withdrawal before lookup and skips it when another worker already claimed it", async () => {
+    mocks.withdrawalFindMany.mockResolvedValue([{
+      id: "withdrawal-1", paymentReference: "withdrawal-ref", providerTransferId: null,
+      transferRequestedAt: new Date("2026-11-30T12:00:00.000Z"), lastReconciledAt: null,
+    }]);
+    mocks.withdrawalUpdateMany.mockResolvedValueOnce({ count: 0 });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ checked: 2, recovered: 1, errors: 0 });
+    expect(mocks.withdrawalFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      orderBy: [
+        { lastReconciledAt: { sort: "asc", nulls: "first" } },
+        { transferRequestedAt: "asc" },
+        { id: "asc" },
+      ],
+    }));
+    expect(mocks.withdrawalUpdateMany).toHaveBeenCalledWith({
+      where: { id: "withdrawal-1", status: "PROCESSING", lastReconciledAt: null },
+      data: { lastReconciledAt: expect.any(Date) },
+    });
+    expect(mocks.findTransfers).not.toHaveBeenCalledWith(expect.objectContaining({ externalReference: "withdrawal-ref" }));
+  });
+
 });
