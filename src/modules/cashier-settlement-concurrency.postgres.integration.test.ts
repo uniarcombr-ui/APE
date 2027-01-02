@@ -284,13 +284,16 @@ suite("PostgreSQL cashier settlement concurrency", () => {
             where: { participation: { OR: [{ purchaseId }, ...(roundId ? [{ roundId }] : [])] } },
           });
           await racePrisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
-          const [remainingParticipations, remainingLines] = await Promise.all([
+          // Confirmation may also recreate the commission while the race settles.
+          await racePrisma.cashierCommission.deleteMany({ where: { purchaseId } });
+          const [remainingParticipations, remainingLines, remainingCommissions] = await Promise.all([
             racePrisma.purchaseParticipation.count({ where: { purchaseId } }),
             racePrisma.numericParticipationLine.count({
               where: { participation: { OR: [{ purchaseId }, ...(roundId ? [{ roundId }] : [])] } },
             }),
+            racePrisma.cashierCommission.count({ where: { purchaseId } }),
           ]);
-          if (remainingParticipations === 0 && remainingLines === 0) break;
+          if (remainingParticipations === 0 && remainingLines === 0 && remainingCommissions === 0) break;
           await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
         }
         await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
