@@ -4,6 +4,8 @@ import { Prisma, PrismaClient, RoundStatus } from "../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createNumericPurchase } from "./purchases/create-numeric-purchase";
 import { allocatePaidPurchases } from "./purchases/allocate-paid-purchases";
+import { confirmPixPayment } from "./payments/confirm-payment";
+import { processDueCashierClosures } from "./automatic-cashier-settlement";
 
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
@@ -138,4 +140,103 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     expect(next.sales._count._all).toBe(1);
     expect(next.commission._sum.amountCents).toBeGreaterThan(0);
   });
+  it("includes a Pix sale confirmed by the lock owner while the daily close is waiting", async () => {
+    const testSuffix = randomUUID();
+    const testCashierId = `it-settlement-pix-${testSuffix}`;
+    const createdAt = new Date();
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+    }).formatToParts(createdAt);
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    let cutoff = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), 21));
+    if (cutoff <= createdAt) cutoff = new Date(cutoff.getTime() + 24 * 60 * 60 * 1000);
+    const cashierCreatedAt = new Date(cutoff.getTime() - 24 * 60 * 60 * 1000);
+    let purchaseId = "";
+    let paymentId = "";
+    let roundId = "";
+    let settlementId = "";
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: testCashierId, username: testCashierId, passwordHash: "integration-test",
+          role: "CASHIER", status: "ACTIVE", commissionRateBasisPoints: 2000,
+          createdAt: cashierCreatedAt,
+        },
+      });
+      const sale = await createNumericPurchase(prisma, {
+        idempotencyKey: `it-settlement-pix-sale-${testSuffix}`,
+        cashierId: testCashierId, paymentMethod: "PIX", paymentProvider: "MERCADO_PAGO",
+      });
+      purchaseId = sale.id;
+      if (!sale.payment) throw new Error("Expected a pending Mercado Pago payment");
+      paymentId = sale.payment.id;
+
+      const now = Date.now();
+      const round = await prisma.round.create({
+        data: {
+          code: `IT-SETTLE-PIX-${testSuffix.slice(0, 10)}`,
+          startsAt: new Date(now - 60_000),
+          cutoffAt: new Date(now + 10 * 60_000),
+          resultAt: new Date(now + 20 * 60_000),
+          status: RoundStatus.SCHEDULED,
+        },
+      });
+      roundId = round.id;
+
+      let releaseBlocker!: () => void;
+      let signalBlocker!: () => void;
+      const blockerReady = new Promise<void>((resolve) => { signalBlocker = resolve; });
+      const allowBlockerRelease = new Promise<void>((resolve) => { releaseBlocker = resolve; });
+      const blocker = prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${testCashierId} FOR UPDATE`;
+        signalBlocker();
+        await allowBlockerRelease;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+      await blockerReady;
+
+      // Queue the production confirmation first, then queue the daily close
+      // behind the same cashier lock. The confirmedAt remains before the cutoff.
+      const confirmation = confirmPixPayment(prisma, {
+        paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const closure = processDueCashierClosures(prisma, new Date(cutoff.getTime() + 60_000));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      releaseBlocker();
+
+      const [confirmed, closed] = await Promise.all([confirmation, closure]);
+      await blocker;
+      expect(confirmed.outcome).toBe("confirmed");
+      expect(closed.failures).toBe(0);
+
+      const settlement = await prisma.cashierSettlement.findUnique({
+        where: { idempotencyKey: `ape:cashier-close:${testCashierId}:${cutoff.toISOString()}` },
+      });
+      expect(settlement).not.toBeNull();
+      settlementId = settlement!.id;
+      expect(settlement!.pixSalesCents).toBe(sale.totalCents);
+      expect(settlement!.commissionCents).toBeGreaterThan(0);
+    } finally {
+      if (settlementId) {
+        await prisma.ledgerEntry.deleteMany({ where: { settlementId } });
+        await prisma.cashierRemittanceCharge.deleteMany({ where: { settlementId } });
+        await prisma.auditEvent.deleteMany({ where: { entityType: "CashierSettlement", entityId: settlementId } });
+        await prisma.cashierSettlement.deleteMany({ where: { id: settlementId } });
+      }
+      if (purchaseId) {
+        await prisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
+        await prisma.cashierCommission.deleteMany({ where: { purchaseId } });
+        await prisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId } } });
+        await prisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
+        await prisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
+        if (paymentId) await prisma.payment.deleteMany({ where: { id: paymentId } });
+        await prisma.purchase.deleteMany({ where: { id: purchaseId } });
+      }
+      if (roundId) await prisma.round.deleteMany({ where: { id: roundId } });
+      await prisma.user.deleteMany({ where: { id: testCashierId } });
+    }
+  });
+
 });
