@@ -39,9 +39,13 @@ function businessDate(cutoff: Date) {
  * Executes missed 18:00 closings per cashier login. Each boundary has a stable
  * idempotency key, and a cashier row lock serializes it against sales allocation.
  */
-export async function processDueCashierClosures(prisma: PrismaClient, now = new Date()) {
+export async function processDueCashierClosures(
+  prisma: PrismaClient,
+  now = new Date(),
+  cashierIds?: readonly string[],
+) {
   const cashiers = await prisma.user.findMany({
-    where: { role: "CASHIER", status: "ACTIVE" },
+    where: { role: "CASHIER", status: "ACTIVE", ...(cashierIds ? { id: { in: [...cashierIds] } } : {}) },
     select: { id: true, createdAt: true },
     orderBy: { id: "asc" },
   });
