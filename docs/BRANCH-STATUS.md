@@ -1299,3 +1299,14 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Commit: `f35a80d`.
 - A CI completa deve validar a alteração antes de considerá-la concluída.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.59. Cobertura do estorno externo no fallback de consulta (02/01/2027)
+
+- Foi acrescentado teste para o caminho de consulta de status (status_fallback) quando o Mercado Pago informa uma ordem como estornada.
+- O teste garante que a ocorrência seja encaminhada ao registro idempotente de incidente e que o fluxo não confirme pagamento nem cancele/reverta automaticamente a compra.
+- A cobertura do webhook e a cobertura do fallback agora verificam separadamente os dois pontos de entrada que detectam o estorno.
+- Monitoramento periódico de pagamentos já confirmados não foi habilitado nesta etapa. O modelo atual não tem campo de controle de última consulta; consultar todos os pagamentos confirmados a cada ciclo poderia multiplicar chamadas ao provedor sem limite operacional definido. A frequência, janela de monitoramento e capacidade/rate limit precisam ser definidos antes de implementar essa rotina.
+- Commit: 2d4f214.
+- A CI completa deve validar a alteração antes de considerá-la concluída.
+- Não fazer merge, deploy ou empacotar APK.
