@@ -276,13 +276,21 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         }
         await racePrisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
         if (paymentId) await racePrisma.payment.deleteMany({ where: { id: paymentId } });
-        // Recheck the parent relation immediately before deleting Purchase.
-        // A concurrent confirmation/closure may have committed a participation
-        // after the first cleanup query observed the relation set.
-        for (let attempt = 0; attempt < 3; attempt += 1) {
+        // Recheck child rows before each parent deletion attempt. A concurrent
+        // confirmation can create participation lines after an earlier cleanup
+        // query, so deleting only PurchaseParticipation is not sufficient.
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          await racePrisma.numericParticipationLine.deleteMany({
+            where: { participation: { OR: [{ purchaseId }, ...(roundId ? [{ roundId }] : [])] } },
+          });
           await racePrisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
-          const remaining = await racePrisma.purchaseParticipation.count({ where: { purchaseId } });
-          if (remaining === 0) break;
+          const [remainingParticipations, remainingLines] = await Promise.all([
+            racePrisma.purchaseParticipation.count({ where: { purchaseId } }),
+            racePrisma.numericParticipationLine.count({
+              where: { participation: { OR: [{ purchaseId }, ...(roundId ? [{ roundId }] : [])] } },
+            }),
+          ]);
+          if (remainingParticipations === 0 && remainingLines === 0) break;
           await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
         }
         await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
