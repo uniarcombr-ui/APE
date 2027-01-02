@@ -60,6 +60,7 @@ function attempt(overrides: Record<string, unknown> = {}) {
     attemptNumber: 1,
     externalReference: "stable-reference",
     requestedAt: new Date("2026-11-30T12:00:00.000Z"),
+    lastReconciledAt: null,
     providerTransferId: null,
     status: "PROCESSING",
     payout: {
@@ -121,7 +122,7 @@ describe("Asaas transfer reconciliation", () => {
       take: 100,
     }));
     expect(mocks.attemptUpdateMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
-      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] } },
+      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] }, lastReconciledAt: null },
       data: expect.objectContaining({ lastReconciledAt: expect.any(Date) }),
     }));
     expect(mocks.findTransfers).toHaveBeenCalledWith({
@@ -137,6 +138,19 @@ describe("Asaas transfer reconciliation", () => {
     const body = await internalRequest.json();
     expect(body.transfer).toEqual({ id: "provider-transfer-1", externalReference: "stable-reference" });
     expect(internalRequest.headers.get("asaas-access-token")).toBe(webhookToken);
+  });
+
+  it("skips an attempt claimed by another concurrent reconciliation worker", async () => {
+    mocks.attemptUpdateMany.mockResolvedValueOnce({ count: 0 });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ checked: 1, recovered: 0, confirmed: 0, errors: 0 });
+    expect(mocks.findTransfers).not.toHaveBeenCalled();
+    expect(mocks.processWebhook).not.toHaveBeenCalled();
+    expect(mocks.attemptUpdateMany).toHaveBeenCalledTimes(1);
+    expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] }, lastReconciledAt: null },
+    }));
   });
 
   it("marks multiple unlinked provider matches ambiguous and does not guess", async () => {
