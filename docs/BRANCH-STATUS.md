@@ -1393,3 +1393,10 @@ A primeira execução da CI após a alteração 10.67 falhou exclusivamente no n
 O teste foi ajustado para usar uma sessão PostgreSQL identificada por `application_name` e consultar `pg_stat_activity`. Agora ele só inicia o fechamento depois de confirmar que a transação de confirmação está aguardando o lock do vendedor; em seguida, só libera a transação bloqueadora quando ambas as operações estiverem efetivamente enfileiradas. Também verifica que exatamente um fechamento foi criado.
 
 Essa alteração corrige a determinística da reprodução de concorrência; não altera o fluxo financeiro de produção nem relaxa as asserções de venda e comissão. A nova CI completa precisa passar antes de validar a correção 10.67. Não fazer merge, deploy ou empacotar APK.
+
+### 10.69 — Criação explícita das participações numéricas na confirmação Pix
+
+- A CI #871 confirmou que a corrida entre confirmação Pix e fechamento diário já ultrapassava a etapa de espera pelo lock, mas encontrou uma falha de integridade referencial ao criar linhas numéricas por meio de escrita aninhada na confirmação.
+- A confirmação agora persiste primeiro a participação e, em seguida, cria suas linhas numéricas referenciando explicitamente o ID persistido, dentro da mesma transação. A atomicidade da confirmação é preservada.
+- Esta alteração não modifica preço, regra de sorteio, comissão, fechamento ou provedor de pagamento.
+- A correção só será considerada validada após nova execução completa dos testes PostgreSQL de integração e do build.
