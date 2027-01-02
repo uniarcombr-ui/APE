@@ -87,7 +87,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       withdrawal,
-      message: "Saque encaminhado ao Asaas. A confirmação será atualizada após retorno do banco.",
+      message: withdrawal.status === "FAILED"
+        ? "O Asaas recusou a transferência. O valor foi devolvido à sua carteira."
+        : "Saque encaminhado ao Asaas. A confirmação será atualizada após retorno do banco.",
     }, { status: 202, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
