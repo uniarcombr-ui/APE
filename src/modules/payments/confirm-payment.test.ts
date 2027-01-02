@@ -121,7 +121,8 @@ describe("confirmPixPayment next-valid-round allocation", () => {
   });
 
   it("creates final round participations from the stored intent only after Pix approval", async () => {
-    const createParticipation = vi.fn().mockResolvedValue({});
+    const createParticipation = vi.fn().mockResolvedValue({ id: "participation-final-1" });
+    const createNumericLines = vi.fn().mockResolvedValue({ count: 1 });
     const paymentUpdate = vi.fn().mockResolvedValue({});
     const purchaseUpdate = vi.fn().mockResolvedValue({});
     const auditCreate = vi.fn().mockResolvedValue({});
@@ -142,6 +143,7 @@ describe("confirmPixPayment next-valid-round allocation", () => {
         create: createParticipation,
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
+      numericParticipationLine: { createMany: createNumericLines },
       round: { findMany: vi.fn().mockResolvedValue([nextRound]) },
       purchase: { update: purchaseUpdate },
       auditEvent: { create: auditCreate, findFirst: vi.fn().mockResolvedValue(null) },
@@ -158,11 +160,15 @@ describe("confirmPixPayment next-valid-round allocation", () => {
 
     expect(result).toMatchObject({ outcome: "confirmed", receiptCode: expect.stringMatching(/^SQ-[A-F0-9]{16}$/) });
     expect(createParticipation).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        purchaseId: "purchase-1", roundId: "round-next", totalCents: 500,
-        numericLines: { create: [expect.objectContaining({ numberValue: "000007", tensCents: 100, senaCents: 100 })] },
-      }),
+      data: { purchaseId: "purchase-1", roundId: "round-next", status: "PENDING", totalCents: 500 },
+      select: { id: true },
     }));
+    expect(createNumericLines).toHaveBeenCalledWith({
+      data: [expect.objectContaining({
+        participationId: "participation-final-1", numberValue: "000007",
+        tensCents: 100, senaCents: 100, ruleVersion: "numeric-v1",
+      })],
+    });
     expect(purchaseUpdate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ status: "CONFIRMED", confirmedAt: now }),
     }));
