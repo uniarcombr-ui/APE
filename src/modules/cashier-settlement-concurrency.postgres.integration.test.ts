@@ -55,7 +55,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
   it("places a cash sale after the settlement cutoff and includes its commission in the next settlement", async () => {
     // Create a CASH sale while no round is available: its commission exists,
     // but the purchase is not yet confirmed and must not enter a settlement.
-    const sale = await createNumericPurchase(prisma, {
+    const sale = await createNumericPurchase(racePrisma, {
       idempotencyKey: `it-settlement-cash-sale-${suffix}`,
       cashierId, paymentMethod: "CASH",
     }, new Date(Date.now() + 365 * 24 * 60 * 60 * 1000));
