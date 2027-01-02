@@ -1288,3 +1288,14 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Commit: `54a84b7`.
 - A validação de TypeScript, testes, lint e build desta alteração deve ser concluída na CI antes de considerar a etapa validada.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.58. Inclusão de estornos externos inesperados na conciliação administrativa (02/01/2027)
+
+- A tela de conciliação também lista eventos `UNEXPECTED_EXTERNAL_REFUND_REPORTED`, gerados quando webhook ou consulta de status detecta um estorno no provedor fora do fluxo interno esperado.
+- O evento é apresentado como incidente para revisão administrativa, sem interpretar a notificação externa como autorização para reverter título, participação, prêmio ou comissão.
+- A rotina de registro continua idempotente e serializa o par compra/pagamento antes de verificar se a ocorrência já foi registrada.
+- Nenhuma ação de estorno ou reversão foi adicionada à interface. A política financeira e operacional para esses incidentes continua pendente de aprovação explícita.
+- Commit: `f35a80d`.
+- A CI completa deve validar a alteração antes de considerá-la concluída.
+- Não fazer merge, deploy ou empacotar APK.
