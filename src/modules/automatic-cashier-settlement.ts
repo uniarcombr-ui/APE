@@ -50,7 +50,7 @@ export async function processDueCashierClosures(prisma: PrismaClient, now = new 
     for (let attempt = 0; attempt < MAX_CATCH_UP_PER_CASHIER; attempt += 1) {
       try {
         const outcome = await prisma.$transaction(async (tx) => {
-          await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${cashier.id} AND "role" = 'CASHIER' FOR UPDATE`;
+          // READ COMMITTED is intentional: after waiting for this lock, subsequent\n          // statements must see a sale confirmation that held the same cashier lock.\n          // SERIALIZABLE would retain a snapshot established before the lock wait.\n          await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${cashier.id} AND "role" = 'CASHIER' FOR UPDATE`;
           const last = await tx.cashierSettlement.findFirst({
             where: { cashierId: cashier.id },
             orderBy: [{ settledAt: "desc" }, { id: "desc" }],
@@ -133,7 +133,7 @@ export async function processDueCashierClosures(prisma: PrismaClient, now = new 
             },
           });
           return { settlementId: saved.id, commissionCents: calculation.commissionCents, cutoff };
-        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 
         if (!outcome) break;
         result.settlementsCreated += 1;
