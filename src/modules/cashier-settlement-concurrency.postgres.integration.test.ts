@@ -42,7 +42,10 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     if (purchaseIds.length) {
       await prisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: { in: purchaseIds } } });
       await prisma.cashierCommission.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
-      await prisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId: { in: purchaseIds } } } });
+      await prisma.numericParticipationLine.deleteMany({ where: { participation: { OR: [
+        { purchaseId: { in: purchaseIds } },
+        ...(roundIds.length ? [{ roundId: { in: roundIds } }] : []),
+      ] } } });
       await prisma.purchaseParticipation.deleteMany({ where: { OR: [
         { purchaseId: { in: purchaseIds } },
         ...(roundIds.length ? [{ roundId: { in: roundIds } }] : []),
@@ -274,7 +277,10 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       if (purchaseId) {
         await racePrisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
         await racePrisma.cashierCommission.deleteMany({ where: { purchaseId } });
-        await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId } } });
+        await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { OR: [
+          { purchaseId },
+          ...(roundId ? [{ roundId }] : []),
+        ] } } });
         await racePrisma.purchaseParticipation.deleteMany({ where: { OR: [
           { purchaseId },
           ...(roundId ? [{ roundId }] : []),
