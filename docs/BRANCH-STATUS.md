@@ -1339,3 +1339,12 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - O teste de expiração usa valor individual de R$ 25,01 enquanto o valor-base do lote é R$ 25,00, verificando o total correto.
 - Nenhuma regra de sorteio, prazo, elegibilidade ou transferência foi alterada.
 - Não fazer merge, deploy ou empacotar APK.
+
+## 10.63. Rejeição definitiva registrada no reprocessamento administrativo de prêmio (02/01/2027)
+
+- A rota de nova tentativa autorizada pelo Administrador Geral agora distingue rejeições definitivas do Asaas de respostas ambíguas.
+- Respostas de negócio `invalid_action` e HTTP 4xx definitivos (exceto timeout, conflito e rate limit) gravam a tentativa como `FAILED/REJECTED`, atualizam a solicitação principal e registram auditoria.
+- Timeout, HTTP 5xx, conflito e rate limit permanecem em `PROCESSING` para conciliação; não são tratados como prova de que o Asaas deixou de criar a transferência.
+- Foi acrescentado teste para rejeição definitiva, incluindo persistência dos estados e evento de auditoria. A cobertura existente de timeout continua verificando que o estado permanece reservado.
+- Não há reenvio automático, alteração de valor, taxa ou destino Pix.
+- Não fazer merge, deploy ou empacotar APK.

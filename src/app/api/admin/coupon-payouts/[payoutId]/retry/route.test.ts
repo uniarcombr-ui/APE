@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
   SESSION_COOKIE: "session",
-  authPrisma: { couponPayout: { findUnique: mocks.findPayout }, $transaction: mocks.transaction },
+  authPrisma: { couponPayout: { findUnique: mocks.findPayout }, couponPayoutTransferAttempt: { updateMany: mocks.attemptUpdateMany }, $transaction: mocks.transaction },
 }));
 vi.mock("@/modules/payments/asaas", () => ({
   getAsaasTransfer: mocks.getTransfer,
@@ -163,6 +163,30 @@ describe("ADMIN coupon payout retry route", () => {
     });
     expect(response.status).toBe(403);
     expect(mocks.getSessionUser).not.toHaveBeenCalled();
+  });
+
+  it("persists a definitive Asaas rejection and marks the retry failed", async () => {
+    mocks.createTransfer.mockRejectedValueOnce(Object.assign(new Error("Asaas refused transfer"), {
+      status: 422, providerCode: "invalid_action", providerMessage: "Saldo insuficiente",
+    }));
+    const response = await POST(request({ reason: "Falha terminal confirmada pelo suporte" }), {
+      params: Promise.resolve({ payoutId: "payout-1" }),
+    });
+    expect(response.status).toBe(422);
+    expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "attempt-2", status: "PROCESSING", providerTransferId: null },
+      data: expect.objectContaining({ status: "FAILED", providerStatus: "REJECTED" }),
+    }));
+    expect(mocks.payoutUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "payout-1", status: "PROCESSING", providerTransferId: null },
+      data: expect.objectContaining({ status: "FAILED", providerStatus: "REJECTED" }),
+    }));
+    expect(mocks.auditCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        action: "COUPON_PAYOUT_PROVIDER_REJECTED",
+        metadata: expect.objectContaining({ source: "ADMIN_RETRY", transferCreated: false }),
+      }),
+    }));
   });
 
   it("keeps the authorized attempt processing after an ambiguous provider timeout and never blindly resends", async () => {

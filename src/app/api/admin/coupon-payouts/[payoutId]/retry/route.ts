@@ -152,13 +152,77 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     // The prior transfer was canonically confirmed terminal before this new POST.
     // A timeout here remains PROCESSING and must be reconciled, never blindly resent.
-    const transfer = await createAsaasPixTransfer({
-      amountCents: reserved.attempt.netAmountCents,
-      pixKey: decryptPixKey(reserved.attempt.pixKeyCiphertext!),
-      pixKeyType: reserved.attempt.pixKeyType as PixKeyType,
-      externalReference: reserved.attempt.externalReference,
-      description: "MEU VALE PIX - reprocessamento autorizado de prêmio",
-    });
+    let transfer: Awaited<ReturnType<typeof createAsaasPixTransfer>>;
+    try {
+      transfer = await createAsaasPixTransfer({
+        amountCents: reserved.attempt.netAmountCents,
+        pixKey: decryptPixKey(reserved.attempt.pixKeyCiphertext!),
+        pixKeyType: reserved.attempt.pixKeyType as PixKeyType,
+        externalReference: reserved.attempt.externalReference,
+        description: "MEU VALE PIX - reprocessamento autorizado de prêmio",
+      });
+    } catch (error) {
+      const status = error && typeof error === "object" && "status" in error
+        ? Number((error as { status?: unknown }).status)
+        : 0;
+      const providerCode = error && typeof error === "object" && "providerCode" in error
+        && typeof (error as { providerCode?: unknown }).providerCode === "string"
+        ? (error as { providerCode: string }).providerCode
+        : "";
+      const providerMessage = error && typeof error === "object" && "providerMessage" in error
+        && typeof (error as { providerMessage?: unknown }).providerMessage === "string"
+        ? (error as { providerMessage: string }).providerMessage.slice(0, 500)
+        : "";
+      const definitiveRejection = providerCode === "invalid_action"
+        || (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status));
+      if (definitiveRejection) {
+        const failureReason = providerMessage || ("Asaas recusou a transferência (HTTP " + status + ").");
+        const attemptUpdated = await authPrisma.couponPayoutTransferAttempt.updateMany({
+          where: { id: reserved.attempt.id, status: "PROCESSING", providerTransferId: null },
+          data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: failureReason },
+        });
+        if (attemptUpdated.count !== 1) throw new Error("COUPON_PAYOUT_RETRY_REJECTION_STATE_CONFLICT");
+        await authPrisma.$transaction(async (tx) => {
+          const payoutUpdated = await tx.couponPayout.updateMany({
+            where: { id: reserved.payout.id, status: "PROCESSING", providerTransferId: null },
+            data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: failureReason },
+          });
+          if (payoutUpdated.count !== 1) {
+            const current = await tx.couponPayout.findUnique({
+              where: { id: reserved.payout.id },
+              select: { status: true, providerStatus: true, providerTransferId: true },
+            });
+            const alreadyRejected = current?.status === "FAILED"
+              && current.providerStatus === "REJECTED"
+              && !current.providerTransferId;
+            if (!alreadyRejected) throw new Error("COUPON_PAYOUT_RETRY_REJECTION_STATE_CONFLICT");
+          }
+          await tx.auditEvent.create({
+            data: {
+              action: "COUPON_PAYOUT_PROVIDER_REJECTED",
+              entityType: "CouponPayoutTransferAttempt",
+              entityId: reserved.attempt.id,
+              metadata: {
+                payoutId: reserved.payout.id,
+                attemptNumber: reserved.attempt.attemptNumber,
+                provider: "ASAAS",
+                httpStatus: status,
+                providerCode: providerCode || null,
+                reason: failureReason,
+                transferCreated: false,
+                source: "ADMIN_RETRY",
+              },
+            },
+          });
+        }, { isolationLevel: "Serializable" });
+        return NextResponse.json({
+          error: "O Asaas recusou definitivamente a nova tentativa. Nenhum Pix foi criado; a falha foi registrada para conferência.",
+        }, { status: 422, headers });
+      }
+      // Timeouts, throttling, conflicts and 5xx remain PROCESSING. The periodic
+      // reconciler must resolve them; never interpret an ambiguous response as rejection.
+      throw error;
+    }
     await authPrisma.$transaction(async (tx) => {
       const attached = await tx.couponPayoutTransferAttempt.updateMany({
         where: { id: reserved.attempt.id, providerTransferId: null, status: "PROCESSING" },
