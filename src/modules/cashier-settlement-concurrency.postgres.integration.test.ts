@@ -207,7 +207,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
       });
       const waitForLockWaiters = async (expected: number) => {
-        for (let attempt = 0; attempt < 250; attempt += 1) {
+        for (let attempt = 0; attempt < 100; attempt += 1) {
           const rows = await racePrisma.$queryRaw<Array<{ count: number }>>`
             SELECT count(*)::int AS "count"
             FROM pg_stat_activity
@@ -217,7 +217,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
               AND query ILIKE '%FOR UPDATE%'
           `;
           if (rows[0]!.count >= expected) return;
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await new Promise((resolve) => setTimeout(resolve, 10));
         }
         throw new Error(`Expected ${expected} cashier lock waiter(s) for ${applicationName}`);
       };
@@ -241,6 +241,13 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       expect(settlement!.pixSalesCents).toBe(sale.totalCents);
       expect(settlement!.commissionCents).toBeGreaterThan(0);
     } finally {
+      if (!settlementId) {
+        const orphanedSettlement = await racePrisma.cashierSettlement.findUnique({
+          where: { idempotencyKey: `ape:cashier-close:${testCashierId}:${cutoff.toISOString()}` },
+          select: { id: true },
+        });
+        settlementId = orphanedSettlement?.id ?? "";
+      }
       if (settlementId) {
         await racePrisma.ledgerEntry.deleteMany({ where: { settlementId } });
         await racePrisma.cashierRemittanceCharge.deleteMany({ where: { settlementId } });
