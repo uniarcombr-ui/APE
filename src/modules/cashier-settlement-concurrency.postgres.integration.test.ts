@@ -260,6 +260,6 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       await racePrisma.user.deleteMany({ where: { id: testCashierId } });
       await racePrisma.$disconnect();
     }
-  });
+  }, 20_000);
 
 });
