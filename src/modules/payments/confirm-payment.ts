@@ -244,7 +244,7 @@ export async function confirmPixPayment(
           },
         });
         return { outcome: "confirmed", receiptCode } as const;
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15_000 });
     } catch (error) {
       const serializationConflict = error instanceof Prisma.PrismaClientKnownRequestError &&
         (error.code === "P2034" || (error.code === "P2010" && (error.meta?.code === "40001" || error.message.toLowerCase().includes("could not serialize access"))));
