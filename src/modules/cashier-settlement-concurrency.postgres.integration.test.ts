@@ -248,11 +248,21 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         });
         settlementId = orphanedSettlement?.id ?? "";
       }
-      if (settlementId) {
-        await racePrisma.ledgerEntry.deleteMany({ where: { settlementId } });
-        await racePrisma.cashierRemittanceCharge.deleteMany({ where: { settlementId } });
-        await racePrisma.auditEvent.deleteMany({ where: { entityType: "CashierSettlement", entityId: settlementId } });
-        await racePrisma.cashierSettlement.deleteMany({ where: { id: settlementId } });
+      const ownedSettlements = await racePrisma.cashierSettlement.findMany({
+        where: { cashierId: testCashierId },
+        select: { id: true },
+      });
+      const settlementIdsToClean = [...new Set([
+        ...(settlementId ? [settlementId] : []),
+        ...ownedSettlements.map((item) => item.id),
+      ])];
+      if (settlementIdsToClean.length) {
+        await racePrisma.ledgerEntry.deleteMany({ where: { settlementId: { in: settlementIdsToClean } } });
+        await racePrisma.cashierRemittanceCharge.deleteMany({ where: { settlementId: { in: settlementIdsToClean } } });
+        await racePrisma.auditEvent.deleteMany({
+          where: { entityType: "CashierSettlement", entityId: { in: settlementIdsToClean } },
+        });
+        await racePrisma.cashierSettlement.deleteMany({ where: { id: { in: settlementIdsToClean } } });
       }
       if (purchaseId) {
         await racePrisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
