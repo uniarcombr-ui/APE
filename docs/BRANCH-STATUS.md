@@ -1348,3 +1348,12 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Foi acrescentado teste para rejeição definitiva, incluindo persistência dos estados e evento de auditoria. A cobertura existente de timeout continua verificando que o estado permanece reservado.
 - Não há reenvio automático, alteração de valor, taxa ou destino Pix.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.64 — Reivindicação atômica da conciliação de transferências Asaas
+
+A rotina de conciliação de tentativas de transferência de prêmios agora reivindica cada tentativa por compare-and-set: a atualização de `lastReconciledAt` exige que o valor ainda seja exatamente o observado na leitura inicial, além do status `PROCESSING` ou `UNKNOWN`. Se outro worker já atualizou o cursor, a atualização retorna zero linhas e o worker concorrente encerra o processamento daquela tentativa sem consultar o Asaas nem chamar o webhook.
+
+A mudança evita consultas e processamento simultâneos redundantes da mesma tentativa quando dois ciclos do scheduler se sobrepõem. Não altera o valor, a chave Pix, o estado financeiro ou as regras de confirmação; o webhook canônico e suas proteções idempotentes continuam responsáveis pela liquidação. Foi incluído teste que simula uma tentativa já reivindicada por outro worker e confirma que não há consulta ao provedor nem chamada do webhook.
+
+A correção não reivindica ainda os fluxos separados de lotes numéricos e saques da carteira; eles permanecem sujeitos à avaliação específica de concorrência. Nenhuma transferência é criada ou reenviada pela rotina de conciliação.
