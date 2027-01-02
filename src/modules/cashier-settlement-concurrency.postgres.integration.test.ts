@@ -204,7 +204,9 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
       });
       const waitForLockWaiters = async (expected: number) => {
-        for (let attempt = 0; attempt < 100; attempt += 1) {
+        // CI containers can take longer to schedule the second database
+        // transaction after the first waiter is visible.
+        for (let attempt = 0; attempt < 400; attempt += 1) {
           const rows = await racePrisma.$queryRaw<Array<{ count: number }>>`
             SELECT count(*)::int AS "count"
             FROM pg_stat_activity
