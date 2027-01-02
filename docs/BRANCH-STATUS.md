@@ -1277,3 +1277,14 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Commits: `a8f3d4a` (endpoint), `bcf75db` (testes), `0a6d9e1` (agendador) e `3a69d8c` (documentação do segredo).
 - A execução da CI correspondente ainda precisa concluir com sucesso antes de considerar a etapa validada.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.57. Visibilidade administrativa de pagamentos Pix em conciliação (02/01/2027)
+
+- A seção de conciliação administrativa agora distingue três situações: compra Pix Prêmio/Super Sena ainda pendente e aguardando rodada válida; compra concluída posteriormente pela reconciliação automática; e compra em estado terminal que exige revisão administrativa.
+- A listagem apresenta produto, origem (vendedor ou cliente), valor da compra, valor do pagamento, estado interno, estado do pagamento, provedor e retorno/status do provedor, além do identificador de pagamento disponível na auditoria.
+- A tela continua estritamente consultiva. Não emite títulos, não altera compras, não credita comissão, não inicia estornos e não permite marcar ocorrências como resolvidas manualmente.
+- Essa separação é intencional: um pagamento aprovado após a compra atingir estado terminal não pode gerar um segundo título por ação administrativa improvisada. Antes de criar uma ação de resolução, é necessário definir e documentar a política financeira para esses casos (por exemplo, reembolso ou outro tratamento autorizado), com trilha de auditoria, idempotência e autorização explícita.
+- Commit: `54a84b7`.
+- A validação de TypeScript, testes, lint e build desta alteração deve ser concluída na CI antes de considerar a etapa validada.
+- Não fazer merge, deploy ou empacotar APK.
