@@ -191,9 +191,12 @@ suite("PostgreSQL cashier settlement concurrency", () => {
 
       let releaseBlocker!: () => void;
       let signalBlocker!: () => void;
+      let blockerPid = 0;
       const blockerReady = new Promise<void>((resolve) => { signalBlocker = resolve; });
       const allowBlockerRelease = new Promise<void>((resolve) => { releaseBlocker = resolve; });
       const blocker = racePrisma.$transaction(async (tx) => {
+        const backend = await tx.$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid() AS pid`;
+        blockerPid = backend[0]!.pid;
         await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${testCashierId} FOR UPDATE`;
         signalBlocker();
         await allowBlockerRelease;
@@ -210,9 +213,8 @@ suite("PostgreSQL cashier settlement concurrency", () => {
             SELECT count(*)::int AS "count"
             FROM pg_stat_activity
             WHERE application_name = ${applicationName}
-              AND wait_event_type = 'Lock'
-              AND query ILIKE '%"User"%'
-              AND query ILIKE '%FOR UPDATE%'
+              AND pid <> ${blockerPid}
+              AND ${blockerPid} = ANY(pg_blocking_pids(pid))
           `;
           observedCount = rows[0]!.count;
           if (observedCount >= expected) return;
@@ -223,10 +225,11 @@ suite("PostgreSQL cashier settlement concurrency", () => {
           state: string | null;
           waitEventType: string | null;
           waitEvent: string | null;
+          blockingPids: number[];
           query: string;
         }>>`
           SELECT pid, state, wait_event_type AS "waitEventType",
-                 wait_event AS "waitEvent", query
+                 wait_event AS "waitEvent", pg_blocking_pids(pid) AS "blockingPids", query
           FROM pg_stat_activity
           WHERE application_name = ${applicationName}
           ORDER BY pid
