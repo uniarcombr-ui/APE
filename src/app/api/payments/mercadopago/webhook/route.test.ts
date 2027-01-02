@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   updatePayment: vi.fn(),
   updateEventMany: vi.fn(),
   getVerifiedPixOrder: vi.fn(),
+  classifyPixOrderStatus: vi.fn(),
   confirmPixPayment: vi.fn(),
   recordUnexpectedExternalRefund: vi.fn(),
   cancelPendingPixPurchase: vi.fn(),
@@ -31,11 +32,7 @@ vi.mock("@/lib/auth/session", () => ({
 }));
 vi.mock("@/modules/payments/mercado-pago", () => ({
   getVerifiedPixOrder: mocks.getVerifiedPixOrder,
-  classifyPixOrderStatus: () => ({
-    providerStatus: "processed",
-    normalizedStatus: "processed",
-    approved: true,
-  }),
+  classifyPixOrderStatus: mocks.classifyPixOrderStatus,
   verifyMercadoPagoWebhookSignature: ({ dataId, requestId, signatureHeader, secret }: {
     dataId: string; requestId: string; signatureHeader: string; secret: string;
   }) => {
@@ -107,6 +104,7 @@ describe("POST /api/payments/mercadopago/webhook", () => {
     mocks.createEvent.mockResolvedValue({ id: "event-row-123", processedAt: null, processingError: null });
     mocks.updatePayment.mockResolvedValue({});
     mocks.updateEventMany.mockResolvedValue({ count: 1 });
+    mocks.classifyPixOrderStatus.mockReturnValue({ providerStatus: "processed", normalizedStatus: "processed", approved: true });
     mocks.confirmPixPayment.mockResolvedValue({ outcome: "confirmed" });
   });
 
@@ -325,6 +323,39 @@ describe("POST /api/payments/mercadopago/webhook", () => {
     expect(mocks.updateEventMany).toHaveBeenCalledWith(expect.objectContaining({
       data: { processedAt: expect.any(Date), processingError: null },
     }));
+  });
+
+  it("records an external refund as an incident without reversing the purchase", async () => {
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: dataId,
+      status: "refunded",
+      statusDetail: "refunded",
+      externalReference: "ape_super_sena_purchase_purchase-123",
+      currency: "BRL",
+      amountCents: 100,
+      paymentAmountCents: 100,
+      paymentMethodId: "pix",
+      paymentMethodType: "bank_transfer",
+      paymentStatus: "processed",
+    });
+    mocks.classifyPixOrderStatus.mockReturnValue({
+      providerStatus: "refunded",
+      normalizedStatus: "refunded",
+      approved: false,
+    });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(mocks.recordUnexpectedExternalRefund).toHaveBeenCalledWith(expect.anything(), {
+      purchaseId: "purchase-123",
+      paymentId: "payment-123",
+      providerStatus: "refunded",
+      source: "webhook",
+    });
+    expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
+    expect(mocks.cancelPendingPixPurchase).not.toHaveBeenCalled();
+    expect(mocks.recordLateApprovedPayment).not.toHaveBeenCalled();
   });
 
 });
