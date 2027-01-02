@@ -42,7 +42,14 @@ export async function POST(request: NextRequest) {
       // Advance the attempt before provider I/O so timeouts and errors cannot
       // pin the oldest rows at the front of every subsequent 100-item scan.
       const touched = await authPrisma.couponPayoutTransferAttempt.updateMany({
-        where: { id: attempt.id, status: { in: ["PROCESSING", "UNKNOWN"] } },
+        // Compare-and-set the cursor read by this worker. If another scheduler
+        // already claimed the same row, its timestamp no longer matches and
+        // this worker must not query Asaas or invoke the webhook.
+        where: {
+          id: attempt.id,
+          status: { in: ["PROCESSING", "UNKNOWN"] },
+          lastReconciledAt: attempt.lastReconciledAt,
+        },
         data: { lastReconciledAt: new Date() },
       });
       if (touched.count !== 1) continue;
