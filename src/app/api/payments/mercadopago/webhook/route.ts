@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
       await tx.payment.update({
         where: { id: payment.id },
         data: {
-          providerStatus: order.status,
+          providerStatus,
           providerStatusDetail: order.statusDetail,
         },
       });

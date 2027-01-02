@@ -325,6 +325,40 @@ describe("POST /api/payments/mercadopago/webhook", () => {
     }));
   });
 
+  it("persists the transaction-level refund status when the order remains processed", async () => {
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: dataId,
+      status: "processed",
+      statusDetail: "accredited",
+      externalReference: "ape_super_sena_purchase_purchase-123",
+      currency: "BRL",
+      amountCents: 100,
+      paymentAmountCents: 100,
+      paymentMethodId: "pix",
+      paymentMethodType: "bank_transfer",
+      paymentStatus: "refunded",
+    });
+    mocks.classifyPixOrderStatus.mockReturnValue({
+      providerStatus: "refunded",
+      normalizedStatus: "refunded",
+      approved: false,
+    });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(mocks.updatePayment).toHaveBeenCalledWith({
+      where: { id: "payment-123" },
+      data: { providerStatus: "refunded", providerStatusDetail: "accredited" },
+    });
+    expect(mocks.recordUnexpectedExternalRefund).toHaveBeenCalledWith(expect.anything(), {
+      purchaseId: "purchase-123",
+      paymentId: "payment-123",
+      providerStatus: "refunded",
+      source: "webhook",
+    });
+  });
+
   it("records an external refund as an incident without reversing the purchase", async () => {
     mocks.getVerifiedPixOrder.mockResolvedValue({
       orderId: dataId,

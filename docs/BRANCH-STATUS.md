@@ -1320,3 +1320,13 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Essa mudança melhora a detecção nos caminhos de webhook e fallback; não realiza reversão financeira nem altera títulos.
 - A CI completa deve validar a alteração.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.61. Persistência do estado efetivo classificado no webhook Mercado Pago (02/01/2027)
+
+- A auditoria identificou que o webhook já classificava corretamente um estorno informado pela transação mesmo quando o pedido permanecia como `processed`, mas persistia em `Payment.providerStatus` o estado bruto do pedido (`order.status`).
+- O webhook agora persiste o estado efetivo retornado por `classifyPixOrderStatus`, mantendo alinhados o registro interno do pagamento, o incidente de estorno e o caminho de reconciliação por consulta.
+- Foi acrescentado teste de rota para o cenário pedido `processed` + transação `refunded`, verificando que o status persistido é `refunded` e que o incidente administrativo é registrado sem reversão.
+- Não há alteração de saldo, título, prêmio, comissão ou transferência.
+- A CI completa deve validar esta alteração.
+- Não fazer merge, deploy ou empacotar APK.
