@@ -4,12 +4,16 @@ const mocks = vi.hoisted(() => ({
   getVerifiedPixOrder: vi.fn(),
   classifyPixOrderStatus: vi.fn(),
   confirmPixPayment: vi.fn(),
+  recordUnexpectedExternalRefund: vi.fn(),
+  cancelPendingPixPurchase: vi.fn(),
 }));
 vi.mock("@/modules/payments/mercado-pago", () => ({
   getVerifiedPixOrder: mocks.getVerifiedPixOrder,
   classifyPixOrderStatus: mocks.classifyPixOrderStatus,
 }));
 vi.mock("@/modules/payments/confirm-payment", () => ({ confirmPixPayment: mocks.confirmPixPayment }));
+vi.mock("@/modules/payments/record-unexpected-refund", () => ({ recordUnexpectedExternalRefund: mocks.recordUnexpectedExternalRefund }));
+vi.mock("@/modules/payments/cancel-pending-pix-purchase", () => ({ cancelPendingPixPurchase: mocks.cancelPendingPixPurchase }));
 
 import { reconcilePixPaymentFromProvider } from "./reconcile-pix-payment";
 
@@ -102,6 +106,29 @@ describe("reconcilePixPaymentFromProvider (Mercado Pago)", () => {
       .rejects.toThrow("Mercado Pago order does not match the pending Pix purchase");
     expect(prisma.payment.update).not.toHaveBeenCalled();
     expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
+  });
+
+
+  it("records a provider refund as an incident in status fallback without reversing the purchase", async () => {
+    const prisma = makePrisma();
+    mocks.getVerifiedPixOrder.mockResolvedValue({
+      orderId: "order-1", status: "refunded", statusDetail: "refunded",
+      externalReference: "ape_super_sena_purchase_purchase-1", currency: "BRL",
+      amountCents: 200, paymentStatus: "processed", paymentAmountCents: 200,
+      paymentMethodId: "pix", paymentMethodType: "bank_transfer",
+    });
+    mocks.classifyPixOrderStatus.mockReturnValue({
+      providerStatus: "refunded", normalizedStatus: "refunded", approved: false,
+    });
+
+    await expect(reconcilePixPaymentFromProvider(prisma as never, "payment-1")).resolves.toBe("terminal");
+
+    expect(mocks.recordUnexpectedExternalRefund).toHaveBeenCalledWith(prisma, {
+      purchaseId: "purchase-1", paymentId: "payment-1",
+      providerStatus: "refunded", source: "status_fallback",
+    });
+    expect(mocks.confirmPixPayment).not.toHaveBeenCalled();
+    expect(mocks.cancelPendingPixPurchase).not.toHaveBeenCalled();
   });
 
   it("does not reconcile records from any other provider", async () => {
