@@ -52,18 +52,18 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     const deadline = new Date("2026-10-01T12:00:00.000Z");
     mocks.queryRaw
       .mockResolvedValueOnce([{ id: "coupon-expired-1" }])
-      .mockResolvedValueOnce([{ id: "coupon-expired-1", storeId: "store-1", deadline, batchId: "batch-1", amountCents: 2500 }]);
+      .mockResolvedValueOnce([{ id: "coupon-expired-1", storeId: "store-1", deadline, batchId: "batch-1", amountCents: 2501 }]);
 
     const response = await POST(request("Bearer test-secret-long-enough") as never);
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ ok: true, couponRedemptionsExpired: 1, expiredPrizeAmountCents: "2500", failures: 0 });
+    expect(await response.json()).toMatchObject({ ok: true, couponRedemptionsExpired: 1, expiredPrizeAmountCents: "2501", failures: 0 });
     expect(mocks.transaction).toHaveBeenCalledTimes(1);
     expect(mocks.auditCreate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         action: "COUPON_CUSTOMER_REDEMPTION_EXPIRED",
         entityType: "Coupon",
         entityId: "coupon-expired-1",
-        metadata: expect.objectContaining({ storeId: "store-1", batchId: "batch-1", amountCents: 2500, expiredPrizeRetainedByPlatform: true, storeOfOriginRetainsClaimRight: false }),
+        metadata: expect.objectContaining({ storeId: "store-1", batchId: "batch-1", amountCents: 2501, expiredPrizeRetainedByPlatform: true, storeOfOriginRetainsClaimRight: false }),
       }),
     }));
   });

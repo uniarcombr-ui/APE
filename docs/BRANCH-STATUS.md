@@ -1330,3 +1330,12 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Não há alteração de saldo, título, prêmio, comissão ou transferência.
 - A CI completa deve validar esta alteração.
 - Não fazer merge, deploy ou empacotar APK.
+
+## 10.62. Valor individual correto na expiração de títulos Pix Prêmio (02/01/2027)
+
+- A rotina de expiração do Pix Prêmio registrava o valor médio do lote (`CouponBatch.prizePerWinnerCents`) como valor do prêmio expirado.
+- A emissão pode distribuir o resto indivisível da divisão entre ganhadores, atribuindo valores individuais em `Coupon.prizeAmountCents`. Por isso, o valor médio do lote pode diferir do valor efetivamente atribuído ao título.
+- A consulta de expiração agora prioriza o valor individual persistido no cupom e usa o valor-base do lote somente como fallback (`COALESCE`). O total e o evento de auditoria passam a refletir o prêmio real daquele título.
+- O teste de expiração usa valor individual de R$ 25,01 enquanto o valor-base do lote é R$ 25,00, verificando o total correto.
+- Nenhuma regra de sorteio, prazo, elegibilidade ou transferência foi alterada.
+- Não fazer merge, deploy ou empacotar APK.

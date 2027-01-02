@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
               AND NOT EXISTS (
                 SELECT 1 FROM "CouponPayout" payout WHERE payout."couponId" = c."id"
               )
-            RETURNING c."id", c."storeId", c."batchId", c."customerRedemptionDeadline" AS "deadline", b."prizePerWinnerCents" AS "amountCents"
+            RETURNING c."id", c."storeId", c."batchId", c."customerRedemptionDeadline" AS "deadline", COALESCE(c."prizeAmountCents", b."prizePerWinnerCents") AS "amountCents"
           `;
           const coupon = changed[0];
           if (!coupon) return null;
