@@ -175,7 +175,7 @@ describe("Asaas transfer reconciliation", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ success: false, checked: 1, errors: 1 });
     expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] } },
+      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] }, lastReconciledAt: null },
       data: expect.objectContaining({ lastReconciledAt: expect.any(Date) }),
     }));
   });
