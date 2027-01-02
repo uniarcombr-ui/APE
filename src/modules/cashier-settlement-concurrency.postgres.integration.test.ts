@@ -210,11 +210,21 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         let observedCount = 0;
         for (let attempt = 0; attempt < 400; attempt += 1) {
           const rows = await racePrisma.$queryRaw<Array<{ count: number }>>`
-            SELECT count(*)::int AS "count"
-            FROM pg_stat_activity
-            WHERE application_name = ${applicationName}
-              AND pid <> ${blockerPid}
-              AND ${blockerPid} = ANY(pg_blocking_pids(pid))
+            WITH RECURSIVE blocked_tree(pid) AS (
+              SELECT activity.pid
+              FROM pg_stat_activity activity
+              WHERE activity.application_name = ${applicationName}
+                AND activity.pid <> ${blockerPid}
+                AND ${blockerPid} = ANY(pg_blocking_pids(activity.pid))
+              UNION
+              SELECT activity.pid
+              FROM pg_stat_activity activity
+              JOIN blocked_tree parent
+                ON parent.pid = ANY(pg_blocking_pids(activity.pid))
+              WHERE activity.application_name = ${applicationName}
+                AND activity.pid <> ${blockerPid}
+            )
+            SELECT count(*)::int AS "count" FROM blocked_tree
           `;
           observedCount = rows[0]!.count;
           if (observedCount >= expected) return;
