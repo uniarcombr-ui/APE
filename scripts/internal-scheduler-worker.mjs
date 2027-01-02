@@ -64,6 +64,7 @@ async function runJob(job) {
           checked: body.checked ?? body.pixChecked ?? 0,
           recovered: body.recovered ?? 0,
           confirmed: body.confirmed ?? body.pixConfirmed ?? 0,
+          manualReview: body.manualReview ?? 0,
           errors: body.errors ?? body.failures ?? 0,
         });
         return;
