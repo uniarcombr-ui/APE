@@ -17,6 +17,7 @@ export async function AdminPaymentReconciliation() {
         in: [
           "PIX_PAYMENT_APPROVED_AFTER_PURCHASE_TERMINAL",
           "PIX_PAYMENT_APPROVED_WITHOUT_AVAILABLE_ROUNDS",
+          "UNEXPECTED_EXTERNAL_REFUND_REPORTED",
         ],
       },
       entityType: "Purchase",
@@ -62,12 +63,16 @@ export async function AdminPaymentReconciliation() {
               && purchase.payment?.status === "CONFIRMED";
             const reason = event.action === "PIX_PAYMENT_APPROVED_WITHOUT_AVAILABLE_ROUNDS"
               ? "Não havia rodada válida disponível no momento da aprovação."
-              : "O pagamento foi aprovado depois que a compra chegou a um estado terminal.";
+              : event.action === "UNEXPECTED_EXTERNAL_REFUND_REPORTED"
+                ? "O Mercado Pago informou um estorno externo inesperado."
+                : "O pagamento foi aprovado depois que a compra chegou a um estado terminal.";
             const status = automaticallyResolved
               ? "Concluído automaticamente; título/participação confirmados."
               : waitingForRound
                 ? "Aguardando rodada válida; a reconciliação automática continua ativa."
-                : "Revisão administrativa necessária; não emitir outro título nem solicitar novo pagamento antes da análise.";
+                : event.action === "UNEXPECTED_EXTERNAL_REFUND_REPORTED"
+                  ? "Revisão administrativa necessária; o registro não altera o título, o prêmio ou a comissão."
+                  : "Revisão administrativa necessária; não emitir outro título nem solicitar novo pagamento antes da análise.";
             return (
               <article className="round-option" key={event.id}>
                 <strong>{reason}</strong>
