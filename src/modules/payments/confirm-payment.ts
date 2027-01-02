@@ -181,14 +181,18 @@ export async function confirmPixPayment(
             throw new Error("Persisted numeric purchase intent total does not match payment");
           }
           for (const round of targetRounds) {
-            await tx.purchaseParticipation.create({
+            const participation = await tx.purchaseParticipation.create({
               data: {
                 purchaseId: paymentRow.purchaseId, roundId: round.id, status: "PENDING",
                 totalCents: perRoundCents,
-                numericLines: { create: numbers.map((numberValue) => ({
-                  numberValue, ...allocation, ruleVersion: intent.ruleVersion, ruleSnapshot,
-                })) },
               },
+              select: { id: true },
+            });
+            await tx.numericParticipationLine.createMany({
+              data: numbers.map((numberValue) => ({
+                participationId: participation.id,
+                numberValue, ...allocation, ruleVersion: intent.ruleVersion, ruleSnapshot,
+              })),
             });
           }
         } else {
