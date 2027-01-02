@@ -43,7 +43,10 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       await prisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: { in: purchaseIds } } });
       await prisma.cashierCommission.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
       await prisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId: { in: purchaseIds } } } });
-      await prisma.purchaseParticipation.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
+      await prisma.purchaseParticipation.deleteMany({ where: { OR: [
+        { purchaseId: { in: purchaseIds } },
+        ...(roundIds.length ? [{ roundId: { in: roundIds } }] : []),
+      ] } });
       await prisma.numericPurchaseIntent.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
       await prisma.purchase.deleteMany({ where: { id: { in: purchaseIds } } });
     }
@@ -227,8 +230,12 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       await waitForLockWaiters(2);
       releaseBlocker();
 
-      const [confirmed, closed] = await Promise.all([confirmation, closure]);
+      const [confirmationResult, closureResult] = await Promise.allSettled([confirmation, closure]);
       await blocker;
+      if (confirmationResult.status === "rejected") throw confirmationResult.reason;
+      if (closureResult.status === "rejected") throw closureResult.reason;
+      const confirmed = confirmationResult.value;
+      const closed = closureResult.value;
       expect(confirmed.outcome).toBe("confirmed");
       expect(closed.failures).toBe(0);
       expect(closed.settlementsCreated).toBe(1);
@@ -268,7 +275,10 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         await racePrisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
         await racePrisma.cashierCommission.deleteMany({ where: { purchaseId } });
         await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId } } });
-        await racePrisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
+        await racePrisma.purchaseParticipation.deleteMany({ where: { OR: [
+          { purchaseId },
+          ...(roundId ? [{ roundId }] : []),
+        ] } });
         await racePrisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
         if (paymentId) await racePrisma.payment.deleteMany({ where: { id: paymentId } });
         await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
