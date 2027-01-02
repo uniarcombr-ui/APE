@@ -143,6 +143,11 @@ suite("PostgreSQL cashier settlement concurrency", () => {
   it("includes a Pix sale confirmed by the lock owner while the daily close is waiting", async () => {
     const testSuffix = randomUUID();
     const testCashierId = `it-settlement-pix-${testSuffix}`;
+    const applicationName = `ape-settlement-race-${testSuffix}`;
+    const testDatabaseUrl = new URL(databaseUrl);
+    testDatabaseUrl.searchParams.set("application_name", applicationName);
+    const racePrisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl.toString() }) });
+    await racePrisma.$connect();
     const createdAt = new Date();
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -158,7 +163,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     let settlementId = "";
 
     try {
-      await prisma.user.create({
+      await racePrisma.user.create({
         data: {
           id: testCashierId, username: testCashierId, passwordHash: "integration-test",
           role: "CASHIER", status: "ACTIVE", commissionRateBasisPoints: 2000,
@@ -174,7 +179,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       paymentId = sale.payment.id;
 
       const now = Date.now();
-      const round = await prisma.round.create({
+      const round = await racePrisma.round.create({
         data: {
           code: `IT-SETTLE-PIX-${testSuffix.slice(0, 10)}`,
           startsAt: new Date(now - 60_000),
@@ -189,7 +194,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       let signalBlocker!: () => void;
       const blockerReady = new Promise<void>((resolve) => { signalBlocker = resolve; });
       const allowBlockerRelease = new Promise<void>((resolve) => { releaseBlocker = resolve; });
-      const blocker = prisma.$transaction(async (tx) => {
+      const blocker = racePrisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${testCashierId} FOR UPDATE`;
         signalBlocker();
         await allowBlockerRelease;
@@ -198,20 +203,37 @@ suite("PostgreSQL cashier settlement concurrency", () => {
 
       // Queue the production confirmation first, then queue the daily close
       // behind the same cashier lock. The confirmedAt remains before the cutoff.
-      const confirmation = confirmPixPayment(prisma, {
+      const confirmation = confirmPixPayment(racePrisma, {
         paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
       });
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      const closure = processDueCashierClosures(prisma, new Date(cutoff.getTime() + 60_000), [testCashierId]);
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      const waitForLockWaiters = async (expected: number) => {
+        for (let attempt = 0; attempt < 250; attempt += 1) {
+          const rows = await racePrisma.$queryRaw<Array<{ count: number }>>`
+            SELECT count(*)::int AS "count"
+            FROM pg_stat_activity
+            WHERE application_name = ${applicationName}
+              AND wait_event_type = 'Lock'
+              AND query ILIKE '%"User"%'
+              AND query ILIKE '%FOR UPDATE%'
+          `;
+          if (rows[0]!.count >= expected) return;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        throw new Error(`Expected ${expected} cashier lock waiter(s) for ${applicationName}`);
+      };
+      // Prove the confirmation is queued before starting the daily close.
+      await waitForLockWaiters(1);
+      const closure = processDueCashierClosures(racePrisma, new Date(cutoff.getTime() + 60_000), [testCashierId]);
+      await waitForLockWaiters(2);
       releaseBlocker();
 
       const [confirmed, closed] = await Promise.all([confirmation, closure]);
       await blocker;
       expect(confirmed.outcome).toBe("confirmed");
       expect(closed.failures).toBe(0);
+      expect(closed.settlementsCreated).toBe(1);
 
-      const settlement = await prisma.cashierSettlement.findUnique({
+      const settlement = await racePrisma.cashierSettlement.findUnique({
         where: { idempotencyKey: `ape:cashier-close:${testCashierId}:${cutoff.toISOString()}` },
       });
       expect(settlement).not.toBeNull();
@@ -220,22 +242,23 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       expect(settlement!.commissionCents).toBeGreaterThan(0);
     } finally {
       if (settlementId) {
-        await prisma.ledgerEntry.deleteMany({ where: { settlementId } });
-        await prisma.cashierRemittanceCharge.deleteMany({ where: { settlementId } });
-        await prisma.auditEvent.deleteMany({ where: { entityType: "CashierSettlement", entityId: settlementId } });
-        await prisma.cashierSettlement.deleteMany({ where: { id: settlementId } });
+        await racePrisma.ledgerEntry.deleteMany({ where: { settlementId } });
+        await racePrisma.cashierRemittanceCharge.deleteMany({ where: { settlementId } });
+        await racePrisma.auditEvent.deleteMany({ where: { entityType: "CashierSettlement", entityId: settlementId } });
+        await racePrisma.cashierSettlement.deleteMany({ where: { id: settlementId } });
       }
       if (purchaseId) {
-        await prisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
-        await prisma.cashierCommission.deleteMany({ where: { purchaseId } });
-        await prisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId } } });
-        await prisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
-        await prisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
-        if (paymentId) await prisma.payment.deleteMany({ where: { id: paymentId } });
-        await prisma.purchase.deleteMany({ where: { id: purchaseId } });
+        await racePrisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
+        await racePrisma.cashierCommission.deleteMany({ where: { purchaseId } });
+        await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId } } });
+        await racePrisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
+        await racePrisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
+        if (paymentId) await racePrisma.payment.deleteMany({ where: { id: paymentId } });
+        await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
       }
-      if (roundId) await prisma.round.deleteMany({ where: { id: roundId } });
-      await prisma.user.deleteMany({ where: { id: testCashierId } });
+      if (roundId) await racePrisma.round.deleteMany({ where: { id: roundId } });
+      await racePrisma.user.deleteMany({ where: { id: testCashierId } });
+      await racePrisma.$disconnect();
     }
   });
 
