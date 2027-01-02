@@ -202,7 +202,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
       });
       await new Promise((resolve) => setTimeout(resolve, 100));
-      const closure = processDueCashierClosures(prisma, new Date(cutoff.getTime() + 60_000));
+      const closure = processDueCashierClosures(prisma, new Date(cutoff.getTime() + 60_000), [testCashierId]);
       await new Promise((resolve) => setTimeout(resolve, 100));
       releaseBlocker();
 
