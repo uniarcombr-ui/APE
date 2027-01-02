@@ -204,8 +204,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
       });
       const waitForLockWaiters = async (expected: number) => {
-        // CI containers can take longer to schedule the second database
-        // transaction after the first waiter is visible.
+        let observedCount = 0;
         for (let attempt = 0; attempt < 400; attempt += 1) {
           const rows = await racePrisma.$queryRaw<Array<{ count: number }>>`
             SELECT count(*)::int AS "count"
@@ -215,10 +214,26 @@ suite("PostgreSQL cashier settlement concurrency", () => {
               AND query ILIKE '%"User"%'
               AND query ILIKE '%FOR UPDATE%'
           `;
-          if (rows[0]!.count >= expected) return;
+          observedCount = rows[0]!.count;
+          if (observedCount >= expected) return;
           await new Promise((resolve) => setTimeout(resolve, 10));
         }
-        throw new Error(`Expected ${expected} cashier lock waiter(s) for ${applicationName}`);
+        const sessions = await racePrisma.$queryRaw<Array<{
+          pid: number;
+          state: string | null;
+          waitEventType: string | null;
+          waitEvent: string | null;
+          query: string;
+        }>>`
+          SELECT pid, state, wait_event_type AS "waitEventType",
+                 wait_event AS "waitEvent", query
+          FROM pg_stat_activity
+          WHERE application_name = ${applicationName}
+          ORDER BY pid
+        `;
+        throw new Error(
+          `Expected ${expected} cashier lock waiter(s), observed ${observedCount} for ${applicationName}; sessions: ${JSON.stringify(sessions)}`,
+        );
       };
       await waitForLockWaiters(1);
       const closure = processDueCashierClosures(racePrisma, new Date(cutoff.getTime() + 60_000), [testCashierId]);
