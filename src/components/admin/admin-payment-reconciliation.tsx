@@ -44,8 +44,8 @@ export async function AdminPaymentReconciliation() {
       <span className="feature-label">Controle financeiro</span>
       <h2 id="admin-payment-reconciliation-heading">Conciliação de pagamentos Pix</h2>
       <p className="note-inline">
-        Ocorrências em que o Mercado Pago informou aprovação, mas a compra não foi concluída normalmente.
-        A reconciliação automática pode concluir compras que aguardavam uma rodada válida. Compras que já chegaram a um estado terminal
+        Ocorrências de pagamentos aprovados fora do fluxo normal e estornos externos informados pelo Mercado Pago.
+        A reconciliação automática pode concluir compras que aguardavam uma rodada válida. Compras em estado terminal e estornos inesperados
         exigem análise administrativa. Esta tela é somente de consulta: não emite títulos, não altera compras e não inicia estornos.
       </p>
       {events.length === 0 ? (
