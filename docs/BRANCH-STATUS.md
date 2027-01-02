@@ -1366,3 +1366,12 @@ A conciliação dos lotes de prêmios numéricos da Super Sena e dos saques da c
 O cursor dedicado foi adicionado aos modelos `PrizePaymentBatch` e `Withdrawal`. A seleção prioriza registros nunca conciliados e, em seguida, os mais antigos, permitindo que itens com falha ou sem transferência encontrada avancem na fila e sejam revisitados em ciclos posteriores. O campo não representa estado financeiro nem altera a transferência.
 
 Foram preservadas as vinculações por ID do Asaas, a consulta canônica do provedor e o processamento pelo webhook existente. A rotina continua sem criar ou reenviar transferências. A alteração precisa passar pela CI completa antes de ser considerada validada; não fazer merge, deploy ou empacotar APK.
+
+
+## 10.66. Tratamento de rejeições definitivas na criação de saques Asaas
+
+A criação de saques da carteira agora distingue rejeições HTTP definitivas do Asaas de respostas ambíguas. Respostas 4xx são consideradas definitivas, exceto timeout (408), conflito (409), too early (425) e rate limit (429); o código explícito `invalid_action` também é tratado como rejeição definitiva. Respostas 5xx, falhas de rede, timeout, conflito e limitação de taxa continuam em `PROCESSING`, com a reserva preservada para conciliação.
+
+Quando a rejeição é definitiva e o saque ainda está `PROCESSING` sem ID de transferência, a transação marca o saque como `FAILED`, devolve o valor reservado à carteira, registra histórico, notificação e auditoria. A rejeição por saldo insuficiente da conta da plataforma mantém adicionalmente o bloqueio de uma hora e o alerta operacional já existentes. As demais rejeições não aplicam esse bloqueio.
+
+O classificador tem testes para respostas definitivas e ambíguas. Nenhuma resposta incerta libera saldo, nenhuma transferência é reenviada automaticamente e o webhook continua sendo a fonte canônica para confirmar transferências.

@@ -7,6 +7,7 @@ import {
   createAsaasStaticPixQrCode,
   findAsaasTransfersByExternalReference,
   listAsaasPaymentsByExternalReference,
+  isDefinitiveAsaasTransferRejection,
 } from "./asaas";
 
 describe("Asaas client", () => {
@@ -15,6 +16,18 @@ describe("Asaas client", () => {
     vi.stubEnv("ASAAS_BASE_URL", "https://api-sandbox.asaas.com/v3");
     vi.stubEnv("ASAAS_PIX_KEY", "platform-pix-key");
     vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it.each([400, 401, 403, 422])("classifies definitive Asaas HTTP %i responses as safe rejections", (status) => {
+    expect(isDefinitiveAsaasTransferRejection({ status })).toBe(true);
+  });
+
+  it.each([0, 408, 409, 425, 429, 500, 502, 503])("keeps ambiguous Asaas HTTP %i responses reserved for reconciliation", (status) => {
+    expect(isDefinitiveAsaasTransferRejection({ status })).toBe(false);
+  });
+
+  it("recognizes the explicit invalid_action rejection code", () => {
+    expect(isDefinitiveAsaasTransferRejection({ providerCode: "invalid_action" })).toBe(true);
   });
 
   it("creates a Pix transfer with cents converted to BRL and a neutral project description", async () => {

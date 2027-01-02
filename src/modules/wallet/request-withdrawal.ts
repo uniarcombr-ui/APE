@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 import { decryptPixKey } from "@/lib/wallet/pix-key-encryption";
-import { createAsaasPixTransfer } from "@/modules/payments/asaas";
+import { createAsaasPixTransfer, isDefinitiveAsaasTransferRejection } from "@/modules/payments/asaas";
 import { sendZabbixWithdrawalAlert } from "@/modules/wallet/zabbix-alert";
 
 export type WalletOwnerRole = "PLAYER" | "CASHIER";
@@ -110,64 +110,102 @@ export async function requestWalletWithdrawal(userId: string, role: WalletOwnerR
     }, { isolationLevel: "Serializable" });
     return { id: reserved.id, amountCents: reserved.amountCents, status: "PROCESSING" as const, pixKeyMasked: reserved.pixKeyMasked };
   } catch (error) {
-    const providerError = error as { providerCode?: unknown; providerMessage?: unknown };
-    const providerCode = typeof providerError?.providerCode === "string" ? providerError.providerCode.toUpperCase() : "";
-    const providerMessage = typeof providerError?.providerMessage === "string" ? providerError.providerMessage.toLowerCase() : "";
-    const insufficientPlatformBalance = providerCode.includes("INSUFFICIENT_BALANCE")
-      || /saldo insuficiente|insufficient balance|insufficient funds/.test(providerMessage);
+    const providerError = error as { providerCode?: unknown; providerMessage?: unknown; status?: unknown };
+    const providerCode = typeof providerError?.providerCode === "string" ? providerError.providerCode : "";
+    const providerMessage = typeof providerError?.providerMessage === "string"
+      ? providerError.providerMessage.slice(0, 500)
+      : "";
+    const insufficientPlatformBalance = providerCode.toUpperCase().includes("INSUFFICIENT_BALANCE")
+      || /saldo insuficiente|insufficient balance|insufficient funds/i.test(providerMessage);
+    const definitiveRejection = isDefinitiveAsaasTransferRejection(error);
 
-    if (insufficientPlatformBalance) {
-      const blockedUntil = new Date(Date.now() + 60 * 60 * 1000);
-      await authPrisma.$transaction(async (tx) => {
-        const current = await tx.withdrawal.findUnique({
-          where: { id: reserved.id }, select: { status: true },
+    if (definitiveRejection) {
+      const blockedUntil = insufficientPlatformBalance ? new Date(Date.now() + 60 * 60 * 1000) : null;
+      const failureReason = providerMessage || providerCode || (
+        typeof providerError?.status === "number" ? "Asaas recusou a transferência (HTTP " + providerError.status + ")." :
+        "Asaas recusou definitivamente a transferência."
+      );
+      const rejected = await authPrisma.$transaction(async (tx) => {
+        const changed = await tx.withdrawal.updateMany({
+          where: { id: reserved.id, status: "PROCESSING", providerTransferId: null },
+          data: {
+            status: "FAILED",
+            providerTransferStatus: insufficientPlatformBalance ? "REJECTED_INSUFFICIENT_BALANCE" : "REJECTED",
+            providerTransferFailureReason: failureReason,
+          },
         });
-        if (!current || current.status !== "PROCESSING") return;
-        await tx.user.update({ where: { id: userId }, data: { withdrawalBlockedUntil: blockedUntil } });
-        await tx.withdrawal.update({
-          where: { id: reserved.id },
-          data: { status: "FAILED", providerTransferStatus: "REJECTED_INSUFFICIENT_BALANCE", providerTransferFailureReason: "Saldo da conta da plataforma insuficiente." },
-        });
+        if (changed.count !== 1) return false;
+
+        if (blockedUntil) {
+          await tx.user.update({ where: { id: userId }, data: { withdrawalBlockedUntil: blockedUntil } });
+        }
         await tx.ledgerEntry.createMany({
           data: [{
             userId, withdrawalId: reserved.id, type: "WITHDRAWAL_RELEASE",
             amountCents: reserved.amountCents, currency: "BRL",
             idempotencyKey: "wallet-withdrawal-release:" + reserved.id,
-            description: "Devolução de saldo após indisponibilidade temporária de saldo da plataforma",
+            description: "Devolução de saldo após rejeição definitiva da transferência Pix pelo Asaas",
           }],
           skipDuplicates: true,
         });
         await tx.withdrawalStatusHistory.create({
           data: {
             withdrawalId: reserved.id, fromStatus: "PROCESSING", toStatus: "FAILED",
-            note: "Asaas recusou a transferência por saldo insuficiente na conta da plataforma. Nova tentativa bloqueada por uma hora.",
+            note: insufficientPlatformBalance
+              ? "Asaas recusou a transferência por saldo insuficiente na conta da plataforma. O saldo foi devolvido e novo saque bloqueado por uma hora."
+              : "Asaas recusou definitivamente a transferência. O saldo reservado foi devolvido à carteira.",
           },
         });
         await tx.userNotification.createMany({
           data: [{
             userId,
             category: "WALLET_WITHDRAWAL",
-            title: "Saque temporariamente indisponível",
-            message: "A conta da plataforma está temporariamente sem saldo para concluir a transferência. O valor foi devolvido à sua carteira e um novo saque ficará disponível em uma hora.",
-            idempotencyKey: "wallet-withdrawal-notification:" + reserved.id + ":platform-balance",
-            metadata: { withdrawalId: reserved.id, amountCents: reserved.amountCents, blockedUntil: blockedUntil.toISOString() },
+            title: insufficientPlatformBalance ? "Saque temporariamente indisponível" : "Saque não realizado",
+            message: insufficientPlatformBalance
+              ? "A conta da plataforma está temporariamente sem saldo para concluir a transferência. O valor foi devolvido à sua carteira e um novo saque ficará disponível em uma hora."
+              : "O Asaas recusou a transferência Pix. O valor reservado foi devolvido à sua carteira. Confira os dados cadastrados ou procure o administrador.",
+            idempotencyKey: "wallet-withdrawal-notification:" + reserved.id + ":provider-rejected",
+            metadata: {
+              withdrawalId: reserved.id,
+              amountCents: reserved.amountCents,
+              providerCode: providerCode || null,
+              blockedUntil: blockedUntil?.toISOString() ?? null,
+            },
           }],
           skipDuplicates: true,
         });
         await tx.auditEvent.create({
           data: {
-            action: "WALLET_WITHDRAWAL_PLATFORM_BALANCE_INSUFFICIENT",
+            action: insufficientPlatformBalance
+              ? "WALLET_WITHDRAWAL_PLATFORM_BALANCE_INSUFFICIENT"
+              : "WALLET_WITHDRAWAL_ASAAS_REJECTED",
             entityType: "Withdrawal", entityId: reserved.id,
-            metadata: { amountCents: reserved.amountCents, blockedUntil: blockedUntil.toISOString(), provider: "ASAAS" },
+            metadata: {
+              amountCents: reserved.amountCents,
+              provider: "ASAAS",
+              providerCode: providerCode || null,
+              httpStatus: typeof providerError?.status === "number" ? providerError.status : null,
+              reason: failureReason,
+              blockedUntil: blockedUntil?.toISOString() ?? null,
+              transferCreated: false,
+            },
           },
         });
-      }, { isolationLevel: "Serializable" });
-      await sendZabbixWithdrawalAlert({
-        withdrawalId: reserved.id,
-        amountCents: reserved.amountCents,
-        blockedUntil,
-      });
-      return { id: reserved.id, amountCents: reserved.amountCents, status: "FAILED" as const, pixKeyMasked: reserved.pixKeyMasked };
+        return true;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+      if (rejected && blockedUntil) {
+        await sendZabbixWithdrawalAlert({
+          withdrawalId: reserved.id,
+          amountCents: reserved.amountCents,
+          blockedUntil,
+        });
+      }
+      return {
+        id: reserved.id, amountCents: reserved.amountCents,
+        status: rejected ? "FAILED" as const : "PROCESSING" as const,
+        pixKeyMasked: reserved.pixKeyMasked,
+      };
     }
 
     // The provider may have accepted the request before the connection failed.

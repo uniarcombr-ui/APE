@@ -4,6 +4,20 @@ const PIX_KEY_TYPES = ["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"] as const;
 export type AsaasPixKeyType = (typeof PIX_KEY_TYPES)[number];
 
 type AsaasErrorBody = { errors?: Array<{ code?: string; description?: string }> };
+
+/**
+ * A definitive HTTP rejection means the provider refused the create request.
+ * Timeouts, conflicts, throttling and server errors remain ambiguous because a
+ * transfer may already have been accepted before the response was lost.
+ */
+export function isDefinitiveAsaasTransferRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { status?: unknown; providerCode?: unknown };
+  const code = typeof candidate.providerCode === "string" ? candidate.providerCode.toLowerCase() : "";
+  if (code === "invalid_action") return true;
+  const status = typeof candidate.status === "number" ? candidate.status : 0;
+  return status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status);
+}
 type AsaasTransfer = {
   id?: string;
   status?: string;
