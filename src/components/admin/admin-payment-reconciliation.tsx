@@ -31,7 +31,9 @@ export async function AdminPaymentReconciliation() {
     where: { id: { in: purchaseIds } },
     select: {
       id: true, receiptCode: true, productCode: true, status: true, totalCents: true,
-      payment: { select: { amountCents: true, status: true, providerStatus: true, providerStatusDetail: true } },
+      player: { select: { username: true } },
+      cashier: { select: { username: true } },
+      payment: { select: { amountCents: true, status: true, provider: true, providerStatus: true, providerStatusDetail: true } },
     },
   }) : [];
   const purchaseById = new Map(purchases.map((purchase) => [purchase.id, purchase]));
@@ -41,9 +43,9 @@ export async function AdminPaymentReconciliation() {
       <span className="feature-label">Controle financeiro</span>
       <h2 id="admin-payment-reconciliation-heading">Conciliação de pagamentos Pix</h2>
       <p className="note-inline">
-        Pagamentos confirmados pelo Mercado Pago que não puderam gerar título ou participação automaticamente.
-        Confira cada ocorrência antes de qualquer providência financeira. Esta tela é somente de consulta e não emite títulos,
-        não altera compras e não inicia estornos.
+        Ocorrências em que o Mercado Pago informou aprovação, mas a compra não foi concluída normalmente.
+        A reconciliação automática pode concluir compras que aguardavam uma rodada válida. Compras que já chegaram a um estado terminal
+        exigem análise administrativa. Esta tela é somente de consulta: não emite títulos, não altera compras e não inicia estornos.
       </p>
       {events.length === 0 ? (
         <p className="note-inline">Nenhuma ocorrência registrada.</p>
@@ -52,24 +54,38 @@ export async function AdminPaymentReconciliation() {
           {events.map((event) => {
             const purchase = event.entityId ? purchaseById.get(event.entityId) : null;
             const paymentId = metadataText(event.metadata, "paymentId");
+            const waitingForRound = event.action === "PIX_PAYMENT_APPROVED_WITHOUT_AVAILABLE_ROUNDS"
+              && purchase?.status === "PENDING_PAYMENT"
+              && purchase.payment?.status === "PENDING";
+            const automaticallyResolved = event.action === "PIX_PAYMENT_APPROVED_WITHOUT_AVAILABLE_ROUNDS"
+              && purchase?.status === "CONFIRMED"
+              && purchase.payment?.status === "CONFIRMED";
             const reason = event.action === "PIX_PAYMENT_APPROVED_WITHOUT_AVAILABLE_ROUNDS"
-              ? "Não havia rodada válida disponível no momento da confirmação."
-              : "A compra já estava em estado terminal quando o pagamento foi confirmado pelo provedor.";
+              ? "Não havia rodada válida disponível no momento da aprovação."
+              : "O pagamento foi aprovado depois que a compra chegou a um estado terminal.";
+            const status = automaticallyResolved
+              ? "Concluído automaticamente; título/participação confirmados."
+              : waitingForRound
+                ? "Aguardando rodada válida; a reconciliação automática continua ativa."
+                : "Revisão administrativa necessária; não emitir outro título nem solicitar novo pagamento antes da análise.";
             return (
               <article className="round-option" key={event.id}>
                 <strong>{reason}</strong>
+                <p><strong>Situação da ocorrência:</strong> {status}</p>
                 <p>Registrado em: {event.createdAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
-                <p>Compra: {event.entityId ?? "Não identificada"}{purchase?.receiptCode ? ` · Comprovante: ${purchase.receiptCode}` : ""}</p>
+                <p>Compra: {event.entityId ?? "Não identificada"}{purchase?.receiptCode ? ` · Código: ${purchase.receiptCode}` : ""}</p>
                 <p>Produto: {purchase?.productCode === "PIX_PREMIO" ? "Pix Prêmio" : purchase?.productCode === "SUPER_SENA" ? "Super Sena" : "Não identificado"}</p>
-                <p>Valor: {purchase ? money(purchase.totalCents) : "Indisponível"} · Situação interna: {purchase?.status ?? "Compra não localizada"}</p>
-                <p>Pagamento: {paymentId ?? "Não identificado"} · Situação: {purchase?.payment?.status ?? "Indisponível"}</p>
-                <p>Retorno do provedor: {purchase?.payment?.providerStatus ?? "Não informado"}{purchase?.payment?.providerStatusDetail ? ` · ${purchase.payment.providerStatusDetail}` : ""}</p>
+                <p>Origem: {purchase?.cashier?.username ? `Vendedor ${purchase.cashier.username}` : purchase?.player?.username ? `Cliente ${purchase.player.username}` : "Não identificada"}</p>
+                <p>Valor da compra: {purchase ? money(purchase.totalCents) : "Indisponível"} · Valor do pagamento: {purchase?.payment ? money(purchase.payment.amountCents) : "Indisponível"}</p>
+                <p>Situação interna: {purchase?.status ?? "Compra não localizada"} · Pagamento: {purchase?.payment?.status ?? "Indisponível"}</p>
+                <p>Provedor: {purchase?.payment?.provider ?? "Indisponível"} · Retorno: {purchase?.payment?.providerStatus ?? "Não informado"}{purchase?.payment?.providerStatusDetail ? ` · ${purchase.payment.providerStatusDetail}` : ""}</p>
+                <p>Pagamento: {paymentId ?? "Não identificado"}</p>
               </article>
             );
           })}
         </div>
       )}
-      <p className="note-inline">Exibindo até 100 ocorrências mais recentes. A resolução financeira continua pendente de procedimento administrativo auditável.</p>
+      <p className="note-inline">Exibindo até 100 ocorrências mais recentes. A resolução de casos terminais permanece sujeita a procedimento administrativo auditável.</p>
     </section>
   );
 }
