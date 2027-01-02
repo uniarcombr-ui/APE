@@ -1375,3 +1375,13 @@ A criação de saques da carteira agora distingue rejeições HTTP definitivas d
 Quando a rejeição é definitiva e o saque ainda está `PROCESSING` sem ID de transferência, a transação marca o saque como `FAILED`, devolve o valor reservado à carteira, registra histórico, notificação e auditoria. A rejeição por saldo insuficiente da conta da plataforma mantém adicionalmente o bloqueio de uma hora e o alerta operacional já existentes. As demais rejeições não aplicam esse bloqueio.
 
 O classificador tem testes para respostas definitivas e ambíguas. Nenhuma resposta incerta libera saldo, nenhuma transferência é reenviada automaticamente e o webhook continua sendo a fonte canônica para confirmar transferências.
+
+## 10.67. Snapshot consistente no fechamento diário do vendedor
+
+A auditoria da concorrência entre confirmação Pix e fechamento identificou uma condição de corrida: o fechamento obtinha o lock do vendedor dentro de uma transação SERIALIZABLE. Se a confirmação de uma venda já estivesse segurando o mesmo lock, o snapshot serializável do fechamento poderia ter sido estabelecido antes da confirmação terminar. Depois de aguardar o lock, as consultas seguintes ainda poderiam usar o snapshot anterior e deixar de incluir uma venda cuja confirmação ocorreu antes do limite das 18h.
+
+O fechamento diário agora usa READ COMMITTED junto do lock explícito da linha do vendedor. Como todos os caminhos de venda e confirmação do vendedor também adquirem esse mesmo lock antes de efetivar a venda, as consultas executadas depois da aquisição do lock recebem um snapshot atualizado e a janela financeira fica corretamente ordenada: ou a venda confirma antes do fechamento e entra nele, ou o fechamento obtém o lock primeiro e a confirmação fica para o período seguinte.
+
+Foi acrescentado teste de integração PostgreSQL que enfileira a confirmação Pix antes do fechamento, mantém ambos aguardando o mesmo lock e verifica que a venda e sua comissão entram no fechamento cujo limite ainda não havia passado no momento da confirmação.
+
+A alteração não muda preço, comissão, modalidade de pagamento, provedor, valor de repasse ou regra de carteira. A CI completa, incluindo o teste de concorrência PostgreSQL, precisa passar antes de considerar a correção validada. Não fazer merge, deploy ou empacotar APK.
