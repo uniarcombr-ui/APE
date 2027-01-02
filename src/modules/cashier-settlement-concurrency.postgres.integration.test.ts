@@ -276,6 +276,15 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         }
         await racePrisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
         if (paymentId) await racePrisma.payment.deleteMany({ where: { id: paymentId } });
+        // Recheck the parent relation immediately before deleting Purchase.
+        // A concurrent confirmation/closure may have committed a participation
+        // after the first cleanup query observed the relation set.
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          await racePrisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
+          const remaining = await racePrisma.purchaseParticipation.count({ where: { purchaseId } });
+          if (remaining === 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+        }
         await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
       }
       if (roundId) await racePrisma.round.deleteMany({ where: { id: roundId } });
