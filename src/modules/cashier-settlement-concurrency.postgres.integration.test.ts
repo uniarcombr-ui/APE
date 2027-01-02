@@ -16,7 +16,7 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     if (!databaseUrl) throw new Error("DATABASE_URL is required for PostgreSQL integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname) ||
-        parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
+        parsed.pathname.replace(/^\\//, "").split("?")[0] !== "meuvalepix_test") {
       throw new Error("Refusing to run cashier settlement tests outside local meuvalepix_test");
     }
   }
@@ -42,14 +42,13 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     if (purchaseIds.length) {
       await prisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: { in: purchaseIds } } });
       await prisma.cashierCommission.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
-      await prisma.numericParticipationLine.deleteMany({ where: { participation: { OR: [
-        { purchaseId: { in: purchaseIds } },
-        ...(roundIds.length ? [{ roundId: { in: roundIds } }] : []),
-      ] } } });
-      await prisma.purchaseParticipation.deleteMany({ where: { OR: [
-        { purchaseId: { in: purchaseIds } },
-        ...(roundIds.length ? [{ roundId: { in: roundIds } }] : []),
-      ] } });
+      await prisma.ledgerEntry.deleteMany({ where: { participation: { purchaseId: { in: purchaseIds } } } });
+      await prisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId: { in: purchaseIds } } } });
+      await prisma.purchaseParticipation.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
+      if (roundIds.length) {
+        await prisma.numericParticipationLine.deleteMany({ where: { participation: { roundId: { in: roundIds } } } });
+        await prisma.purchaseParticipation.deleteMany({ where: { roundId: { in: roundIds } } });
+      }
       await prisma.numericPurchaseIntent.deleteMany({ where: { purchaseId: { in: purchaseIds } } });
       await prisma.purchase.deleteMany({ where: { id: { in: purchaseIds } } });
     }
@@ -59,8 +58,6 @@ suite("PostgreSQL cashier settlement concurrency", () => {
   });
 
   it("places a cash sale after the settlement cutoff and includes its commission in the next settlement", async () => {
-    // Create a CASH sale while no round is available: its commission exists,
-    // but the purchase is not yet confirmed and must not enter a settlement.
     const sale = await createNumericPurchase(prisma, {
       idempotencyKey: `it-settlement-cash-sale-${suffix}`,
       cashierId, paymentMethod: "CASH",
@@ -97,8 +94,6 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     await settlementLocked;
-    // The allocator locks the purchase and then the same cashier row. It must
-    // wait for the settlement cutoff before confirming this delayed CASH sale.
     const now = Date.now();
     const round = await prisma.round.create({ data: {
       code: `IT-SETTLE-${suffix.slice(0, 12)}`,
@@ -113,8 +108,6 @@ suite("PostgreSQL cashier settlement concurrency", () => {
     releaseSettlement();
     const [first, initialAllocation] = await Promise.all([firstSettlement, allocationPromise]);
     let allocated = initialAllocation.allocated;
-    // A serializable retry can be deferred to the next cursor cycle after a
-    // settlement lock race; allow the scheduler's normal bounded retry cycle.
     for (let attempt = 0; allocated === 0 && attempt < 3; attempt += 1) {
       allocated += (await allocatePaidPurchases(prisma, 50)).allocated;
     }
@@ -207,8 +200,6 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
       await blockerReady;
 
-      // Queue the production confirmation first, then queue the daily close
-      // behind the same cashier lock. The confirmedAt remains before the cutoff.
       const confirmation = confirmPixPayment(racePrisma, {
         paymentId, providerStatus: "processed", providerStatusDetail: "accredited",
       });
@@ -227,7 +218,6 @@ suite("PostgreSQL cashier settlement concurrency", () => {
         }
         throw new Error(`Expected ${expected} cashier lock waiter(s) for ${applicationName}`);
       };
-      // Prove the confirmation is queued before starting the daily close.
       await waitForLockWaiters(1);
       const closure = processDueCashierClosures(racePrisma, new Date(cutoff.getTime() + 60_000), [testCashierId]);
       await waitForLockWaiters(2);
@@ -277,14 +267,13 @@ suite("PostgreSQL cashier settlement concurrency", () => {
       if (purchaseId) {
         await racePrisma.auditEvent.deleteMany({ where: { entityType: "Purchase", entityId: purchaseId } });
         await racePrisma.cashierCommission.deleteMany({ where: { purchaseId } });
-        await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { OR: [
-          { purchaseId },
-          ...(roundId ? [{ roundId }] : []),
-        ] } } });
-        await racePrisma.purchaseParticipation.deleteMany({ where: { OR: [
-          { purchaseId },
-          ...(roundId ? [{ roundId }] : []),
-        ] } });
+        await racePrisma.ledgerEntry.deleteMany({ where: { participation: { purchaseId } } });
+        await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { purchaseId } } });
+        await racePrisma.purchaseParticipation.deleteMany({ where: { purchaseId } });
+        if (roundId) {
+          await racePrisma.numericParticipationLine.deleteMany({ where: { participation: { roundId } } });
+          await racePrisma.purchaseParticipation.deleteMany({ where: { roundId } });
+        }
         await racePrisma.numericPurchaseIntent.deleteMany({ where: { purchaseId } });
         if (paymentId) await racePrisma.payment.deleteMany({ where: { id: paymentId } });
         await racePrisma.purchase.deleteMany({ where: { id: purchaseId } });
