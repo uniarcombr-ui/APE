@@ -152,6 +152,18 @@ describe("Mercado Pago order status classification", () => {
       approved: false,
     });
   });
+  it("recognizes a refunded transaction even if the order still reports processed", () => {
+    expect(classifyPixOrderStatus({
+      status: "processed",
+      paymentStatus: "refunded",
+      statusDetail: "accredited",
+    })).toMatchObject({
+      providerStatus: "refunded",
+      normalizedStatus: "refunded",
+      approved: false,
+    });
+  });
+
 });
 
 

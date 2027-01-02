@@ -1310,3 +1310,13 @@ A configuração de sorteio permanece ausente até ação explícita do Administ
 - Commit: 2d4f214.
 - A CI completa deve validar a alteração antes de considerá-la concluída.
 - Não fazer merge, deploy ou empacotar APK.
+
+
+## 10.60. Precedência de estado de estorno na transação Pix (02/01/2027)
+
+- A classificação do estado do pedido Mercado Pago agora reconhece também um estado terminal de estorno informado na transação de pagamento, mesmo quando o pedido ainda apresenta estado geral processado.
+- Estados terminais do pedido continuam tendo precedência; na ausência deles, um estado terminal da transação tem precedência sobre estados não terminais.
+- Foi acrescentado teste unitário para impedir que uma transação estornada seja tratada como aprovação.
+- Essa mudança melhora a detecção nos caminhos de webhook e fallback; não realiza reversão financeira nem altera títulos.
+- A CI completa deve validar a alteração.
+- Não fazer merge, deploy ou empacotar APK.

@@ -79,7 +79,9 @@ export function classifyPixOrderStatus(order: Pick<VerifiedPixOrder, "status" | 
   // might still reflect an earlier successful state.
   const providerStatus = terminalStatuses.includes(orderStatus)
     ? order.status
-    : order.paymentStatus ?? order.status;
+    : transactionStatus && terminalStatuses.includes(transactionStatus)
+      ? order.paymentStatus!
+      : order.paymentStatus ?? order.status;
 
   return {
     providerStatus,
