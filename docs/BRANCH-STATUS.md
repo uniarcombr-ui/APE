@@ -1385,3 +1385,11 @@ O fechamento diário agora usa READ COMMITTED junto do lock explícito da linha 
 Foi acrescentado teste de integração PostgreSQL que enfileira a confirmação Pix antes do fechamento, mantém ambos aguardando o mesmo lock e verifica que a venda e sua comissão entram no fechamento cujo limite ainda não havia passado no momento da confirmação.
 
 A alteração não muda preço, comissão, modalidade de pagamento, provedor, valor de repasse ou regra de carteira. A CI completa, incluindo o teste de concorrência PostgreSQL, precisa passar antes de considerar a correção validada. Não fazer merge, deploy ou empacotar APK.
+
+## 10.68. Sincronização determinística do teste de concorrência do fechamento (02/01/2027)
+
+A primeira execução da CI após a alteração 10.67 falhou exclusivamente no novo teste PostgreSQL: o fechamento foi criado com vendas Pix zeradas, indicando que o teste não havia comprovado a ordem em que a confirmação e o fechamento entraram na fila do lock. O teste utilizava pausas fixas de 100 ms, que não garantem a ordem das transações em um runner compartilhado.
+
+O teste foi ajustado para usar uma sessão PostgreSQL identificada por `application_name` e consultar `pg_stat_activity`. Agora ele só inicia o fechamento depois de confirmar que a transação de confirmação está aguardando o lock do vendedor; em seguida, só libera a transação bloqueadora quando ambas as operações estiverem efetivamente enfileiradas. Também verifica que exatamente um fechamento foi criado.
+
+Essa alteração corrige a determinística da reprodução de concorrência; não altera o fluxo financeiro de produção nem relaxa as asserções de venda e comissão. A nova CI completa precisa passar antes de validar a correção 10.67. Não fazer merge, deploy ou empacotar APK.
